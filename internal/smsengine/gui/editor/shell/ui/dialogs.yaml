@@ -58,14 +58,10 @@ dialogs:
     entities: {title: Test entities, message: Try the astronaut and aliens with no sound., confirm: Entity test}
     sounds: {title: Test sounds, message: Play all three planets with your five effects., confirm: Sound test}
     game: {title: Create game copy, message: Start Lesson 7 with a shortcut home after Cinder., confirm: My game}
-    source: {title: Open Go source, message: Read and edit the rules in the open project.}
+    vscode: {title: Open in VS Code, message: Edit the Go rules for this project in VS Code.}
     patterns: {title: Review sprite patterns, message: Allocate the active sheet without moving existing slots., confirm: Apply allocation}
     library: {title: Course library, message: Browse the publications shared by Practice and Imports.}
     bundle: {title: Bundled library, message: Explore the assets installed with SMS Engine.}
     discard: {title: "Discard changes?", message: Unsaved edits will be lost if you continue., confirm: Discard changes}
     back: {title: Cancel}
     quit: {title: Quit}
-    find: {title: Find}
-    save: {title: Save}
-    undo: {title: Undo}
-    external: {title: Open in external editor}

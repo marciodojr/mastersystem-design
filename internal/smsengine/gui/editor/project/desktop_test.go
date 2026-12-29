@@ -60,22 +60,22 @@ func TestIndependentDesktopProjects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	readonly, err := clone.Source("cmd/manifest_assets.go")
-	if err != nil || !readonly.ReadOnly || readonly.Save("bad") == nil {
-		t.Fatal("declarations editable", err)
+	source, err := clone.GoSource()
+	if err != nil || source != filepath.Join(dest, "cmd", "main.go") {
+		t.Fatal("wrong entry point", source, err)
 	}
-	source, err := clone.Source("cmd/main.go")
+	original, err := p.GoSource()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = source.Save(source.Text + "\n// saved\n"); err != nil {
+	before, err := os.ReadFile(original)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err = source.Save("stale"); err == nil {
-		t.Fatal("overwrote a newer edit")
+	if err = os.WriteFile(source, append(bytes.Clone(before), []byte("\n// saved externally\n")...), 0644); err != nil {
+		t.Fatal(err)
 	}
-	original, err := p.Source(source.Name)
-	if err != nil || original.Text != source.Text {
+	if data, err := os.ReadFile(original); err != nil || !bytes.Equal(data, before) {
 		t.Fatal("copy changed original", err)
 	}
 	if err = os.RemoveAll(course); err != nil {
@@ -84,11 +84,11 @@ func TestIndependentDesktopProjects(t *testing.T) {
 	if _, err := clone.Build(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := clone.Source("../project.go"); err == nil {
-		t.Fatal("accepted unknown source")
-	}
-	if err = os.Remove(source.path); err != nil {
+	if err = os.Remove(source); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := clone.GoSource(); !os.IsNotExist(err) {
+		t.Fatal("missing source", err)
 	}
 	missing := filepath.Join(root, "broken")
 	if err = clone.Copy(missing); err == nil {
@@ -115,7 +115,7 @@ func TestSourceCannotEscape(t *testing.T) {
 	if err = os.Symlink(outside, path); err != nil {
 		t.Skip(err)
 	}
-	if _, err := p.Source("cmd/main.go"); err == nil {
+	if _, err := p.GoSource(); err == nil {
 		t.Fatal("followed link")
 	}
 	if err = p.Copy(filepath.Join(p.Root, "copy")); err == nil {

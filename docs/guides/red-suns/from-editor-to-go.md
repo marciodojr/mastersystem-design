@@ -6,6 +6,8 @@ Can the astronaut get home without crossing Shoal’s bridges? The maps describe
 
 After the flight, try two more experiments. [Move a ration](#change-a-position-in-the-editor) without changing any code, then [halve the countdown](#change-a-rule-in-go) without touching a map.
 
+**For this lesson** you’ll edit one file in [Visual Studio Code](https://code.visualstudio.com/download) and run the game in SMS Engine. VS Code is a separate desktop app. If you already have a plain-text editor, you can use it instead. SMS Engine includes the compiler, so you can skip the Go extension, tool downloads and terminal.
+
 ## Open a copy you can experiment with
 
 1. Choose **Open folder → Practice** and save. Look for all three planets and the five sound cards. Starting here? [Recover Lesson 6](06-sounds.md#recover-the-finished-sounds).
@@ -17,14 +19,16 @@ After the flight, try two more experiments. [Move a ration](#change-a-position-i
 | When you… | What happens in My game |
 |---|---|
 | Save a change in the editor | The project remembers the artwork, placements, animations and effects. |
-| Choose **Open Go source** | You can read the game rules and edit **cmd/game.go**. The generated names such as `Room1Entities` and `Ration` already point to your data. |
+| Choose **Open in VS Code** | A separate window opens the current project with **cmd/game.go** selected. Save your code in that window. |
 | Choose **Build & Play** | SMS Engine exports the saved assets, compiles the Go files and runs the result. It leaves your edits in place. |
 
 ## Take a shortcut to Earth
 
 1. Choose **Emulator → Build & Play**. Tap **Z** at Earth. [Escape from Cinder](README.md#escape-from-cinder) with both supplies. You reach **HOME** after one planet. Pause.
-2. Choose **Emulator → Red Suns → Open Go source**. Select **game.go** in the included source view. You can also use a plain-text editor already on your computer. You won’t need to install Go or any other tools.
-3. Use the search box above the code or press **Ctrl+F** (**Command+F** on macOS). Type `func main()` and press **Enter**. Look near the bottom of the file. The first loop loads your tiles. The last loop runs the trip. It calls `departure()`, `visit(cinder)` and `returnHome()`. That explains the early return.
+2. Choose **Emulator → Red Suns → Open in VS Code**. Check that the folder is **My game** and the active file is **cmd/game.go**. If VS Code asks about workspace trust, you can stay in Restricted Mode for this exercise.
+3. In VS Code, press **Ctrl+F** (**Command+F** on macOS). Type `func main()` and press **Esc** to return to the code. Look near the bottom of the file. The first loop loads your tiles. The last loop runs the trip. It calls `departure()`, `visit(cinder)` and `returnHome()`. That explains the early return.
+
+**VS Code didn’t open?** The Red Suns menu shows the project folder above the list of actions. In any plain-text editor choose **File → Open**, browse to that folder and open **cmd → game.go**. Save the same file with its **.go** extension. You can keep both windows open while you work.
 
 Look just above `main` for `visit`. It sets the planet and calls `land` to load the map, colors and crew. A failed attempt takes you back to the same landing. Only a successful escape returns control to the next line of the flight plan. Both missing maps are still in your project.
 
@@ -32,7 +36,7 @@ Look just above `main` for `visit`. It sets the planet and calls `land` to load 
 
 ## Fly all three planets
 
-Find `visit(cinder)` and press **End** or click immediately after its closing parenthesis. The highlight should disappear. Press **Enter** and type `visit(shoal)`. Press **Enter** again and type `visit(shard)`. Leave `returnHome()` after both lines. Compare your loop with this one.
+Search for `visit(cinder)` with **Ctrl+F**. In VS Code press **Esc** to close Find, then **End** or click immediately after the closing parenthesis. The highlight should disappear. Press **Enter** and type `visit(shoal)`. Press **Enter** again and type `visit(shard)`. Leave `returnHome()` after both lines. Compare your loop with this one.
 
 ```go
 for {
@@ -44,15 +48,15 @@ for {
 }
 ```
 
-Choose **Save** to return to **My game**, then choose **Emulator → Build & Play** again. Launch from Cinder and look for Shoal’s bridges. [Cross Shoal and Shard](05-entities.md#cross-the-other-two-planets), check for **HOME** and press **Z** to start again. Watch for a detail you made, such as the astronaut looking left on the way to the hatch.
+In VS Code press **Ctrl+S** (**Command+S** on macOS). Switch back to **My game** in SMS Engine and choose **Emulator → Build & Play** again. Launch from Cinder and look for Shoal’s bridges. [Cross Shoal and Shard](05-entities.md#cross-the-other-two-planets), check for **HOME** and press **Z** to start again. Watch for a detail you made, such as the astronaut looking left on the way to the hatch.
 
-![Search for visit(cinder), press End, insert the two visits, save and rebuild in My game.](images/from-editor-to-go/write-route.gif)
+![Open My game in VS Code, find visit(cinder), close Find with Esc, add the two visits and save. Return to SMS Engine to rebuild.](images/from-editor-to-go/write-route.gif)
 
-**Undo** steps back through your edits in this file. **Cancel** lets you leave without saving. If another editor saved a newer copy, copy your changes before reopening the file. **Declarations** is locked because SMS Engine generates the asset names.
+**Which file should I edit?** Keep your changes in **game.go**. SMS Engine generates **manifest_assets.go** from the artwork and effects. It supplies names such as `Room1Entities` and `Ration`. Changes you make to this generated file can disappear on the next build.
 
 [Compare all three landings and the return home](README.md#play-the-finished-game-first) with your new build.
 
-**Still skipping a planet?** Check that you saved the same copy you opened in SMS Engine. Open **Log** to find the line if the build fails. If you see an unknown name such as `shoall`, correct it to `shoal`, save and build again. You can always [start with a fresh copy](#open-a-copy-you-can-experiment-with) without losing your first one.
+**Still skipping a planet?** Check that you saved the same copy you opened in SMS Engine. Open **Log** to find the line if the build fails. If you see `undefined: shoall`, switch to VS Code, correct it to `shoal` in **game.go** and save. Switch back to SMS Engine and build again. You can always [start with a fresh copy](#open-a-copy-you-can-experiment-with) without losing your first one.
 
 ![An extra L breaks the build. Log identifies line 313 in game.go. Replace shoall with shoal, save and build again.](images/from-editor-to-go/repair-route.gif)
 
@@ -80,7 +84,7 @@ In this experiment you’ll follow one pickup from the editor into the cartridge
 
 Cinder is 32 cells wide. Number its cells from zero, one row at a time. The old cell was `9 × 32 + 8 = 296`. The new cell is **298**. On the reference project, the move changes just one byte in `build/assets/room1entities.bin`. The other two planets’ placement files stay identical.
 
-1. Pause and choose **Open Go source → crew.go**. Find `loadCrew`. For each Cinder placement, `sms.EntityPosition(Room1Entities, entry)` reads the cell and `sms.EntityDefinition(Room1Entities, entry)` tells the game which actor belongs there.
+1. Pause in SMS Engine. In the VS Code Explorer, expand **cmd** and open **crew.go**. Find `loadCrew`. For each Cinder placement, `sms.EntityPosition(Room1Entities, entry)` reads the cell and `sms.EntityDefinition(Room1Entities, entry)` tells the game which actor belongs there.
 2. Follow those two values into `place`. It reads the definition from `Crew`. This game interprets **Score** as food. It stores the cell in `foodCell` and the drawing in `foodTile`.
 3. In `game.go`, `land` draws the pack at that cell. Find this part of `collect` to see what happens when the boots arrive.
 
@@ -98,7 +102,7 @@ The crunch comes from `sound.go`. Look for `sms.StartEffect(Ration)`. **Ration**
 
 ## Change a rule in Go
 
-Leave the ration at (10, 9). Pause and choose **Open Go source → game.go**. Find `interval = 300` near the top. Change **300** to **150**, save and return to **My game**.
+Leave the ration at (10, 9). Pause and return to **cmd → game.go** in VS Code. Find `interval = 300` near the top. Change **300** to **150**, save and return to **My game**.
 
 1. Choose **Emulator → Build & Play** and press **Z**. Stay at the hatch on Cinder. Count the six lights.
 2. At roughly 60 emulated frames per second, one light now lasts **2½ seconds**. The two warning pulses start about **12½ seconds** after landing. **TOO LATE** appears at about **15 seconds**. The ration is still two cells farther right. If playback runs slowly, use the lights to compare the two versions.

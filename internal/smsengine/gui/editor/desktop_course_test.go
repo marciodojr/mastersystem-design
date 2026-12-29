@@ -4,8 +4,10 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -88,25 +90,17 @@ func TestCourseSwitchRecoveryAndCopies(t *testing.T) {
 	if w.Tab != shell.PlayTab || w.name != "My game" {
 		t.Fatal(w.name)
 	}
-	w.showHub("red")
-	if err := w.beginSource(); err != nil {
+	path, err := w.project.GoSource()
+	if err != nil || path != filepath.Join(w.project.Root, "cmd/game.go") {
+		t.Fatal("wrong game file", path, err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if !w.source.buf.Find("visit(cinder)") {
-		t.Fatal("missing Cinder")
-	}
-	for _, key := range []string{"End", "Enter"} {
-		w.dispatch(interaction.Input{Keys: []string{key}})
-	}
-	w.dispatch(interaction.Input{Text: []rune("visit(shoal)\n\t\tvisit(shard)")})
-	w.dispatch(interaction.Input{Keys: []string{"Escape"}})
-	if !w.source.discard.Open {
-		t.Fatal("unsaved Go edit discarded")
-	}
-	w.dispatch(interaction.Input{Keys: []string{"Escape"}})
-	w.dispatch(interaction.Input{Primary: true, Keys: []string{"S"}})
-	if w.source != nil {
-		t.Fatal("failed to save", w.source.message)
+	route := strings.Replace(string(data), "visit(cinder)", "visit(cinder)\n\t\tvisit(shoal)\n\t\tvisit(shard)", 1)
+	if err := os.WriteFile(path, []byte(route), 0644); err != nil {
+		t.Fatal(err)
 	}
 	w.showHub("copy")
 	original := w.project.Root
@@ -120,8 +114,8 @@ func TestCourseSwitchRecoveryAndCopies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, err := copy.Source("cmd/game.go")
-	if err != nil || !strings.Contains(file.Text, "visit(shard)") {
+	file, err := os.ReadFile(filepath.Join(copy.Root, "cmd/game.go"))
+	if err != nil || !strings.Contains(string(file), "visit(shard)") {
 		t.Fatal("copy lost route", err)
 	}
 	w.showHub("home")
@@ -254,5 +248,49 @@ func TestCoursePatternLimitAndRepeat(t *testing.T) {
 	w.showHub("patterns")
 	if w.hub.review == nil || w.hub.review.added() != 0 {
 		t.Fatal(w.hub.message)
+	}
+}
+
+func TestDesktopOpenInVSCode(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("uses a temporary Linux code launcher")
+	}
+	w := desktopCourse(t)
+	w.selectTab(shell.PlayTab)
+	w.showHub("red")
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	before := w.project
+	if findVSCode() == "" {
+		w.hubAction("vscode", 0)
+		if w.hub == nil || !strings.Contains(w.hub.message, "VS Code not found") || !strings.Contains(w.hub.message, "cmd/main.go") || w.project != before {
+			t.Fatal("missing VS Code did not leave the menu open")
+		}
+	}
+	out := filepath.Join(dir, "args")
+	t.Setenv("TEST_CODE_ARGS", out)
+	launcher := "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$TEST_CODE_ARGS\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "code"), []byte(launcher), 0755); err != nil {
+		t.Fatal(err)
+	}
+	rows := w.hubRows()
+	w.hub.focus = len(rows) - 1
+	if err := w.dispatch(interaction.Input{Keys: []string{"Enter"}}); err != nil {
+		t.Fatal(err)
+	}
+	if w.hub != nil || w.project != before || w.Tab != shell.PlayTab || w.hasUnsavedChanges() {
+		t.Fatal("VS Code handoff changed the project or left the menu open")
+	}
+	select {
+	case err := <-w.codeExit:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("launcher did not exit")
+	}
+	want := "--new-window\n" + before.Root + "\n" + filepath.Join(before.Root, "cmd/main.go") + "\n"
+	if got, err := os.ReadFile(out); err != nil || string(got) != want {
+		t.Fatalf("arguments %q, want %q: %v", got, want, err)
 	}
 }

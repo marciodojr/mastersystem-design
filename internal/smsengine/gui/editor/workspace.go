@@ -43,7 +43,7 @@ type workspace struct {
 	dismissClick  interaction.DismissClick
 	desktop       *project.Desktop
 	hub           *projectHub
-	source        *sourceView
+	codeExit      <-chan error
 	libraryDir    string
 	project       project.Project
 	name          string
@@ -135,14 +135,6 @@ func (w *workspace) Layout(width, height int) (int, int) {
 }
 
 func (w *workspace) requestClose() error {
-	if w.source != nil {
-		if w.source.dirty() {
-			w.source.confirmClose = true
-			w.source.discard.Show(shell.Projects["discard"])
-			return nil
-		}
-		w.source = nil
-	}
 	w.hub = nil
 	w.entitySave = ui.ConfirmDialog{}
 	w.cancelActorNavigation()
@@ -172,6 +164,14 @@ func (w *workspace) requestClose() error {
 }
 
 func (w *workspace) Update() error {
+	select {
+	case err := <-w.codeExit:
+		w.codeExit = nil
+		if err != nil {
+			w.Logs.Event(slog.LevelError, "PROJECT", "VS Code exited with an error. Open the project folder manually.", slog.Any("error", err))
+		}
+	default:
+	}
 	if ebiten.IsWindowBeingClosed() && !w.Dialog.Closing() {
 		return w.requestClose()
 	}
@@ -233,9 +233,6 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	if w.folderBrowser != nil {
 		w.updateFolderBrowser()
 		return nil
-	}
-	if w.source != nil {
-		return w.updateSource()
 	}
 	if w.hub != nil {
 		return w.updateHub()

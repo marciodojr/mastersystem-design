@@ -14,13 +14,6 @@ shortcuts:
   text.right: [Right]
   text.home: [Home]
   text.end: [End]
-  source.find: [Ctrl+F]
-  source.cut: [Ctrl+X]
-  source.indent: [Tab]
-  source.up: [Up]
-  source.down: [Down]
-  source.page_up: [PageUp]
-  source.page_down: [PageDown]
 gestures:
   canvas.pan: Space
   canvas.zoom: Ctrl

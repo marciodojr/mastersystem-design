@@ -10,9 +10,9 @@ A wormhole drops you into another galaxy. Two red suns are about to explode, and
 
 *The yellow buttons show the controls. Watch the astronaut turn left below the ridge. The preview skips ahead from Shoal to Shard. Listen for two warning beeps when the last light starts blinking. [Hear all five effects](audio/06-sounds/effects.wav).*
 
-**What do I need?** You can build your own game with **SMS Engine** alone. To play the finished version first, get the **Red Suns project** too. You can skip straight to [Set up your own copies](#set-up-your-own-copies) after installing the app.
+**What do I need?** Lessons 1–6 use **SMS Engine** alone. In [Lesson 7](from-editor-to-go.md), you’ll save two lines of Go in **VS Code** or a plain-text editor you already have. To play the finished version first, get the **Red Suns project** too. You can skip straight to [Set up your own copies](#set-up-your-own-copies) after installing the app.
 
-1. On the SMS Engine website, choose **Install**. Pick the package for your operating system and processor, extract it and launch the app. If you already have this version, keep it. The library, starter projects and Go compiler are included.
+1. On the SMS Engine website, choose **Install**. Pick the package for your operating system and processor, extract it and launch the app. If you already have this version, keep it. The library, starter projects and Go compiler are included. VS Code is a separate app.
 2. For this flight, get the [complete-game project](../../../romkit/examples/redsuns/complete-game/) from **Install → Play first**. Extract **red-suns-complete-game.zip** with your computer’s file manager into a writable location such as Documents. The same project works on every platform.
 3. In SMS Engine choose **Open folder** and select **complete-game**. You should see Cinder, Shoal and Shard under **Map → Project maps**. If you see a blank project prompt, cancel and open the folder inside the extracted archive that contains **smsengine.json**.
 4. Choose **Emulator → Build & Play**. Tap **Z** at Earth. Walk with the **arrow keys**. Collect food and oxygen, return to the cyan hatch and tap **Z** to launch. Get caught or run out of time? Release **Z** and tap it again to retry that planet.

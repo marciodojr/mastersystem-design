@@ -21,7 +21,15 @@ Blocked network sockets for the application, kept local display access and clear
 1. **Build from scratch.** Chose **Set up Red Suns**, created a course and opened **Practice**. No finished project was present.
 2. **Play first.** Extracted the website’s project ZIP into a second home directory. Opened **complete-game**, selected **Emulator → Build & Play** and compared the result with the reference. Moved the optional project away and restarted the app before setting up the course.
 
-In each course, opened all six lesson results as new practice projects and chose **Create game copy**. Added the two visits in the included source editor, saved and built. Both images matched the full route below. During one scripted run, rapid synthetic key presses missed shortcut modifiers. Reopening the copy and using the visible search and save controls with paced input succeeded. The editor tests also exercise the save shortcut.
+In each course, opened all six lesson results as new practice projects and chose **Create game copy**. Both images matched the full route below. Those offline runs at `0d1fc934` predate the change to VS Code. The current handoff is checked separately below.
+
+## Save in VS Code and return to SMS Engine
+
+On Linux under Xvfb, opened **Emulator → Red Suns → Open in VS Code** from **My game**. VS Code 1.151.1 opened the folder and **cmd/game.go** together. The isolated profile used Restricted Mode and disabled extensions. The game copy initially matched the Cinder-only image below. Saved the Shoal and Shard visits in VS Code, switched back and rebuilt in SMS Engine. The result matched the full image.
+
+With the game paused, saved a deliberate typo in VS Code. The previous game remained loaded when the build failed. **Log** showed `cmd/game.go:313:9: undefined: shoall`. Corrected the name in VS Code and rebuilt to the full image again. Watch the [edit](../guides/red-suns/images/from-editor-to-go/write-route.gif) and [repair](../guides/red-suns/images/from-editor-to-go/repair-route.gif).
+
+With VS Code unavailable, the project stayed open. The menu showed the project location and a manual editing hint at 1160 × 820 and 848 × 620. The [desktop tests](../../internal/smsengine/gui/editor/desktop_course_test.go) check separate path arguments, the active project, the starter’s **cmd/main.go** and copies made after an external save. Native Windows and macOS editor launches remain to be checked.
 
 ## What changed between lessons
 
@@ -33,9 +41,9 @@ In each course, opened all six lesson results as new practice projects and chose
 | [4 · Sprites and animations](../guides/red-suns/04-sprites-and-animations.md) | Saved and reopened a copy called Walk timing. The course shows how to return to Practice and use the following lesson to check both directions in play. |
 | [5 · Entities](../guides/red-suns/05-entities.md) | Opened a separate **Entity test** from Lesson 5. The [flight tests](../../romkit/examples/redsuns/maps/entities_test.go) check the effect of moving a pickup. |
 | [6 · Sounds](../guides/red-suns/06-sounds.md) | Opened **Sound test** from Lesson 6. [Sound tests](../../romkit/examples/redsuns/maps/sound_test.go) reject missing and looping effects and measure audio during play. The virtual display session used a null audio device. |
-| [7 · Go](../guides/red-suns/from-editor-to-go.md) | Opened **My game**, searched for `visit(cinder)`, added Shoal and Shard and saved. A deliberate `shoall` error produced `cmd/game.go:313:9: undefined: shoall` in Log. Reopened the saved file, corrected the name and rebuilt. A [copy test](../../romkit/examples/redsuns/course_test.go) moves the ration two columns in Practice and checks that the new game inherits the edit without rewriting Practice. |
+| [7 · Go](../guides/red-suns/from-editor-to-go.md) | The [VS Code handoff](#save-in-vs-code-and-return-to-sms-engine) kept **My game** open through both builds. A [copy test](../../romkit/examples/redsuns/course_test.go) moves the ration two columns in Practice and checks that the new game inherits the edit without rewriting Practice. |
 
-The full Go suite ran under Xvfb. The editor checks, generated UI check, Go vet, frontend dependency check, Tiles Import comparison and toolbar hover checks passed. Visual comparisons used 1160 × 820 and 848 × 620.
+The full Go suite ran under Xvfb before the VS Code change. The editor checks, generated UI check, Go vet, frontend dependency check, Tiles Import comparison and toolbar hover checks passed. Visual comparisons used 1160 × 820 and 848 × 620.
 
 ## Flight results
 

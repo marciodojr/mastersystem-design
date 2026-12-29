@@ -23,10 +23,6 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 		w.drawBrowser(screen, w.folderBrowser)
 		return
 	}
-	if w.source != nil {
-		w.drawSource(screen)
-		return
-	}
 	if w.hub != nil {
 		w.drawHub(screen)
 		return

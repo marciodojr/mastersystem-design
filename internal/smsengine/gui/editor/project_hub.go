@@ -303,8 +303,8 @@ func (w *workspace) hubAction(key string, index int) error {
 		}
 	case "apply":
 		w.runProject(w.applyPatterns)
-	case "source":
-		if err := w.beginSource(); err != nil {
+	case "vscode":
+		if err := w.openVSCode(); err != nil {
 			h.message = err.Error()
 		}
 	default:
@@ -366,7 +366,7 @@ func (w *workspace) hubRows() []hubRow {
 			rows = append(rows, hubRow{"entry", filepath.Base(dir), dir, i})
 		}
 	case "red":
-		add("maps", "entities", "sounds", "game", "source")
+		add("maps", "entities", "sounds", "game", "vscode")
 	case "open":
 		add("browse")
 	case "patterns":

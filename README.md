@@ -8,7 +8,7 @@ A Go emulator and development kit for the North American NTSC Sega Master System
 
 ## Try SMS Engine
 
-Launch the desktop app to choose a project folder. **Set up Red Suns** creates the practice projects, private library and recovery shortcuts. The [seven lessons](docs/guides/red-suns/README.md) take you from drawing the astronaut to editing the route in Go. Only **Play first** uses the extra **red-suns-complete-game.zip** download.
+Launch the desktop app to choose a project folder. **Set up Red Suns** creates the practice projects, private library and recovery shortcuts. The [seven lessons](docs/guides/red-suns/README.md) take you from drawing the astronaut to editing the Go route in VS Code or another plain-text editor. Only **Play first** uses the extra **red-suns-complete-game.zip** download.
 
 The [desktop candidates and website](docs/milestones/161-desktop-course.md) are under test for v1.24.0. See [desktop setup](docs/user-manual.md#start-sms-engine-from-a-desktop-package) or [build the site locally](CONTRIBUTING.md#preview-the-course-website).
 

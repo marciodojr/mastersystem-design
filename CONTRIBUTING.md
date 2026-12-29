@@ -55,6 +55,8 @@ The CPU, VDP, and PSG are respectively the console's processor, video hardware, 
 
 ## Enable the smsrom Build Tag in VS Code
 
+The desktop **Open in VS Code** action opens a project folder with its Go entry point. For [Lesson 7](docs/guides/red-suns/from-editor-to-go.md), save in VS Code and build in SMS Engine. Test the handoff with a disposable folder containing spaces and check the manual fallback with VS Code unavailable. The extension setup below is for contributors working in a checkout.
+
 The Go ROM examples use the `smsrom` build tag. Enable it in this workspace so VS Code can resolve both the ROM source and the generated asset names.
 
 1. Open the repository root (the folder containing `go.mod`) in VS Code. Install or enable the [Go extension](https://marketplace.visualstudio.com/items?itemName=golang.Go) and accept its prompt to install the `gopls` language server if needed.

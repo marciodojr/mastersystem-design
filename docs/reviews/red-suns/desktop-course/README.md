@@ -2,14 +2,14 @@
 
 **Approved design for [v1.24.0](../../../roadmaps/v1.24.0.md)** · [Open the website preview](#try-the-website) · [Course Markdown](../../../guides/red-suns/README.md)
 
-**Build from scratch with SMS Engine alone.** The one additional download is the editable **Red Suns** project for people who want to play first. Both paths lead to the same seven lessons. Neither path requires a repository checkout, terminal, account, separate Go installation, asset pack or code editor.
+**Lessons 1–6 use SMS Engine alone.** The editable **Red Suns** project is an optional download for people who want to play first. Both paths end with a Go lesson in VS Code or a plain-text editor already on the reader’s computer. The course requires no terminal, repository checkout, account, separate Go installation or extension.
 
 | Where | What belongs there |
 |---|---|
 | **GitHub Pages** | Explain SMS Engine, show how to install it and teach the full course. |
 | **GitHub Releases** | Host one SMS Engine package per supported platform, a single optional project ZIP for all platforms, the checksums and release notes. |
 | **SMS Engine** | Create projects, author every asset, publish and import, save copies, restore checkpoints, test and play. |
-| **Open Go source** | In Lesson 7, add two lines in a small source view supplied with SMS Engine. An existing external editor is optional. |
+| **Open in VS Code** | Open the active game and its Go file in VS Code. Save changes there, then return to SMS Engine to build and play. |
 
 **Implementation.** See the [desktop verification record](../../../milestones/161-desktop-course.md) for package checks and recordings. The candidate website carries the optional game archive. Public release and Pages publication are separate steps.
 
@@ -30,7 +30,7 @@ The proposed project site is `marciodojr.github.io/mastersystem-design/`. The we
 ## Try the website
 
 1. Open the **Course website** check on the pull request. In the run summary, download **sms-engine-website** from **Artifacts**. Extract the archive and open **index.html**. Contributors can also [build the preview locally](../../../../CONTRIBUTING.md#preview-the-course-website).
-2. Choose **Install**. Follow **Start from scratch** for the path that only uses the app. For the other path, choose **Get the Red Suns project** under **Play first** and extract the ZIP. The [current checkout instructions](../../../../romkit/examples/redsuns/README.md#escape-all-three-planets) still work for developers.
+2. Choose **Install**. Follow **Start from scratch** to skip the optional project. For the other path, choose **Get the Red Suns project** under **Play first** and extract the ZIP. The [current checkout instructions](../../../../romkit/examples/redsuns/README.md#escape-all-three-planets) still work for developers.
 3. Follow a link from Tiles into the [tile grids](../../../guides/red-suns/02-tile-grids.md) or from Maps into the [terrain plans](../../../guides/red-suns/03-terrain.md). Check that you can return to the lesson. Finish with [Lesson 7](../../../guides/red-suns/from-editor-to-go.md) and compare the two routes.
 
 The [guide](../../../guides/red-suns/README.md) is the only place to edit the tutorials. Its course table determines the sidebar, lesson count and navigation. The [builder](../../../site/build.py) renders all ten course files. It turns the link to the example directory into the same project download offered on Install. The recordings, diagrams, grids and sound are part of the site. Optional background references can open GitHub. All steps for the game are on the course pages.
@@ -104,7 +104,7 @@ For sharing, use **Open folder → Save a project copy** and choose a new destin
 
 [Lesson 7](../../../guides/red-suns/from-editor-to-go.md) starts in **My game** with a route that returns home after Cinder. The learner adds the missing stops, checks a personal edit in the restored journey and can try the ration and clock experiments. The game copy uses the templates shipped with the app and the learner’s own saved assets.
 
-**Open Go source** should list the current game’s files, show the project name and allow search, normal text editing, undo, Save and Cancel. Start on **game.go**. Keep generated declarations read-only. Warn before dropping unsaved changes or overwriting an external edit. An optional **Open in external editor** can use an existing application. On a failed build, keep edits and show the file and line in **Log**. Reopening and building again must use the saved route.
+**Open in VS Code** opens a separate window with the project folder and **cmd/game.go**. Use the [project’s declared Go sources](../../../../internal/smsengine/gui/editor/project/source.go) to choose the file. VS Code owns editing, search, undo and saving. Keep the game in SMS Engine open. If [the launcher](../../../../internal/smsengine/gui/editor/vscode.go) cannot find VS Code, keep the menu open and identify the file to edit manually. A reader can use any existing plain-text editor. On a failed build, keep the last playable image and show the file and line in **Log**. Rebuilding after a save must use the new route.
 
 ## What the review found
 
@@ -143,6 +143,6 @@ Checks used SMS Engine and Genesis Plus GX v1.7.4 with Master System II, NTSC-U,
 
 - Build versioned candidate archives from the same reviewed revision. Include the executable, catalog, course data, licenses and notices. Exclude private files, build output and ROM images. Record the asset inventory and archive checksums.
 - Validate each target on a clean desktop with no Go installation or source checkout. Check normal launch, folder permissions, paths with spaces and accented characters, cancel, restart, upgrade, library availability, audio and a complete build from the reader’s files. Record signing and platform trust checks and any unverified targets.
-- Start on a clean machine with only the app and the guide open. Block network access for SMS Engine. Create a course, publish, import, recover every checkpoint, prepare each test, edit the route with the included source view and reach HOME. Compare one saved asset with the result on screen. Repeat from the optional ZIP, then move it away before starting Practice.
-- Run the [course requirements](../../../roadmaps/v1.24.0.md#review-the-release-proposal) with a first-time reader on each supported platform. Record downloads, any requests for tools or files, launch errors and recovery results. Any dependency beyond the app and the optional game blocks that reader path.
+- Start on a clean machine with only the app and the guide open. Block network access for SMS Engine. Create a course, publish, import, recover every checkpoint, prepare each test, edit the route in VS Code or another installed text editor and reach HOME. Compare one saved asset with the result on screen. Repeat from the optional ZIP, then move it away before starting Practice.
+- Run the [course requirements](../../../roadmaps/v1.24.0.md#review-the-release-proposal) with a first-time reader on each supported platform. Record downloads, any requests for tools or files, launch errors and recovery results. Check that a reader with a plain-text editor can finish without downloading VS Code, an extension or a separate compiler.
 - Follow the [version workflow](../../../../CONTRIBUTING.md#version-roadmap-branches) after separate release authorization. Use GitHub CLI to attach archives and checksums to GitHub Releases. Download and verify each published file before enabling its Install link. Deploy the approved website to GitHub Pages and recheck the public paths, lesson media and release links. Keep previous version links working.
