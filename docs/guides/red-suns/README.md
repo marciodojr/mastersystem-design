@@ -2,9 +2,13 @@
 
 You have thirty seconds, two empty cargo slots and one alien between you and the oxygen. Do you risk the gap in the ridge or take the long way around? Get back to the hatch with both supplies and watch Cinder explode beneath you.
 
-Fly the game once, then build it yourself. The six lessons use the same rocket, planets, astronaut and sounds you’ll encounter on the way home.
+A wormhole drops you into another galaxy. Two red suns are about to explode, and each planet you land on is next. Fly the game once, then build it yourself in six editor lessons. In Lesson 7 you’ll write the route home in Go.
 
 ## Play the finished game first
+
+![Button 1 launches the ship through the wormhole. Arrow keys guide the astronaut past Cinder’s patrol, across a bridge on Shoal and through the ice on Shard.](images/00-getting-started/journey.gif)
+
+*The yellow buttons show the controls. Watch the astronaut turn left below the ridge. The preview skips ahead from Shoal to Shard. Listen for two warning beeps when the last light starts blinking. [Hear all five effects](audio/06-sounds/effects.wav).*
 
 Open **`romkit/examples/redsuns/cinder`** in SMS Engine. The folder takes its name from the first planet and contains **the whole game**, from Earth through the wormhole to Cinder, Shoal and Shard. All five sounds and the Go source are included.
 
@@ -16,11 +20,7 @@ go run ./cmd/smsengine project open romkit/examples/redsuns/cinder
 
 The project opens in **Tiles**. Choose **Emulator → Build & Play** at the top. Tap **Z** to leave Earth. Use the **arrow keys** to find food and oxygen. Return to the cyan hatch and tap **Z** to launch. If you’re caught or run out of time, tap **Z** to retry that planet.
 
-![Button 1 launches the ship through the wormhole. Arrow keys guide the astronaut past Cinder’s patrol, across a bridge on Shoal and through the ice on Shard.](images/00-getting-started/journey.gif)
-
-*The yellow buttons show the controls. Watch the astronaut turn left below the ridge. The preview skips ahead from Shoal to Shard. Listen for two warning beeps when the last light starts blinking. [Hear all five effects](audio/06-sounds/effects.wav).*
-
-**Try one change.** What if both suns had cyan stripes? [Make a working copy](#set-up-your-own-copies), then [change one ink](#change-the-color-of-both-suns) and fly back to Cinder. In the six lessons you’ll draw the rocket, build the crossings, animate the astronaut and give each pickup a sound. By the last launch, the game will be using your own artwork and effects.
+**Try one change.** What if both suns had cyan stripes? [Make a working copy](#set-up-your-own-copies), then [change one ink](#change-the-color-of-both-suns) and fly back to Cinder. In the six editor lessons you’ll draw the rocket, build the crossings, animate the astronaut and give each pickup a sound. By the last launch, the game will be using your own artwork and effects.
 
 [Start Lesson 1](01-palettes.md) · [Escape from Cinder](#escape-from-cinder) · [How Go uses your edits](from-editor-to-go.md) · [Project files](../../../romkit/examples/redsuns/README.md)
 
@@ -34,6 +34,7 @@ The project opens in **Tiles**. Choose **Emulator → Build & Play** at the top.
 | 4 · [Sprites and animations](04-sprites-and-animations.md) | Eight poses, two walking directions and a patrol loop | [Lesson 3 checkpoint](03-maps.md#recover-the-finished-maps) · [Recover the finished poses](04-sprites-and-animations.md#recover-the-finished-poses) |
 | 5 · [Entities](05-entities.md) | Three reusable definitions, nine placements and a playable escape from all three planets | [Lesson 4 checkpoint](04-sprites-and-animations.md#recover-the-finished-poses) · [Recover the finished entities](05-entities.md#recover-the-finished-entities) |
 | 6 · [Sounds](06-sounds.md) | [Five effects to hear](audio/06-sounds/effects.wav), private publications and a game with sound | [Lesson 5 checkpoint](05-entities.md#recover-the-finished-entities) · [Recover the finished sounds](06-sounds.md#recover-the-finished-sounds) |
+| 7 · [Go code](from-editor-to-go.md) | A flight plan that visits all three planets, with your own artwork and effects | [Make a playable copy](from-editor-to-go.md#open-a-copy-you-can-experiment-with) from Lesson 6 or its checkpoint |
 
 **How does your artwork become a game?** [Follow a ration from Map into Go](from-editor-to-go.md). Move it on Cinder, halve the countdown in code and compare the two games side by side. You can use your Lesson 6 project or the finished checkpoint.
 

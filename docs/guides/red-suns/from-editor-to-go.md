@@ -1,14 +1,10 @@
-# How does Go know where you put the ration?
+# 7. Write the route home in Go
 
 [Course](README.md) · [5. Entities](05-entities.md) · [6. Sounds](06-sounds.md) · [Example projects](../../../romkit/examples/redsuns/README.md)
 
-Move the red pack two cells to the right on Cinder. The astronaut now has to walk two cells farther to collect it. Yet you won’t find its new coordinates anywhere in the Go source. Where did they go?
+Can the astronaut get home without crossing Shoal’s bridges? The maps describe each planet. A few lines of Go decide which ones you visit. You’ll send the ship home early, then put all three stops back and fly the route from the [opening recording](README.md#play-the-finished-game-first).
 
-In this experiment you’ll follow one pickup from the editor into the cartridge. Then you’ll change one line of Go to halve the time on every planet.
-
-![The same Button 1 and arrow inputs run both games. In the edited copy the ration is two cells farther right and the clock runs out sooner.](images/from-editor-to-go/ration-and-clock.gif)
-
-*Watch the cargo display at the first stop. Only the game on the left says GET AIR. Both games receive the same inputs. The recording skips the flight and shortens the waits. Listen for the later crunch and earlier warning when you try it.*
+After the flight, try two more experiments. [Move a ration](#change-a-position-in-the-editor) without changing any code, then [halve the countdown](#change-a-rule-in-go) without touching a map.
 
 ## Open a copy you can experiment with
 
@@ -34,7 +30,41 @@ Keep the printed path. Use **that same play folder** in SMS Engine and your code
 | `cmd/game.go` | The rules for walking, collecting supplies, counting down and escaping. This is the file you’ll edit. |
 | `build/assets/` | **Build & Play** exports the project data to compact files here and builds the ROM. The game reads those bytes from the cartridge. A rebuild can replace these files. |
 
+## Take a shortcut to Earth
+
+1. In the play folder you just made, open **cmd/game.go** in a text editor. Find `func main()` near the bottom. The first loop loads the tiles. The **last** loop runs a whole trip every time it repeats.
+2. Remove just the lines `visit(shoal)` and `visit(shard)`. Leave `departure()`, `visit(cinder)` and `returnHome()` in that order inside the loop. Save the file.
+3. In SMS Engine choose **Emulator → Build & Play**. Tap **Z** at Earth. [Escape from Cinder](README.md#escape-from-cinder) with both supplies. This time you arrive **HOME** after one planet. Pause the emulator.
+
+Look just above `main` for `visit`. It sets the planet and calls `land` to load the map, colors and crew. A failed attempt takes you back to the same landing. Only a successful escape returns control to the next line of the flight plan. Both missing maps are still in your project.
+
+## Fly all three planets
+
+Add the two visits back between Cinder and the trip home. Check the spelling against this loop.
+
+```go
+for {
+    departure()
+    visit(cinder)
+    visit(shoal)
+    visit(shard)
+    returnHome()
+}
+```
+
+Save and choose **Build & Play** again. Launch from Cinder and look for Shoal’s bridges. [Cross Shoal and Shard](05-entities.md#cross-the-other-two-planets), check for **HOME** and press **Z** to start again. Watch for a detail you made, such as the astronaut looking left on the way to the hatch.
+
+**Still skipping a planet?** Check that you saved the same copy you opened in SMS Engine. If the build reports an unknown name such as `shoall`, correct it to `shoal`, save and build again. You can always [start with a fresh copy](#open-a-copy-you-can-experiment-with) without losing your first one.
+
 ## Change a position in the editor
+
+Move the red pack two cells to the right on Cinder. The astronaut now has to walk two cells farther to collect it. Yet you won’t find its new coordinates anywhere in the Go source. Where did they go?
+
+In this experiment you’ll follow one pickup from the editor into the cartridge. Then you’ll change one line of Go to halve the time on every planet.
+
+![The same Button 1 and arrow inputs run both games. In the edited copy the ration is two cells farther right and the clock runs out sooner.](images/from-editor-to-go/ration-and-clock.gif)
+
+*Watch the cargo display at the first stop. Only the game on the left says GET AIR. Both games receive the same inputs. The recording skips the flight and shortens the waits. Listen for the later crunch and earlier warning when you try it.*
 
 1. Choose **Emulator → Build & Play**, press **Z** at Earth and release it. On Cinder go **right 4** cells, then **up 5**. At (8, 9) you hear a crunch, the ration moves into the cargo display and **GET BOTH** changes to **GET AIR**.
 2. Choose **Pause** in the emulator toolbar. This also makes **Build & Play** available for the next run. In **Map → Cinder → Entities**, right-click **Food** at (8, 9). Press **M**, left-click (10, 9) and press **Ctrl+S** (**Command+S** on macOS).

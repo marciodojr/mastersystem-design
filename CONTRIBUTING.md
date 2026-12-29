@@ -140,6 +140,21 @@ Track dependencies and verification in the owning roadmap. A prior milestone com
 
 Before an authorized publication, review the full candidate, confirm the intended remote and version, and run the full test, vet, and build checks above. Stage only intended files and exclude local fixtures, private data, and generated outputs. Verify the reviewed PR's merge onto upstream `main` and recheck any source differences from the validated candidate. Confirm the version tag and release are unused, create an annotated tag on the verified merge result, and verify the published tag and release remotely. Release notes and any version references must reflect the actual release and its tested scope. Follow the [project license](LICENSE) and verify rights for any attachments.
 
+## Preview the course website
+
+Edit the [Red Suns Markdown](docs/guides/red-suns/README.md) and its subject folders for both the repository guide and website. The first column of the **Course** table supplies the lesson order and labels. Keep other guide pages linked from a lesson. The [layout](docs/site/layout.html) owns the overview, installation information and navigation.
+
+To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
+
+```sh
+python3 -m venv romkit/build/site-env
+romkit/build/site-env/bin/python -m pip install -r docs/site/requirements.txt
+romkit/build/site-env/bin/python docs/site/build.py
+romkit/build/site-env/bin/python docs/site/check.py
+```
+
+Open **romkit/build/website/index.html**. Rerun the last two commands after edits. Check links to sections in other lessons, wide tables, GIF controls, audio and the Go exercise. The [preview workflow](.github/workflows/website.yml) checks local links and compares rendered text, code, tables and media with the guide. Generated files stay in the ignored build directory. Publishing to GitHub Pages is a separate release step.
+
 ## Draw Grimoires artwork
 
 For a new drawing or visual edit, start with the [art collections](docs/games/grimoires/art-direction.md). Follow the [proposal and review process](docs/games/grimoires/art/README.md) or invoke [`$draw-grimoires-art`](.agents/skills/draw-grimoires-art/SKILL.md). Keep each drawing, view or pose in a separate file under its subject. Assemble galleries with Markdown links. Show the concept first and wait for approval of the specific revision before editing the game. The skill includes a read-only lookup for shared tiles and poses.

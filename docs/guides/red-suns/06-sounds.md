@@ -219,7 +219,7 @@ For another experiment, change the last **Launch** step from **10** to **20** fr
 
 ## Follow your edits into the game
 
-[How does Go know where you put the ration?](from-editor-to-go.md) follows the placement, sprite and sound into the cartridge. Try changing one rule in Go, then compare both versions with the same controller input.
+Continue to [Lesson 7 · Write the route home in Go](from-editor-to-go.md). Try a shortcut back to Earth, restore the full journey and find out how Go knows where you put the ration.
 
 ## Recover the finished sounds
 
