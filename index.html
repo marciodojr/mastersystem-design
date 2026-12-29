@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Make a game for the Master System. · SMS Engine</title>
+<link href="website.css" rel="stylesheet"/>
+</head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
+<nav aria-label="Main"><a aria-current="page" href="index.html">Overview</a><a href="install.html">Install</a><a href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.24.0</span>
+</div>
+</header>
+<main>
+<section class="wrap" id="index">
+<div class="hero">
+<div>
+<p class="kicker">SMS Engine   /   v1.24.0</p>
+<h1>Make a game for the <em>Master System.</em></h1>
+<p class="lead">SMS Engine is a desktop game editor and emulator. Draw a world or start with the asset library. Write the rules in VS Code, then build and play in SMS Engine.</p>
+<div class="links"><a class="button" href="install.html">Install SMS Engine →</a><a href="tutorials.html">Explore tutorials</a></div>
+</div>
+<figure class="hero-image">
+<img alt="The SMS Engine Map workspace with Shoal’s sandy islands, two bridges and a rocket brush." height="820" src="map-1160.png" width="1160"/>
+<figcaption>Map workspace   /   Shoal, Escape the Red Suns</figcaption>
+</figure>
+</div>
+<div class="spotlight">
+<div><p class="kicker">Featured course   /   <span id="count">7</span> lessons</p>
+<h2>Escape the Red Suns</h2><p>Three planets. Thirty seconds on each. Can you get home?</p>
+<a href="tutorials.html">Watch the flight →</a>
+</div>
+<div class="maps">
+<img alt="Cinder’s lava coast" src="images/03-maps/cinder.png"/>
+<img alt="Shoal’s island bridges" src="images/03-maps/shoal.png"/>
+<img alt="Shard’s ice fields" src="images/03-maps/shard.png"/>
+</div>
+</div>
+</section>
+
+
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

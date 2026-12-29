@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>5. Bring both supplies back to the rocket · SMS Engine</title>
+<link href="website.css" rel="stylesheet"/>
+</head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.24.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside>
+<details class="syllabus" open="">
+<summary>Escape the Red Suns</summary>
+<nav aria-label="Course"><a href="tutorials.html">Play first</a><a href="01-palettes.html">1 · Palettes</a><a href="02-tiles.html">2 · Tiles</a><a href="03-maps.html">3 · Maps</a><a href="04-sprites-and-animations.html">4 · Sprites and animations</a><a aria-current="page" href="05-entities.html">5 · Entities</a><a href="06-sounds.html">6 · Sounds</a><a href="from-editor-to-go.html">7 · Go code</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#start-from-the-saved-poses">Start from the saved poses</a></li><li><a href="#give-the-astronaut-a-starting-point">Give the astronaut a starting point</a></li><li><a href="#give-each-pickup-a-different-effect">Give each pickup a different effect</a></li><li><a href="#place-the-crew-on-three-maps">Place the crew on three maps</a></li><li><a href="#move-one-ration-and-prove-it">Move one ration and prove it</a></li><li><a href="#escape-from-cinder">Escape from Cinder</a></li><li><a href="#follow-the-cylinder-through-the-game">Follow the cylinder through the game</a></li><li><a href="#share-a-copy-and-move-a-wall">Share a copy and move a wall</a></li><li><a href="#recover-the-finished-entities">Recover the finished entities</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Lessons 1–6 use SMS Engine. Lesson 7 uses VS Code or another plain-text editor.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 5 of 7</p>
+<div id="lesson"><h1 id="5-bring-both-supplies-back-to-the-rocket">5. Bring both supplies back to the rocket</h1>
+<p><a href="tutorials.html">Course</a> · <a href="04-sprites-and-animations.html">4. Sprites and animations</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/smsengine-workspace.md#edit-entity-definitions">Entity controls</a> · <a href="#recover-the-finished-entities">Play from the checkpoint</a></p>
+<p>The astronaut can walk straight past a picture of a cylinder. How do you make him pick it up? Watch the blue cylinder on the right, then look at the two outlines beside the countdown lights.</p>
+<details class="recording"><summary>recording</summary><img alt="The astronaut collects a red ration, slips past the green alien and reaches the blue cylinder. Each item moves to a cargo slot. The arrow-key labels follow the route." height="642" loading="lazy" src="images/05-entities/cargo.gif" width="768"/></details>
+<p><em>GET AIR changes to TO HATCH when the cylinder fills the second slot. You can now launch, once you get back to the rocket.</em></p>
+<p>You already drew the cylinder in <a href="02-tiles.html">Tiles</a> and named its sprite in <a href="04-sprites-and-animations.html">Sprites and animations</a>. In this lesson you’ll give it a job, put one on each planet and play all three escapes.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>What you edit</th>
+<th>What it means</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Definition</strong> in <strong>Entities</strong></td>
+<td>A reusable description of what something looks like and how the game should treat it.</td>
+<td>Oxygen uses the Cylinder sprite and gives one unit of oxygen.</td>
+</tr>
+<tr>
+<td><strong>Instance</strong> in <strong>Map → Entities</strong></td>
+<td>One placement of a definition in a room, with its own ID and location.</td>
+<td>Pick up the cylinder on Cinder. The one on Shoal is still waiting.</td>
+</tr>
+<tr>
+<td><strong>Hitbox</strong> in <strong>Entities</strong></td>
+<td>The rectangle the game uses to check contact. Its position and size are in pixels.</td>
+<td>The astronaut’s boots fit inside one 8 × 8 cell. His helmet can overlap the rock above him.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="start-from-the-saved-poses">Start from the saved poses</h2>
+<p>Choose <strong>Open folder → Practice</strong>. Look for three maps, eight sprites and three animations. If anything is missing, <a href="04-sprites-and-animations.html#recover-the-finished-poses">recover Lesson 4</a>.</p>
+<p>Open <strong>Entities</strong> at the top of the window. Look for <strong>Create your first entity</strong> and an empty <strong>Project entities</strong> browser. If you see the astronaut already, check that you opened your Lesson 4 copy.</p>
+<h2 id="give-the-astronaut-a-starting-point">Give the astronaut a starting point</h2>
+<ol>
+<li>Click <strong>+</strong> in the center or <strong>New entity</strong> above the cards. Every new definition starts as <strong>New pickup</strong>.</li>
+<li>Click the pencil, <strong>Rename entity</strong>. Type <code>Astronaut</code> and press <strong>Enter</strong>.</li>
+<li>In <strong>Definition</strong>, choose <strong>Kind → Player</strong>. The <strong>Pickup</strong> section disappears.</li>
+<li>Open <strong>Graphic</strong> and type <code>walk</code>. Use <strong>↑</strong> or <strong>↓</strong> to highlight <strong>Animation · Walk</strong>, then press <strong>Enter</strong>. Look for the cyan visor on the right and the orange pack on the left. If you chose <strong>Walk left</strong>, reopen <strong>Graphic</strong> and select <strong>Walk</strong>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Clicking the plus creates a pickup. The pencil renames it Astronaut. Player hides the reward controls and typing walk finds the two animations. Enter selects Walk." height="872" loading="lazy" src="images/05-entities/define.gif" width="1160"/></details>
+<p><em>The astronaut has a definition. Used in maps still says zero placements because he has nowhere to land yet.</em></p>
+<h3 id="line-up-the-boots">Line up the boots</h3>
+<ol>
+<li>In <strong>Preview</strong>, click <strong>Next frame</strong> on the top toolbar. The feet spread apart. The gold box stays put. The cross marks the origin at its upper-left corner.</li>
+<li>Click <strong>Hitbox</strong> on the left. The pose freezes. At 8× zoom, drag inside the box 16 screen pixels right and release. <strong>X</strong> should read <strong>2</strong>. You just shifted the collision area without moving a single pixel of the suit.</li>
+<li>Click <strong>X</strong>, type <strong>0</strong> and press <strong>Enter</strong>. Check <strong>Y = 0</strong>, <strong>Width = 8</strong>, <strong>Height = 8</strong>. If you caught the lower-right resize handle, fix the dimensions the same way. Press <strong>Esc</strong> during a drag to cancel.</li>
+<li>Return to <strong>Preview</strong>. Click <strong>Save entity</strong>, the disk just above the cards. The dot beside Astronaut disappears. The top <strong>Save</strong> button or <strong>Ctrl+S</strong> saves the entire project. Use <strong>Command+S</strong> on macOS.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Next frame changes the astronaut’s stride. Hitbox freezes the pose. A left drag shifts X to 2 and typing 0 and Enter centers the box on the boots again." height="872" loading="lazy" src="images/05-entities/hitbox.gif" width="1160"/></details>
+<p><em>The two strides now share the same contact area. The game checks this square even when the visor is above a wall.</em></p>
+<h2 id="give-each-pickup-a-different-effect">Give each pickup a different effect</h2>
+<p>Click <strong>+</strong> again, use the pencil to name the new pickup <strong>Food</strong> and press <strong>Enter</strong>. Choose <strong>Graphic</strong>, type <code>ration</code> and press <strong>Enter</strong>. In <strong>Pickup</strong>, click <strong>Score</strong>. Check <strong>Value</strong> and keep <strong>1</strong>. Repeat with a new definition named <strong>Oxygen</strong>, search for <code>cylinder</code> and keep <strong>Coin</strong>.</p>
+<details class="recording"><summary>recording</summary><img alt="With Food open, typing ration filters the graphics. Enter selects the red pack. A click changes the pickup effect from Coin to Score and keeps Value 1." height="872" loading="lazy" src="images/05-entities/pickup.gif" width="1160"/></details>
+<p><em>The red pack and blue cylinder each fill one slot. The effect tells this game which slot to fill.</em></p>
+<p>Check your three cards against this table. All three boxes start at <strong>(0, 0)</strong> and measure <strong>8 × 8 pixels</strong>.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Kind</th>
+<th>Graphic</th>
+<th>Effect</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Astronaut</td>
+<td>Player</td>
+<td>Animation · Walk</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Food</td>
+<td>Pickup</td>
+<td>Sprite · Ration</td>
+<td>Score</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Oxygen</td>
+<td>Pickup</td>
+<td>Sprite · Cylinder</td>
+<td>Coin</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Switch tabs to compare the two rewards. Closing a tab with <strong>×</strong> keeps your edits. Reopen it from its card. Press <strong>Ctrl+S</strong>. If you leave both pickups on <strong>Coin</strong>, the game copy will ask for <strong>Score 1</strong>. Select <strong>Food</strong>, change its effect and save again.</p>
+<h2 id="place-the-crew-on-three-maps">Place the crew on three maps</h2>
+<p>Switch to <strong>Map</strong> at the top, open <strong>Cinder</strong> from <strong>Project maps</strong> and choose <strong>Entities</strong> on the left. Each pair below is <strong>(column, row)</strong> in <strong>cells</strong>, counting from <strong>(0, 0)</strong> at the upper left. The hatch is the walkable cell immediately below the middle of the rocket.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Planet</th>
+<th>Astronaut</th>
+<th>Food</th>
+<th>Oxygen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cinder · main</td>
+<td>(4, 14)</td>
+<td>(8, 9)</td>
+<td>(25, 9)</td>
+</tr>
+<tr>
+<td>Shoal · room2</td>
+<td>(4, 20)</td>
+<td>(27, 18)</td>
+<td>(7, 7)</td>
+</tr>
+<tr>
+<td>Shard · room3</td>
+<td>(4, 14)</td>
+<td>(27, 8)</td>
+<td>(15, 18)</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>In <strong>Entity brush</strong>, keep <strong>Place</strong> (the plus) selected. In <strong>Entity library</strong>, choose <strong>Astronaut</strong>. Click the hatch once. A green pin marks the spawn. Placing the player again moves this pin.</li>
+<li>Click the diamond filter, <strong>Pickup</strong>. Choose <strong>Food</strong> and left-click <strong>(8, 9)</strong>. Choose <strong>Oxygen</strong> and click <strong>(25, 9)</strong>. Look for two gold diamonds. If a cell refuses a placement, inspect it in <strong>Env.</strong> and compare it with the <a href="03-terrain.html">terrain plan</a> before changing any Solid flags.</li>
+<li>Press <strong>Ctrl+S</strong>. Open <strong>Shoal</strong> and then <strong>Shard</strong>. On each planet choose <strong>All</strong> in the library, select Astronaut again and repeat with that planet’s coordinates. Save all three maps.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Cinder’s Entities layer receives the astronaut on the hatch, the ration west of the gap and oxygen east of the patrol. Ctrl+S saves the placements." height="872" loading="lazy" src="images/05-entities/place.gif" width="1160"/></details>
+<p><em>One pin and two diamonds mark the three anchor cells. Each new room uses the same three cards.</em></p>
+<h3 id="check-what-will-appear">Check what will appear</h3>
+<ol>
+<li>Scroll down the right sidebar and expand <strong>Visibility</strong>. If the pointer is over thumbnails, use <strong>Shift+wheel down</strong> to scroll the sidebar. Check <strong>Sprite preview</strong>. Uncheck <strong>Entities</strong> under <strong>Map rendering</strong> to hide the markers.</li>
+<li>Switch between the three map tabs. Find the boots on each hatch and the two supplies on opposite sides of the terrain. The preview counts six sprite parts, four for the suit and one per pickup. The game adds the moving aliens.</li>
+<li>Open the top <strong>Entities</strong> workspace, choose <strong>Food</strong> and expand <strong>Used in maps</strong>. Compare the three rows with the Food column above. Repeat for Oxygen. If the list is short, return to the missing map and add that instance.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Sprite preview reveals the three sprites on Cinder, Shoal and Shard. The Food card lists its three map cells under Used in maps." height="872" loading="lazy" src="images/05-entities/preview.gif" width="1160"/></details>
+<p><em>Changing Food’s graphic would affect all three instances. Kind and Delete are locked while maps use the definition.</em></p>
+<h2 id="move-one-ration-and-prove-it">Move one ration and prove it</h2>
+<ol>
+<li>
+<p>Return to <strong>Map → Cinder → Entities</strong>. <strong>Right-click</strong> the ration at <strong>(8, 9)</strong>. Under <strong>Selected instance</strong>, check its ID and location. Press <strong>M</strong> for <strong>Move</strong> and left-click <strong>(10, 9)</strong>.</p>
+</li>
+<li>
+<p>Press <strong>Ctrl+S</strong>, then choose <strong>Open folder → Practice</strong> to reload the saved move.</p>
+</li>
+<li>
+<p>Check <strong>Entities → Food → Used in maps</strong>. Only Cinder should have changed. The ID can still read <code>pickup-9-8</code>. Use <strong>X</strong> and <strong>Y</strong> for the current position.</p>
+</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="A right click selects Food, M starts a move and a left click places the same instance at column 10 on row 9. Ctrl+S saves the change." height="872" loading="lazy" src="images/05-entities/move.gif" width="1160"/></details>
+<p><em>The spawn and the oxygen stay put. Food keeps the same ID through the move.</em></p>
+<h3 id="make-a-playable-copy">Make a playable copy</h3>
+<p>With <strong>Practice</strong> open, save the whole project. Choose <strong>Emulator → Red Suns → Test entities</strong>. Check for three rooms and nine placements, then choose <strong>Create and open</strong>. The new <strong>Entity test</strong> pairs your saved maps and actors with the included game rules. It stays silent until we build a sound test in Lesson 6.</p>
+<details class="recording"><summary>recording</summary><img alt="Review three rooms and nine placements, open a separate Entity test and start it from Emulator." height="892" loading="lazy" src="images/05-entities/test-entities.gif" width="1160"/></details>
+<p><strong>White square at the hatch?</strong> You opened a Map test. Return to <strong>Practice</strong> and choose <strong>Test entities</strong>. If a pose or duration fails validation, check <a href="04-sprites-and-animations.html#reopen-and-inspect-the-loops">the animation settings</a>, save the repair and try again.</p>
+<ol>
+<li>Open <strong>Emulator</strong> and click <strong>Build &amp; Play</strong> (the triangle with a vertical bar). Press <strong>Z</strong> for <strong>Button 1</strong> at <strong>START</strong> and release it. The ship leaves Earth and enters the wormhole.</li>
+<li>On Cinder, tap <strong>Z</strong> again at the hatch. The empty outlines blink. <strong>GET BOTH</strong> stays on screen.</li>
+<li>Walk <strong>right 4</strong> cells and <strong>up 5</strong> to the old spot. Both slots should still be empty. Walk <strong>right 2</strong> more. Now the red ration fills the left slot and the message changes to <strong>GET AIR</strong>.</li>
+<li>Pause and choose <strong>Open folder → Practice</strong>. In <strong>Map → Entities</strong>, right-click Food at <strong>(10, 9)</strong>, press <strong>M</strong> and click <strong>(8, 9)</strong>. Save, choose <strong>Test entities → Create and open</strong> again and rebuild. The first stop should give you the ration. Check the <a href="04-sprites-and-animations.html#try-the-controls-on-cinder">left turn</a> on the way back.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Emulator and Build &amp; Play open the Earth scene. Button 1 or Z sends the ship into the wormhole. On Cinder the same button flashes the two empty cargo outlines." height="872" loading="lazy" src="images/05-entities/build.gif" width="1160"/></details>
+<p><em>The recording uses the restored route. Both versions start with an empty hold. This copy stays silent. <a href="06-sounds.html">Lesson 6</a> adds the five sound effects to a new copy.</em></p>
+<h2 id="escape-from-cinder">Escape from Cinder</h2>
+<p>Hold one arrow at a time. One cell takes eight frames. Release an arrow to finish the current step. The six lights last about 30 seconds together.</p>
+<ol>
+<li>From the ration, head right along <strong>row 9</strong>. The alien moves up and down <strong>column 18</strong>. Wait at the gap in column 15 if it is about to cross your path. Follow behind it as it moves away. Reach the cylinder at <strong>(25, 9)</strong>. Check for <strong>TO HATCH</strong>.</li>
+<li>Walk <strong>down 10</strong>, <strong>left 21</strong> along row 19, then <strong>up 5</strong>. The ridge ends just above your return path.</li>
+<li>At <strong>1 LAUNCH</strong>, release the arrows and tap <strong>Z</strong>. The next planet appears with six bright lights, two empty outlines and two fresh pickups.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The astronaut takes the low route back to the hatch. Button 1 or Z launches the rocket, Cinder explodes and the astronaut lands on Shoal with fresh supplies." height="642" loading="lazy" src="images/05-entities/launch.gif" width="768"/></details>
+<p><em>The return path stays below the alien’s southern turn. Shoal has a patrol at each bridge.</em></p>
+<h3 id="test-the-launch-rules">Test the launch rules</h3>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Try this on Cinder</th>
+<th>What to look for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Collect Food, then retrace your steps to the hatch. Tap <strong>Z</strong>.</td>
+<td><strong>GET AIR</strong> and a blinking right outline.</td>
+</tr>
+<tr>
+<td>On a fresh landing, go <strong>down 5</strong>, <strong>right 21</strong>, <strong>up 10</strong> to oxygen first. Retrace those steps and tap <strong>Z</strong>.</td>
+<td><strong>GET FOOD</strong> and a blinking left outline.</td>
+</tr>
+<tr>
+<td>Stand in the patrol lane at <strong>(18, 9)</strong> until the alien touches your boots.</td>
+<td><strong>CAUGHT</strong> and <strong>1 RETRY</strong>. Tap <strong>Z</strong> to restore this planet’s supplies, clock and patrols.</td>
+</tr>
+<tr>
+<td>Stay at the hatch until the last light blinks and goes out.</td>
+<td><strong>TOO LATE</strong>. Release and press <strong>Z</strong> to try again.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="cross-the-other-two-planets">Cross the other two planets</h3>
+<p>Use the <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/games/red-suns/game-design.md#routes-to-test">route table</a> if you lose your bearings. These distances count cells, starting at each hatch. Pause between directions to watch the aliens.</p>
+<ul>
+<li><strong>Shoal.</strong> Go right 3 and up 13 for oxygen. Watch the west bridge’s north end. Go right 17 and down 7. Stop on the last plank at <strong>(24, 14)</strong> until the second alien clears the bank below you. Go down 4, right 3 to Food, down 2 and left 23. Launch.</li>
+<li><strong>Shard.</strong> Go down 4, right 11 to oxygen and down 2. Wait at <strong>(15, 20)</strong> until the vertical patrol turns north and clears your lane. Go right 12. Check the horizontal patrol on row 12 before going up 12 to Food. Return down 2, left 12, up 2, left 7, down 6 and left 4. Watch column 19 again on the way back.</li>
+</ul>
+<p>Launch from Shard to see both suns erupt. The rocket comes through the wormhole above Earth. Press <strong>Z</strong> at <strong>HOME</strong> for a new journey.</p>
+<h2 id="follow-the-cylinder-through-the-game">Follow the cylinder through the game</h2>
+<p>Compare the cylinder in <strong>Map → Entities</strong> with its definition in <strong>Entities → Oxygen</strong>. Here’s what happens between the two clicks and a pickup.</p>
+<ol>
+<li><strong>Find the instance.</strong> On Cinder, Oxygen sits at column 25, row 9. In a room 32 cells wide, that is cell <strong>9 × 32 + 25 = 313</strong>. Its definition tells the game which picture and reward to use.</li>
+<li><strong>Read the effect.</strong> This game treats <strong>Coin 1</strong> as oxygen and <strong>Score 1</strong> as food. <strong>Test entities</strong> checks for one of each and for 8 × 8 contact boxes.</li>
+<li><strong>Fill the hold.</strong> When the boots reach cell 313, the game marks oxygen as collected and moves the cylinder sprite to <strong>(19, 2)</strong> on the display. Standing still cannot collect it again. The next prompt depends on the other supply and your distance from the hatch.</li>
+<li><strong>Start fresh.</strong> A successful launch loads the next room’s three placements and clears both slots. A retry resets the same planet.</li>
+</ol>
+<p>Want to see what changes in the cartridge when you move Food? <a href="from-editor-to-go.html#follow-the-bytes-into-the-game">Trace the two-cell move through the game code</a>.</p>
+<h3 id="why-theres-no-alien-card">Why there’s no alien card</h3>
+<p>The editor offers <strong>Player</strong> and <strong>Pickup</strong>. The game draws each alien from the two poses in <strong>Patrol</strong>, changing poses every 16 frames. The patrol moves one pixel every other frame and reverses at each endpoint below.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Planet</th>
+<th>First alien</th>
+<th>Second alien</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cinder</td>
+<td>(18, 6) to (18, 15)</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Shoal</td>
+<td>(5, 11) to (12, 11)</td>
+<td>(21, 15) to (28, 15)</td>
+</tr>
+<tr>
+<td>Shard</td>
+<td>(19, 7) to (19, 21)</td>
+<td>(22, 12) to (29, 12)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <code>attempt</code> loop checks <code>contact</code> every frame, so walking through an alien head-on still counts. Every 300 frames a light goes out. Contact and expiry take precedence over launch. Only a fresh press at the hatch with both flags set can end the visit successfully.</p>
+<h2 id="share-a-copy-and-move-a-wall">Share a copy and move a wall</h2>
+<p>A definition travels with its placements, sprite parts and animations. Try sending someone a harder route without changing your own maps.</p>
+<ol>
+<li>
+<p>Pause the restored <strong>Entity test</strong>. Choose <strong>Open folder → Save a project copy</strong>, call it <strong>Detour</strong> and open that copy. Check that Food is back at <strong>(8, 9)</strong>.</p>
+</li>
+<li>
+<p>In <strong>Map → Cinder → Env.</strong>, select <strong>Solid</strong>. Choose <strong>Erase</strong> and left-click <strong>(15, 10)</strong>. Choose <strong>Paint</strong> and left-click <strong>(17, 9)</strong>. You moved one cell of the collision wall next to the patrol. The drawing stays put. Check the red hatching and save.</p>
+</li>
+<li>
+<p>Choose <strong>Emulator → Build &amp; Play</strong>. Repeat the trip to the ration and hold <strong>Right</strong>. The boots stop at <strong>(16, 9)</strong>. The alien keeps crossing column 18. To get around the new wall, step down one cell. When the alien clears row 10, go right three cells to column 19, up one and right six to oxygen. If you permanently change the path, update the visible tiles and keep the patrol lane clear.</p>
+</li>
+<li>
+<p>In <strong>Env.</strong>, erase <strong>(17, 9)</strong> and paint <strong>(15, 10)</strong> again. Save and rebuild. The straight path to oxygen works again. Your <strong>Practice</strong> and <strong>Entity test</strong> projects never changed. Return to <strong>Open folder → Practice</strong>.</p>
+</li>
+</ol>
+<h2 id="recover-the-finished-entities">Recover the finished entities</h2>
+<p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → Recover a checkpoint → 5 · Entities → Open as new practice</strong>. This restores the ration to (8, 9) and the original wall.</p>
+<p>Check for <strong>three cards</strong> and <strong>three placements per card</strong>. <a href="#make-a-playable-copy">Make a playable copy</a> to test them. Continue from <strong>Practice</strong> in Lesson 6 to give the supplies, last light, alien contact and launch their own sounds.</p>
+<p><a href="tutorials.html">Course</a> · <a href="04-sprites-and-animations.html">4. Sprites and animations</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/smsengine-workspace.md#work-with-map-layers">Map controls</a> · <a href="06-sounds.html">6. Sounds</a></p>
+</div>
+<div class="links" id="paging"><a href="04-sprites-and-animations.html">← 4 · Sprites and animations</a><a class="button" href="06-sounds.html">6 · Sounds →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

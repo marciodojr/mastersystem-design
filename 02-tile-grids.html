@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Tile grids for Escape the Red Suns · SMS Engine</title>
+<link href="website.css" rel="stylesheet"/>
+</head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.24.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside>
+<details class="syllabus" open="">
+<summary>Escape the Red Suns</summary>
+<nav aria-label="Course"><a href="tutorials.html">Play first</a><a href="01-palettes.html">1 · Palettes</a><a href="02-tiles.html">2 · Tiles</a><a href="03-maps.html">3 · Maps</a><a href="04-sprites-and-animations.html">4 · Sprites and animations</a><a href="05-entities.html">5 · Entities</a><a href="06-sounds.html">6 · Sounds</a><a href="from-editor-to-go.html">7 · Go code</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#world">World</a></li><li><a href="#crew">Crew</a></li><li><a href="#terrain">Terrain</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Lessons 1–6 use SMS Engine. Lesson 7 uses VS Code or another plain-text editor.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Reference</p>
+<div id="lesson"><h1 id="tile-grids-for-escape-the-red-suns">Tile grids for Escape the Red Suns</h1>
+<p><a href="02-tiles.html">Lesson 2</a> · <a href="01-palettes.html#fill-in-both-palettes">Ink chart</a> · <a href="#crew">Crew</a> · <a href="#terrain">Terrain</a> · <a href="02-tiles.html#recover-the-finished-sheets">Finished checkpoint</a></p>
+<p><img alt="The assembled World sheet in three sections, plus the eight poses on Crew." loading="lazy" src="images/02-tiles/sheets.svg"/></p>
+<p>Read one block at a time. A block covers one <strong>tile row</strong> on World or Crew and half a row on the wider Terrain sheet. Each line is one <strong>pixel row</strong>. Every eight characters make one tile, and the spaces between tiles are guides. Start in the upper left, count from zero and work across. The group tables tell you how much of each row to select. Dimensions are in tiles, width first.</p>
+<p><strong>Copy tips.</strong> A note like <code>7 ← (1,0)</code> means the tile in column 7 of this row matches the earlier tile at column 1, row 0 on the same sheet. You can copy it instead of drawing it. The full ink grid is always there for comparison. Keep black space at the ends of names and messages. It clears the previous text when the game changes a prompt.</p>
+<p><a href="#world-row-0">Ground and rocket</a> · <a href="#world-row-9">Instruments and words</a> · <a href="#world-row-22">Shoal and Shard</a> · <a href="#world-row-27">Journey</a> · <a href="#crew-row-2">Left-facing poses</a> · <a href="#terrain">Coasts and landing pads</a></p>
+<h2 id="world">World</h2>
+<p><strong>8 × 34 · Slot 0 · Dusk.</strong> Make 53 groups. Leave them visible in Map. The opening and ending share Earth and Rocket. The return trip reverses the motion, so the same art works in both directions.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Top left</th>
+<th>Size</th>
+<th>Where it goes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Space</strong></td>
+<td><a href="#world-row-0">(0,0)</a></td>
+<td>1 × 1</td>
+<td>Space behind Earth and the orbit scenes</td>
+</tr>
+<tr>
+<td><strong>Ash</strong></td>
+<td><a href="#world-row-0">(1,0)</a></td>
+<td>1 × 1</td>
+<td>Interior of the landing pad and the dark sky behind Shard</td>
+</tr>
+<tr>
+<td><strong>Dust</strong></td>
+<td><a href="#world-row-0">(2,0)</a></td>
+<td>6 × 1</td>
+<td>Six variations to break up long stretches of ash</td>
+</tr>
+<tr>
+<td><strong>North rim</strong></td>
+<td><a href="#world-row-1">(0,1)</a></td>
+<td>1 × 1</td>
+<td>Upper edge of the playfield</td>
+</tr>
+<tr>
+<td><strong>Basalt</strong></td>
+<td><a href="#world-row-1">(1,1)</a></td>
+<td>1 × 1</td>
+<td>Side walls and isolated rocks</td>
+</tr>
+<tr>
+<td><strong>South rim</strong></td>
+<td><a href="#world-row-1">(2,1)</a></td>
+<td>1 × 1</td>
+<td>Lower edge of the playfield</td>
+</tr>
+<tr>
+<td><strong>Ridge</strong></td>
+<td><a href="#world-row-1">(3,1)</a></td>
+<td>1 × 1</td>
+<td>Top of each run of rock</td>
+</tr>
+<tr>
+<td><strong>Hatch</strong></td>
+<td><a href="#world-row-1">(4,1)</a></td>
+<td>1 × 1</td>
+<td>Landing and launch cell below the rocket</td>
+</tr>
+<tr>
+<td><strong>Light</strong></td>
+<td><a href="#world-row-1">(5,1)</a></td>
+<td>1 × 1</td>
+<td>Time remaining</td>
+</tr>
+<tr>
+<td><strong>Spent</strong></td>
+<td><a href="#world-row-1">(6,1)</a></td>
+<td>1 × 1</td>
+<td>Extinguished light</td>
+</tr>
+<tr>
+<td><strong>Hold</strong></td>
+<td><a href="#world-row-1">(7,1)</a></td>
+<td>1 × 1</td>
+<td>Empty food or oxygen outline</td>
+</tr>
+<tr>
+<td><strong>Red suns</strong></td>
+<td><a href="#world-row-2">(0,2)</a></td>
+<td>8 × 4</td>
+<td>Sky above every planet</td>
+</tr>
+<tr>
+<td><strong>Rocket</strong></td>
+<td><a href="#world-row-6">(0,6)</a></td>
+<td>3 × 3</td>
+<td>Launch pad, departure and return flight</td>
+</tr>
+<tr>
+<td><strong>Crater</strong></td>
+<td><a href="#world-row-6">(3,6)</a></td>
+<td>3 × 2</td>
+<td>Walkable hollow</td>
+</tr>
+<tr>
+<td><strong>Scree</strong></td>
+<td><a href="#world-row-6">(6,6)</a></td>
+<td>2 × 1</td>
+<td>Loose stones on a path</td>
+</tr>
+<tr>
+<td><strong>Trail</strong></td>
+<td><a href="#world-row-7">(6,7)</a></td>
+<td>1 × 1</td>
+<td>A mark on the route</td>
+</tr>
+<tr>
+<td><strong>Fissure</strong></td>
+<td><a href="#world-row-7">(7,7)</a></td>
+<td>1 × 1</td>
+<td>Crack in the ash</td>
+</tr>
+<tr>
+<td><strong>Basalt face</strong></td>
+<td><a href="#world-row-8">(3,8)</a></td>
+<td>1 × 1</td>
+<td>Middle of a ridge</td>
+</tr>
+<tr>
+<td><strong>Ridge base</strong></td>
+<td><a href="#world-row-8">(4,8)</a></td>
+<td>1 × 1</td>
+<td>Lower end of a ridge</td>
+</tr>
+<tr>
+<td><strong>Exhaust</strong></td>
+<td><a href="#world-row-8">(5,8)</a></td>
+<td>1 × 1</td>
+<td>Below the engine during takeoff</td>
+</tr>
+<tr>
+<td><strong>Marker</strong></td>
+<td><a href="#world-row-8">(6,8)</a></td>
+<td>1 × 1</td>
+<td>Arrow on the path</td>
+</tr>
+<tr>
+<td><strong>Spare</strong></td>
+<td><a href="#world-row-8">(7,8)</a></td>
+<td>1 × 1</td>
+<td>Extra ground matching Ash</td>
+</tr>
+<tr>
+<td><strong>CINDER</strong></td>
+<td><a href="#world-row-9">(0,9)</a></td>
+<td>8 × 1</td>
+<td>First planet name</td>
+</tr>
+<tr>
+<td><strong>1 START</strong></td>
+<td><a href="#world-row-10">(0,10)</a></td>
+<td>8 × 1</td>
+<td>Start prompt</td>
+</tr>
+<tr>
+<td><strong>GET BOTH</strong></td>
+<td><a href="#world-row-11">(0,11)</a></td>
+<td>8 × 1</td>
+<td>Both supplies missing</td>
+</tr>
+<tr>
+<td><strong>GET AIR</strong></td>
+<td><a href="#world-row-12">(0,12)</a></td>
+<td>8 × 1</td>
+<td>Food aboard</td>
+</tr>
+<tr>
+<td><strong>GET FOOD</strong></td>
+<td><a href="#world-row-13">(0,13)</a></td>
+<td>8 × 1</td>
+<td>Oxygen aboard</td>
+</tr>
+<tr>
+<td><strong>1 LAUNCH</strong></td>
+<td><a href="#world-row-14">(0,14)</a></td>
+<td>8 × 1</td>
+<td>Full cargo at the hatch</td>
+</tr>
+<tr>
+<td><strong>CAUGHT</strong></td>
+<td><a href="#world-row-15">(0,15)</a></td>
+<td>8 × 1</td>
+<td>Alien contact</td>
+</tr>
+<tr>
+<td><strong>TOO LATE</strong></td>
+<td><a href="#world-row-16">(0,16)</a></td>
+<td>8 × 1</td>
+<td>Time expired</td>
+</tr>
+<tr>
+<td><strong>ESCAPED</strong></td>
+<td><a href="#world-row-17">(0,17)</a></td>
+<td>8 × 1</td>
+<td>Successful launch</td>
+</tr>
+<tr>
+<td><strong>1 RETRY</strong></td>
+<td><a href="#world-row-18">(0,18)</a></td>
+<td>8 × 1</td>
+<td>New attempt</td>
+</tr>
+<tr>
+<td><strong>1 AGAIN</strong></td>
+<td><a href="#world-row-19">(0,19)</a></td>
+<td>8 × 1</td>
+<td>Replay after escape</td>
+</tr>
+<tr>
+<td><strong>TAKE OFF</strong></td>
+<td><a href="#world-row-20">(0,20)</a></td>
+<td>8 × 1</td>
+<td>Rocket in flight</td>
+</tr>
+<tr>
+<td><strong>TO HATCH</strong></td>
+<td><a href="#world-row-21">(0,21)</a></td>
+<td>8 × 1</td>
+<td>Full cargo away from the hatch</td>
+</tr>
+<tr>
+<td><strong>Water</strong></td>
+<td><a href="#world-row-22">(0,22)</a></td>
+<td>2 × 3</td>
+<td>Practice water beneath a bridge. <a href="03-terrain.html#shoal">Shoal</a> uses Lagoon</td>
+</tr>
+<tr>
+<td><strong>Bridge</strong></td>
+<td><a href="#world-row-22">(2,22)</a></td>
+<td>1 × 3</td>
+<td>One open crossing across all three water rows</td>
+</tr>
+<tr>
+<td><strong>Sand</strong></td>
+<td><a href="#world-row-22">(3,22)</a></td>
+<td>1 × 1</td>
+<td>Practice bank beside Water</td>
+</tr>
+<tr>
+<td><strong>Crystal tip</strong></td>
+<td><a href="#world-row-22">(4,22)</a></td>
+<td>1 × 1</td>
+<td>Top of a crystal wall</td>
+</tr>
+<tr>
+<td><strong>Blast</strong></td>
+<td><a href="#world-row-22">(5,22)</a></td>
+<td>3 × 3</td>
+<td>Center over the departing planet</td>
+</tr>
+<tr>
+<td><strong>Frost</strong></td>
+<td><a href="#world-row-23">(3,23)</a></td>
+<td>1 × 1</td>
+<td>Practice ice. <a href="03-terrain.html#shard">Shard</a> uses Ice and Ice lip</td>
+</tr>
+<tr>
+<td><strong>Crystal</strong></td>
+<td><a href="#world-row-23">(4,23)</a></td>
+<td>1 × 1</td>
+<td>Repeat between tip and foot</td>
+</tr>
+<tr>
+<td><strong>Spur</strong></td>
+<td><a href="#world-row-24">(3,24)</a></td>
+<td>1 × 1</td>
+<td>Horizontal crystal barrier</td>
+</tr>
+<tr>
+<td><strong>Crystal foot</strong></td>
+<td><a href="#world-row-24">(4,24)</a></td>
+<td>1 × 1</td>
+<td>Lower end of a wall</td>
+</tr>
+<tr>
+<td><strong>SHOAL</strong></td>
+<td><a href="#world-row-25">(0,25)</a></td>
+<td>8 × 1</td>
+<td>Second planet name</td>
+</tr>
+<tr>
+<td><strong>SHARD</strong></td>
+<td><a href="#world-row-26">(0,26)</a></td>
+<td>8 × 1</td>
+<td>Third planet name</td>
+</tr>
+<tr>
+<td><strong>Earth</strong></td>
+<td><a href="#world-row-27">(0,27)</a></td>
+<td>4 × 4</td>
+<td>Opening and return home</td>
+</tr>
+<tr>
+<td><strong>Wormhole</strong></td>
+<td><a href="#world-row-27">(4,27)</a></td>
+<td>4 × 4</td>
+<td>Gateway between galaxies in both directions</td>
+</tr>
+<tr>
+<td><strong>Cinder orbit</strong></td>
+<td><a href="#world-row-31">(0,31)</a></td>
+<td>2 × 2</td>
+<td>First world seen from space</td>
+</tr>
+<tr>
+<td><strong>Shoal orbit</strong></td>
+<td><a href="#world-row-31">(2,31)</a></td>
+<td>2 × 2</td>
+<td>Second world seen from space</td>
+</tr>
+<tr>
+<td><strong>Shard orbit</strong></td>
+<td><a href="#world-row-31">(4,31)</a></td>
+<td>2 × 2</td>
+<td>Third world seen from space</td>
+</tr>
+<tr>
+<td><strong>Flare</strong></td>
+<td><a href="#world-row-31">(6,31)</a></td>
+<td>2 × 2</td>
+<td>Small flash before Blast</td>
+</tr>
+<tr>
+<td><strong>HOME</strong></td>
+<td><a href="#world-row-33">(0,33)</a></td>
+<td>8 × 1</td>
+<td>Ending below Earth</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="world-row-0">World row 0</h3>
+<p>0 <strong>Space</strong> · 1 <strong>Ash</strong> · 2–7 <strong>Dust</strong></p>
+<pre><code class="language-text">00000000 11111111 11111111 11111111 11111111 11111111 11111111 11111111
+00000000 11111111 11111111 11111111 11111111 11111311 11111111 11111111
+00000000 11111111 11111111 11111111 11111111 11111111 11111111 11111111
+00000000 11111111 13111111 11111111 11111111 11111111 11111111 11111111
+00000000 11111111 11111111 11133111 11111111 11111111 11111111 11111111
+00000000 11111111 11111111 11001111 13111111 11111111 11111111 11111111
+00000000 11111111 11111111 11111111 11111111 11111111 11111111 11111111
+00000000 11111111 11111111 11111111 11111111 11111111 11131111 11111111
+</code></pre>
+<p>Copies · <code>7 ← (1,0)</code></p>
+<h3 id="world-row-1">World row 1</h3>
+<p>0 <strong>North rim</strong> · 1 <strong>Basalt</strong> · 2 <strong>South rim</strong> · 3 <strong>Ridge</strong> · 4 <strong>Hatch</strong> · 5 <strong>Light</strong> · 6 <strong>Spent</strong> · 7 <strong>Hold</strong></p>
+<pre><code class="language-text">44443444 23344232 00000000 02BBCC20 111EE111 00000000 00000000 00444400
+33343333 34434443 00222000 2BC644C2 11E11E11 0CCCCCC0 03333330 04400440
+32333233 43333334 22222222 B642334B 1E1EE1E1 0DDDDDD0 03000030 04000040
+22232232 33223322 22232222 44433234 E1EEEE1E 0CCCCCC0 03000030 04000040
+20222222 23202223 33333233 34332223 E11EE11E 0BBBBBB0 03000030 04000040
+00202200 22202022 34333433 23202222 1E1EE1E1 0BBBBBB0 03333330 04000040
+00000000 22000002 43444434 22200220 11E11E11 00000000 00000000 04400440
+11111111 00000000 44434344 00000000 111EE111 00000000 00000000 00444400
+</code></pre>
+<h3 id="world-row-2">World row 2</h3>
+<p>0–7 <strong>Red suns</strong></p>
+<pre><code class="language-text">00000000 00000000 00000000 00500000 00000000 00000000 00000000 00000000
+00000000 00000000 00000040 00004000 00000000 00000000 00000000 00000000
+00000000 05000000 00080000 00000000 00000000 00080000 00003000 30000000
+00000000 00000088 88888888 80000000 00000008 88888888 00000000 00000000
+00000000 00008888 888A8888 88800000 00000888 888A8888 88000000 00000000
+00000000 008888AA AAAAAAAA A8888000 00008888 AAAAAAA8 88830000 00000000
+00000000 08888AAB BBBCBBBB AA888800 000888AA BBBCBBBA A8880000 00000000
+00000000 888AABBC CCCCCCCC BBAA8880 00088AAB CCCCCCCB AA880000 00000000
+</code></pre>
+<p>Copies · <code>0 ← (0,0)</code></p>
+<h3 id="world-row-3">World row 3</h3>
+<p>0–7 <strong>Red suns</strong></p>
+<pre><code class="language-text">00000008 88AABCCC CCCCCCCC CCBAA888 00888ABB BBBBBBBB BA888000 00000000
+00000008 8AABCCCC CCCCCCCC CCCBAA88 0088ABBB BBBBBBBB BBA88000 00040000
+00000088 8ABCCCCC CCCCCCCC CCCCBA88 8088ABBB BBBBBBBB BBA88000 00000000
+11111188 ABCCCCCC CCCCCCCC CCCCCBA8 8188AAAA AAAAAAAA AAA88111 11111111
+1111188A ABCCCCCC CCCCCCCC CCCCCBAA 888AAAAA AAAAAAAA AAAA8811 11111111
+1111188A BBBBBBBB BBBBBBBB BBBBBBBA 8888AAAA AAAAAAAA AAA88111 11111111
+1111188A BBBBBBBB BBBBBBBB BBBBBBBA 88889999 99999999 99988111 11111111
+1111188A BBBBBBBB BBBBBBBB BBBBBBBA 8888AAAA AAAAAAAA AAA88111 11111111
+</code></pre>
+<h3 id="world-row-4">World row 4</h3>
+<p>0–7 <strong>Red suns</strong></p>
+<pre><code class="language-text">1111188A AAAAAAAA AAAAAAAA AAAAAAAA 88888AAA AAAAAAAA AA888111 11111111
+111188AA AAAAAAAA AAAAAAAA AAAAAAAA A8888999 99999999 99881111 11111111
+1111188A AAAAAAAA AAAAAAAA AAAAAAAA 88188899 99999999 98881111 11111111
+11111889 99999999 99999999 99999999 88118888 AAAAAAA8 88811111 11111111
+2222288A AAAAAAAA AAAAAAAA AAAAAAAA 88222888 888A8888 88222222 22222222
+2222288A AAAAAAAA AAAAAAAA AAAAAAAA 88222228 88888888 22222222 22222222
+22222889 99999999 99999999 99999999 88222222 22282222 22222222 22222222
+22222288 99999949 99999499 99999998 82222224 42222222 22222222 22222222
+</code></pre>
+<h3 id="world-row-5">World row 5</h3>
+<p>0–7 <strong>Red suns</strong></p>
+<pre><code class="language-text">22222288 8AAA4424 4AA4424A AAAAAA88 82222442 24422224 42222222 24222224
+22224428 8A442222 24422224 44AAAA44 24222222 22244442 24222222 42442442
+44442244 88222222 22222222 22AA4422 42444222 22222222 22442244 22224222
+22222222 44222222 22222222 22442222 22222222 22222222 22224422 22222222
+22222200 00002222 22222222 00000022 22222222 20000002 22222222 22200000
+22200000 00000002 22222000 00000000 22222200 00000000 00222222 00000000
+20000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<h3 id="world-row-6">World row 6</h3>
+<p>0–2 <strong>Rocket</strong> · 3–5 <strong>Crater</strong> · 6–7 <strong>Scree</strong></p>
+<pre><code class="language-text">11111111 111BB111 11111111 11111111 11111111 11111111 11111111 11111111
+11111111 11BCCB11 11111111 11111111 11111111 11111111 11111111 11111111
+11111111 11BCCB11 11111111 11111111 11111111 11111111 11111111 11133111
+11111111 1BBCCBB1 11111111 11111113 33333333 31111111 11113333 11100111
+11111111 1BAAAAB1 11111111 11111334 40000000 43311111 11330000 33111111
+11111111 57777665 11111111 11113300 00000000 00331111 11133333 31111111
+11111111 57777665 11111111 11130000 00000000 00003111 11110000 11111111
+11111113 57777655 31111111 11130000 00111111 11003111 11111111 11111111
+</code></pre>
+<h3 id="world-row-7">World row 7</h3>
+<p>0–2 <strong>Rocket</strong> · 3–5 <strong>Crater</strong> · 6 <strong>Trail</strong> · 7 <strong>Fissure</strong></p>
+<pre><code class="language-text">11111113 57000065 31111111 11130011 11111111 11113111 11111111 11111011
+11111113 5E7EEF05 31111111 11113311 11111111 11331111 11111111 11130111
+11111113 5EEFFF05 31111111 11111331 11111111 13311111 11111311 11130111
+11111113 50FFF005 31111111 11111113 33333333 31111111 11311111 11101311
+11111113 57000075 31111111 11111111 00000000 11111111 11111111 11011111
+111111A3 57777655 3A111111 11111111 11111111 11111111 11131111 11301111
+11111AB3 57777655 3BA11111 11111111 11111111 11111111 11111111 11113011
+1111ABB3 54444445 3BBA1111 11111111 11111111 11111111 11111111 11111011
+</code></pre>
+<h3 id="world-row-8">World row 8</h3>
+<p>0–2 <strong>Rocket</strong> · 3 <strong>Basalt face</strong> · 4 <strong>Ridge base</strong> · 5 <strong>Exhaust</strong> · 6 <strong>Marker</strong> · 7 <strong>Spare</strong></p>
+<pre><code class="language-text">111ABBBA AAAAAAAA ABBBA111 23342223 34332324 11CDDC11 11111111 11111111
+111BBAA3 33333333 3AABB111 34224224 42343324 11BDDB11 11111111 11111111
+11ABB110 55555555 011BBA11 43232224 34322232 1BBDDCB1 11331111 11111111
+11BB1111 00000000 1111BB11 43223324 23223232 11BCCB11 11113311 11111111
+11A11111 11111111 11111A11 43322332 22320220 11ABBA11 11331111 11111111
+10301111 11000011 11110301 23322234 02220000 111BB111 11111111 11111111
+00000111 00000000 11100000 23432223 00000000 111AA111 11111111 11111111
+11111111 11111111 11111111 32343322 11111111 1111A111 11111111 11111111
+</code></pre>
+<p>Copies · <code>7 ← (1,0)</code></p>
+<h3 id="world-row-9">World row 9</h3>
+<p>0–7 <strong>CINDER</strong></p>
+<pre><code class="language-text">00666000 00666000 06000600 06666000 06666600 06666000 00000000 00000000
+06000600 00060000 06600600 06000600 06000000 06000600 00000000 00000000
+06000000 00060000 06060600 06000600 06000000 06000600 00000000 00000000
+06000000 00060000 06006600 06000600 06666000 06666000 00000000 00000000
+06000000 00060000 06000600 06000600 06000000 06060000 00000000 00000000
+06000600 00060000 06000600 06000600 06000000 06006000 00000000 00000000
+00666000 00666000 06000600 06666000 06666600 06000600 00000000 00000000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>6 ← (0,0)</code> · <code>7 ← (0,0)</code></p>
+<h3 id="world-row-10">World row 10</h3>
+<p>0–7 <strong>1 START</strong></p>
+<pre><code class="language-text">00DDDD00 00000000 00DDDD00 0DDDDD00 00DDD000 0DDDD000 0DDDDD00 00000000
+0DDD0DD0 00000000 0D000000 000D0000 0D000D00 0D000D00 000D0000 00000000
+DDDD0DDD 00000000 0D000000 000D0000 0D000D00 0D000D00 000D0000 00000000
+DDD00DDD 00000000 00DDD000 000D0000 0DDDDD00 0DDDD000 000D0000 00000000
+DDDD0DDD 00000000 00000D00 000D0000 0D000D00 0D0D0000 000D0000 00000000
+DDDD0DDD 00000000 00000D00 000D0000 0D000D00 0D00D000 000D0000 00000000
+0DDDDDD0 00000000 0DDDD000 000D0000 0D000D00 0D000D00 000D0000 00000000
+00DDDD00 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>1 ← (0,0)</code> · <code>6 ← (3,10)</code> · <code>7 ← (0,0)</code></p>
+<h3 id="world-row-11">World row 11</h3>
+<p>0–7 <strong>GET BOTH</strong></p>
+<pre><code class="language-text">00777000 07777700 07777700 00000000 07777000 00777000 07777700 07000700
+07000700 07000000 00070000 00000000 07000700 07000700 00070000 07000700
+07000000 07000000 00070000 00000000 07000700 07000700 00070000 07000700
+07077700 07777000 00070000 00000000 07777000 07000700 00070000 07777700
+07000700 07000000 00070000 00000000 07000700 07000700 00070000 07000700
+07000700 07000000 00070000 00000000 07000700 07000700 00070000 07000700
+00777000 07777700 00070000 00000000 07777000 00777000 00070000 07000700
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>3 ← (0,0)</code> · <code>6 ← (2,11)</code></p>
+<h3 id="world-row-12">World row 12</h3>
+<p>0–7 <strong>GET AIR</strong></p>
+<pre><code class="language-text">00EEE000 0EEEEE00 0EEEEE00 00000000 00EEE000 00EEE000 0EEEE000 00000000
+0E000E00 0E000000 000E0000 00000000 0E000E00 000E0000 0E000E00 00000000
+0E000000 0E000000 000E0000 00000000 0E000E00 000E0000 0E000E00 00000000
+0E0EEE00 0EEEE000 000E0000 00000000 0EEEEE00 000E0000 0EEEE000 00000000
+0E000E00 0E000000 000E0000 00000000 0E000E00 000E0000 0E0E0000 00000000
+0E000E00 0E000000 000E0000 00000000 0E000E00 000E0000 0E00E000 00000000
+00EEE000 0EEEEE00 000E0000 00000000 0E000E00 00EEE000 0E000E00 00000000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>3 ← (0,0)</code> · <code>7 ← (0,0)</code></p>
+<h3 id="world-row-13">World row 13</h3>
+<p>0–7 <strong>GET FOOD</strong></p>
+<pre><code class="language-text">00CCC000 0CCCCC00 0CCCCC00 00000000 0CCCCC00 00CCC000 00CCC000 0CCCC000
+0C000C00 0C000000 000C0000 00000000 0C000000 0C000C00 0C000C00 0C000C00
+0C000000 0C000000 000C0000 00000000 0C000000 0C000C00 0C000C00 0C000C00
+0C0CCC00 0CCCC000 000C0000 00000000 0CCCC000 0C000C00 0C000C00 0C000C00
+0C000C00 0C000000 000C0000 00000000 0C000000 0C000C00 0C000C00 0C000C00
+0C000C00 0C000000 000C0000 00000000 0C000000 0C000C00 0C000C00 0C000C00
+00CCC000 0CCCCC00 000C0000 00000000 0C000000 00CCC000 00CCC000 0CCCC000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>3 ← (0,0)</code> · <code>6 ← (5,13)</code></p>
+<h3 id="world-row-14">World row 14</h3>
+<p>0–7 <strong>1 LAUNCH</strong></p>
+<pre><code class="language-text">00DDDD00 00000000 0D000000 00DDD000 0D000D00 0D000D00 00DDD000 0D000D00
+0DDD0DD0 00000000 0D000000 0D000D00 0D000D00 0DD00D00 0D000D00 0D000D00
+DDDD0DDD 00000000 0D000000 0D000D00 0D000D00 0D0D0D00 0D000000 0D000D00
+DDD00DDD 00000000 0D000000 0DDDDD00 0D000D00 0D00DD00 0D000000 0DDDDD00
+DDDD0DDD 00000000 0D000000 0D000D00 0D000D00 0D000D00 0D000000 0D000D00
+DDDD0DDD 00000000 0D000000 0D000D00 0D000D00 0D000D00 0D000D00 0D000D00
+0DDDDDD0 00000000 0DDDDD00 0D000D00 00DDD000 0D000D00 00DDD000 0D000D00
+00DDDD00 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>0 ← (0,10)</code> · <code>1 ← (0,0)</code> · <code>3 ← (4,10)</code></p>
+<h3 id="world-row-15">World row 15</h3>
+<p>0–7 <strong>CAUGHT</strong></p>
+<pre><code class="language-text">00BBB000 00BBB000 0B000B00 00BBB000 0B000B00 0BBBBB00 00000000 00000000
+0B000B00 0B000B00 0B000B00 0B000B00 0B000B00 000B0000 00000000 00000000
+0B000000 0B000B00 0B000B00 0B000000 0B000B00 000B0000 00000000 00000000
+0B000000 0BBBBB00 0B000B00 0B0BBB00 0BBBBB00 000B0000 00000000 00000000
+0B000000 0B000B00 0B000B00 0B000B00 0B000B00 000B0000 00000000 00000000
+0B000B00 0B000B00 0B000B00 0B000B00 0B000B00 000B0000 00000000 00000000
+00BBB000 0B000B00 00BBB000 00BBB000 0B000B00 000B0000 00000000 00000000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>6 ← (0,0)</code> · <code>7 ← (0,0)</code></p>
+<h3 id="world-row-16">World row 16</h3>
+<p>0–7 <strong>TOO LATE</strong></p>
+<pre><code class="language-text">0BBBBB00 00BBB000 00BBB000 00000000 0B000000 00BBB000 0BBBBB00 0BBBBB00
+000B0000 0B000B00 0B000B00 00000000 0B000000 0B000B00 000B0000 0B000000
+000B0000 0B000B00 0B000B00 00000000 0B000000 0B000B00 000B0000 0B000000
+000B0000 0B000B00 0B000B00 00000000 0B000000 0BBBBB00 000B0000 0BBBB000
+000B0000 0B000B00 0B000B00 00000000 0B000000 0B000B00 000B0000 0B000000
+000B0000 0B000B00 0B000B00 00000000 0B000000 0B000B00 000B0000 0B000000
+000B0000 00BBB000 00BBB000 00000000 0BBBBB00 0B000B00 000B0000 0BBBBB00
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>0 ← (5,15)</code> · <code>2 ← (1,16)</code> · <code>3 ← (0,0)</code> · <code>5 ← (1,15)</code> · <code>6 ← (5,15)</code></p>
+<h3 id="world-row-17">World row 17</h3>
+<p>0–7 <strong>ESCAPED</strong></p>
+<pre><code class="language-text">0EEEEE00 00EEEE00 00EEE000 00EEE000 0EEEE000 0EEEEE00 0EEEE000 00000000
+0E000000 0E000000 0E000E00 0E000E00 0E000E00 0E000000 0E000E00 00000000
+0E000000 0E000000 0E000000 0E000E00 0E000E00 0E000000 0E000E00 00000000
+0EEEE000 00EEE000 0E000000 0EEEEE00 0EEEE000 0EEEE000 0E000E00 00000000
+0E000000 00000E00 0E000000 0E000E00 0E000000 0E000000 0E000E00 00000000
+0E000000 00000E00 0E000E00 0E000E00 0E000000 0E000000 0E000E00 00000000
+0EEEEE00 0EEEE000 00EEE000 0E000E00 0E000000 0EEEEE00 0EEEE000 00000000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>0 ← (1,12)</code> · <code>3 ← (4,12)</code> · <code>5 ← (1,12)</code> · <code>7 ← (0,0)</code></p>
+<h3 id="world-row-18">World row 18</h3>
+<p>0–7 <strong>1 RETRY</strong></p>
+<pre><code class="language-text">00DDDD00 00000000 0DDDD000 0DDDDD00 0DDDDD00 0DDDD000 0D000D00 00000000
+0DDD0DD0 00000000 0D000D00 0D000000 000D0000 0D000D00 0D000D00 00000000
+DDDD0DDD 00000000 0D000D00 0D000000 000D0000 0D000D00 00D0D000 00000000
+DDD00DDD 00000000 0DDDD000 0DDDD000 000D0000 0DDDD000 000D0000 00000000
+DDDD0DDD 00000000 0D0D0000 0D000000 000D0000 0D0D0000 000D0000 00000000
+DDDD0DDD 00000000 0D00D000 0D000000 000D0000 0D00D000 000D0000 00000000
+0DDDDDD0 00000000 0D000D00 0DDDDD00 000D0000 0D000D00 000D0000 00000000
+00DDDD00 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>0 ← (0,10)</code> · <code>1 ← (0,0)</code> · <code>2 ← (5,10)</code> · <code>4 ← (3,10)</code> · <code>5 ← (5,10)</code> · <code>7 ← (0,0)</code></p>
+<h3 id="world-row-19">World row 19</h3>
+<p>0–7 <strong>1 AGAIN</strong></p>
+<pre><code class="language-text">00DDDD00 00000000 00777000 00777000 00777000 00777000 07000700 00000000
+0DDD0DD0 00000000 07000700 07000700 07000700 00070000 07700700 00000000
+DDDD0DDD 00000000 07000700 07000000 07000700 00070000 07070700 00000000
+DDD00DDD 00000000 07777700 07077700 07777700 00070000 07007700 00000000
+DDDD0DDD 00000000 07000700 07000700 07000700 00070000 07000700 00000000
+DDDD0DDD 00000000 07000700 07000700 07000700 00070000 07000700 00000000
+0DDDDDD0 00000000 07000700 00777000 07000700 00777000 07000700 00000000
+00DDDD00 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>0 ← (0,10)</code> · <code>1 ← (0,0)</code> · <code>3 ← (0,11)</code> · <code>4 ← (2,19)</code> · <code>7 ← (0,0)</code></p>
+<h3 id="world-row-20">World row 20</h3>
+<p>0–7 <strong>TAKE OFF</strong></p>
+<pre><code class="language-text">0DDDDD00 00DDD000 0D000D00 0DDDDD00 00000000 00DDD000 0DDDDD00 0DDDDD00
+000D0000 0D000D00 0D00D000 0D000000 00000000 0D000D00 0D000000 0D000000
+000D0000 0D000D00 0D0D0000 0D000000 00000000 0D000D00 0D000000 0D000000
+000D0000 0DDDDD00 0DD00000 0DDDD000 00000000 0D000D00 0DDDD000 0DDDD000
+000D0000 0D000D00 0D0D0000 0D000000 00000000 0D000D00 0D000000 0D000000
+000D0000 0D000D00 0D00D000 0D000000 00000000 0D000D00 0D000000 0D000000
+000D0000 0D000D00 0D000D00 0DDDDD00 00000000 00DDD000 0D000000 0D000000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>0 ← (3,10)</code> · <code>1 ← (4,10)</code> · <code>3 ← (3,18)</code> · <code>4 ← (0,0)</code> · <code>7 ← (6,20)</code></p>
+<h3 id="world-row-21">World row 21</h3>
+<p>0–7 <strong>TO HATCH</strong></p>
+<pre><code class="language-text">0EEEEE00 00EEE000 00000000 0E000E00 00EEE000 0EEEEE00 00EEE000 0E000E00
+000E0000 0E000E00 00000000 0E000E00 0E000E00 000E0000 0E000E00 0E000E00
+000E0000 0E000E00 00000000 0E000E00 0E000E00 000E0000 0E000000 0E000E00
+000E0000 0E000E00 00000000 0EEEEE00 0EEEEE00 000E0000 0E000000 0EEEEE00
+000E0000 0E000E00 00000000 0E000E00 0E000E00 000E0000 0E000000 0E000E00
+000E0000 0E000E00 00000000 0E000E00 0E000E00 000E0000 0E000E00 0E000E00
+000E0000 00EEE000 00000000 0E000E00 0E000E00 000E0000 00EEE000 0E000E00
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>0 ← (2,12)</code> · <code>2 ← (0,0)</code> · <code>4 ← (4,12)</code> · <code>5 ← (2,12)</code> · <code>6 ← (2,17)</code> · <code>7 ← (3,21)</code></p>
+<h3 id="world-row-22">World row 22</h3>
+<p>0–1 <strong>Water</strong> · 2 <strong>Bridge</strong> · 3 <strong>Sand</strong> · 4 <strong>Crystal tip</strong> · 5–7 <strong>Blast</strong></p>
+<pre><code class="language-text">55555555 55555555 D666666D 33333333 11117111 00000000 00000000 00000000
+3FF33FFF 333FF333 CBBBBBBC 33333533 1117E511 00000000 000CC800 00000000
+FF1FF11F FFF11FF1 D666666D 33333333 1157EF51 00000000 000CCA80 00000000
+FF3FFFF1 1FFFFFFF B888888B 33333333 15E7EF31 00000000 000CCB80 00000000
+1111E5E1 11FF3111 DCCCCCCD 33333333 1FE5EF31 0000C088 800DDC80 00088000
+1F111111 11FFF1F1 B999999B 33533333 55E5EF35 00000C8A BA8DDC80 08BBA000
+FFF11FFF 1F111FFF DCCCCCCD 33333333 35EFF3F3 000008AB CBADDD80 ACCB8000
+13FFFF1F FFFF1111 B888888B 33333333 23EF33F3 00088AAB CDCDDC8B DDCA0000
+</code></pre>
+<h3 id="world-row-23">World row 23</h3>
+<p>0–1 <strong>Water</strong> · 2 <strong>Bridge</strong> · 5–7 <strong>Blast</strong> · 3 <strong>Frost</strong> · 4 <strong>Crystal</strong></p>
+<pre><code class="language-text">111F1111 1FF111FF D666666D 11111111 235E33F3 0008ABBC CDDDDDCD DDA00000
+FF11FF11 F11F55EF CBBBBBBC 11111111 3575E3F3 0008ACDD DDD77DDD DA000000
+F1F111F1 113FFFFF D666666D 111111F1 75E55335 00008ACD DD7777DD A8800000
+11FFFFFF 11FFF111 B888888B 11111F11 5EE5F5E3 0CCCDDDD D777777D DDDDCCC0
+115EE1FF 11111FFF DCCCCCCD 11111111 35EF35FF 0CCCDDDD D777777D DDDDCCC0
+11FFFF11 FF1F11FF B999999B 11F11111 3FEF33F3 008ACDDD DD7777DD CCCBA880
+FF111FF1 1FFFFFF1 DCCCCCCD 11111111 23EE33F3 08ABCDDC BDD77DDD CAA80000
+F1FF1FFF 111F1FF1 B888888B 11111111 235E33F3 08ABBA88 ADDDDDDD CB800000
+</code></pre>
+<p>Copies · <code>2 ← (2,22)</code></p>
+<h3 id="world-row-24">World row 24</h3>
+<p>0–1 <strong>Water</strong> · 2 <strong>Bridge</strong> · 5–7 <strong>Blast</strong> · 3 <strong>Spur</strong> · 4 <strong>Crystal foot</strong></p>
+<pre><code class="language-text">1FFF1111 1FE55F11 D666666D 11151111 235E33F3 00000008 CDDDDDCB BB800000
+1111FF1F F11111FF CBBBBBBC 175551E1 35EE3FF3 000000CB DDBDDDCA AA800000
+3FF111FF 11FFFF11 D666666D 55EE555E F5EF3F33 00000C8C DC8DDCCA 88800000
+F1FF1F11 FFFF1FFF B888888B 5E5FEEEE 3FF33FF3 0000C0AC CA0DDBB8 000C0000
+FFF11FFE EE1FFF11 DCCCCCCD 3F3555FF 2F332F32 000000AB A00CCAA8 00000000
+1111F11F FFFFF1FF B999999B F3F33F33 22322221 0000008A 800CC880 00000000
+33FFF333 3FF3333F DCCCCCCD 23F13213 11211111 00000080 000CC000 00000000
+11111111 11111111 B888888B 12111211 11111111 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>2 ← (2,22)</code></p>
+<h3 id="world-row-25">World row 25</h3>
+<p>0–7 <strong>SHOAL</strong></p>
+<pre><code class="language-text">00EEEE00 0E000E00 00EEE000 00EEE000 0E000000 00000000 00000000 00000000
+0E000000 0E000E00 0E000E00 0E000E00 0E000000 00000000 00000000 00000000
+0E000000 0E000E00 0E000E00 0E000E00 0E000000 00000000 00000000 00000000
+00EEE000 0EEEEE00 0E000E00 0EEEEE00 0E000000 00000000 00000000 00000000
+00000E00 0E000E00 0E000E00 0E000E00 0E000000 00000000 00000000 00000000
+00000E00 0E000E00 0E000E00 0E000E00 0E000000 00000000 00000000 00000000
+0EEEE000 0E000E00 00EEE000 0E000E00 0EEEEE00 00000000 00000000 00000000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>0 ← (1,17)</code> · <code>1 ← (3,21)</code> · <code>2 ← (1,21)</code> · <code>3 ← (4,12)</code> · <code>5 ← (0,0)</code> · <code>6 ← (0,0)</code> · <code>7 ← (0,0)</code></p>
+<h3 id="world-row-26">World row 26</h3>
+<p>0–7 <strong>SHARD</strong></p>
+<pre><code class="language-text">00555500 05000500 00555000 05555000 05555000 00000000 00000000 00000000
+05000000 05000500 05000500 05000500 05000500 00000000 00000000 00000000
+05000000 05000500 05000500 05000500 05000500 00000000 00000000 00000000
+00555000 05555500 05555500 05555000 05000500 00000000 00000000 00000000
+00000500 05000500 05000500 05050000 05000500 00000000 00000000 00000000
+00000500 05000500 05000500 05005000 05000500 00000000 00000000 00000000
+05555000 05000500 05000500 05000500 05555000 00000000 00000000 00000000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>5 ← (0,0)</code> · <code>6 ← (0,0)</code> · <code>7 ← (0,0)</code></p>
+<h3 id="world-row-27">World row 27</h3>
+<p>0–3 <strong>Earth</strong> · 4–7 <strong>Wormhole</strong></p>
+<pre><code class="language-text">00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+00000000 0000EEEE EEEE0000 00000000 00000000 000EEEEE 55500000 00000000
+00000000 0EEE7777 7777EEE0 00000000 00000000 0EEEEEEE EEE55000 00000000
+00000000 EE777777 777755EE 00000000 0000000E 00000000 0EEE5500 00000000
+000000EE EE7EEEEE 77555577 EE000000 00000000 00111111 000EEE54 00000000
+00000EEE 7EEEEEFE F555F577 FEE00000 00000001 11111111 11000EE5 40000000
+0000E7EE EEEEEFFF F5FFF5FF 55550000 00000011 FF444444 F11100E5 54000000
+0000EEEE E77FFEEF FFFFFFF3 55550000 000001F4 44455554 44F1107E 54400000
+</code></pre>
+<h3 id="world-row-28">World row 28</h3>
+<p>0–3 <strong>Earth</strong> · 4–7 <strong>Wormhole</strong></p>
+<pre><code class="language-text">000E7777 777EE77F FFFFFF55 5555E000 00001F44 555EEEE5 544F1007 E54F0000
+00EEEEEE EEEEFFFF FF7FFFFF 3551EE00 0000F445 EE77777E E5441107 E54F0000
+00EEEEEE EEEFFFF7 77777FF5 5F111E00 000F455E 70000000 7E54F100 E54F1000
+00EEEEEE EFFFFFFF FFFF5F55 55551300 000445E7 00111EEE E7754110 E5441000
+0EFEEEEE FF77FFFF FFFFF555 55331130 00445E70 011FEE00 00774110 7E441100
+0EFFEEEF 777777FF FFFF5555 55333130 0045EE00 11FE7000 0007E110 75441100
+0EFFF77F FFFFFFFF FFFFFF55 55531130 0045E701 14470000 0000E110 E5441100
+0EFFFFEE EFFFFFFF FFFF5555 55311130 0045E001 F4570000 0000E100 E54F1000
+</code></pre>
+<h3 id="world-row-29">World row 29</h3>
+<p>0–3 <strong>Earth</strong> · 4–7 <strong>Wormhole</strong></p>
+<pre><code class="language-text">0EFFFFFF EFFFFFFF FF555FFF 33331130 005EE011 45E70000 0000E107 E54F1000
+0EFFFFFF FEEEFFFF FFFFFFF1 13311130 005EE01F 45EE0000 0000E07E 544110E0
+0EF77FFF 7EEEEEFF FFFFFFF1 13111130 005E001F 45EEE000 000EE7E5 54F100E0
+0EFFFFFF EEEEEEEE FFFFFF11 11111130 005E001F 45E0EE00 0077EE55 4F110EE0
+00EFFFFF FEEEEEEE FF77FF11 11111300 005EE01F 45E00EEE 777E5544 F1100EE0
+00EFFFFF FEEE7777 777FFF11 11111300 005EE011 45E7011F 4444444F 1100EE00
+00EEFFFF FF77E5FF FFFFF111 11113300 005EE011 445E0011 FFF4FF11 100EE500
+000EFFFF FFEE5FFF FFFFF111 11113000 0005E001 F45EE000 11111110 00EE5000
+</code></pre>
+<h3 id="world-row-30">World row 30</h3>
+<p>0–3 <strong>Earth</strong> · 4–7 <strong>Wormhole</strong></p>
+<pre><code class="language-text">0000EFFF FFE5FFFF FFFF1111 11130000 0005EE01 1445EE70 00000000 EEE55000
+0000EEFF FE5FFFFF FFFF1111 11330000 0000EE00 11445EE7 700000EE EE500000
+00000EEF F55FFFFF FFF11111 13300000 00000EE0 01F4455E EEEEEEEE 55000000
+000000EE FFFFFFFF FFF11111 33000000 000000E0 0111F445 55555555 00000000
+00000000 EE555555 55555533 00000000 0000000E 00011F44 44444400 00000000
+00000000 0EE35555 55553330 00000000 00000000 0E001111 FFFF0000 00000000
+00000000 00003333 33330000 00000000 00000000 00000000 00000000 00000000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<h3 id="world-row-31">World row 31</h3>
+<p>0–1 <strong>Cinder orbit</strong> · 2–3 <strong>Shoal orbit</strong> · 4–5 <strong>Shard orbit</strong> · 6–7 <strong>Flare</strong></p>
+<pre><code class="language-text">0000000D D0000000 00000007 70000000 00000007 70000000 0000000C C0000000
+0000DDDD DDDD0000 00007777 77770000 00007777 77770000 0000000C C8000000
+000DDCCC CCCDD000 00077555 55577000 00077555 55577000 00C0000C CA000C00
+00DCBBBB BBCCBD00 0075EEEE EE55E700 00754444 44554700 000C8A8D DA00AA00
+0DDCCCCC CCCBA880 07755555 555EF110 07755555 55543220 0008ACBD DA8CC800
+0DCCCCCC BBABBB80 07555555 EEFEEE10 07555555 44344420 00ABBCDD DADDA000
+0DBBBBBB CBBAAA80 07EEEEEE 5EEFFF10 07444444 54433320 008BDDD7 7DDA0000
+DDCCCCCB AABBBB88 7755555E FFEEEE11 77555554 33444422 CCCDDD77 77DDDCCC
+</code></pre>
+<h3 id="world-row-32">World row 32</h3>
+<p>0–1 <strong>Cinder orbit</strong> · 2–3 <strong>Shoal orbit</strong> · 4–5 <strong>Shard orbit</strong> · 6–7 <strong>Flare</strong></p>
+<pre><code class="language-text">DDBBBBCB BBBBBA88 77EEEE5E EEEEEF11 77444454 44444322 CCCDDD77 77DDDCCC
+0DCCCCBB AAAA8880 075555EE FFFF1110 07555544 33332220 0ACDDCD7 7DDBA800
+0DCCCAAA BBBAAA80 07555FFF EEEFFF10 07555333 44433320 08A80ADD DDCB8000
+0DDBBBBA AA888880 077EEEEF FF111110 07744443 33222220 0000CDDD DCBA8000
+00DAAABB BAAA8800 007FFFEE EFFF1100 00733344 43332200 000CADBD DC88C000
+000D8BBB AAA88000 00071EEE FFF11000 00072444 33322000 00C0AB0C CB800C00
+00008888 88880000 00001111 11110000 00002222 22220000 0000880C C8000000
+00000008 80000000 00000001 10000000 00000002 20000000 0000000C C0000000
+</code></pre>
+<h3 id="world-row-33">World row 33</h3>
+<p>0–7 <strong>HOME</strong></p>
+<pre><code class="language-text">0D000D00 00DDD000 0D000D00 0DDDDD00 00000000 00000000 00000000 00000000
+0D000D00 0D000D00 0DD0DD00 0D000000 00000000 00000000 00000000 00000000
+0D000D00 0D000D00 0D0D0D00 0D000000 00000000 00000000 00000000 00000000
+0DDDDD00 0D000D00 0D0D0D00 0DDDD000 00000000 00000000 00000000 00000000
+0D000D00 0D000D00 0D000D00 0D000000 00000000 00000000 00000000 00000000
+0D000D00 0D000D00 0D000D00 0D000000 00000000 00000000 00000000 00000000
+0D000D00 00DDD000 0D000D00 0DDDDD00 00000000 00000000 00000000 00000000
+00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+</code></pre>
+<p>Copies · <code>0 ← (7,14)</code> · <code>1 ← (5,20)</code> · <code>3 ← (3,18)</code> · <code>4 ← (0,0)</code> · <code>5 ← (0,0)</code> · <code>6 ← (0,0)</code> · <code>7 ← (0,0)</code></p>
+<p><a href="#world">Group table</a> · <a href="02-tiles.html">Back to Lesson 2</a></p>
+<h2 id="crew">Crew</h2>
+<p><strong>5 × 4 · Slot 1 · Suit.</strong> Make eight groups. Set <strong>Pose only</strong> on each one. Ink 0 is transparent on a sprite. Copy and flip each pair of boots together with its helmet. The alien, ration and cylinder use the last column.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Top left</th>
+<th>Size</th>
+<th>Where it goes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Stride A</strong></td>
+<td><a href="#crew-row-0">(0,0)</a></td>
+<td>2 × 2</td>
+<td>Walk right or stand facing right</td>
+</tr>
+<tr>
+<td><strong>Stride B</strong></td>
+<td><a href="#crew-row-0">(2,0)</a></td>
+<td>2 × 2</td>
+<td>Second right-facing pose</td>
+</tr>
+<tr>
+<td><strong>Alien A</strong></td>
+<td><a href="#crew-row-0">(4,0)</a></td>
+<td>1 × 1</td>
+<td>First patrol pose</td>
+</tr>
+<tr>
+<td><strong>Alien B</strong></td>
+<td><a href="#crew-row-1">(4,1)</a></td>
+<td>1 × 1</td>
+<td>Second patrol pose</td>
+</tr>
+<tr>
+<td><strong>Stride left A</strong></td>
+<td><a href="#crew-row-2">(0,2)</a></td>
+<td>2 × 2</td>
+<td>Walk left or stand facing left</td>
+</tr>
+<tr>
+<td><strong>Stride left B</strong></td>
+<td><a href="#crew-row-2">(2,2)</a></td>
+<td>2 × 2</td>
+<td>Second left-facing pose</td>
+</tr>
+<tr>
+<td><strong>Ration</strong></td>
+<td><a href="#crew-row-2">(4,2)</a></td>
+<td>1 × 1</td>
+<td>Food pickup</td>
+</tr>
+<tr>
+<td><strong>Cylinder</strong></td>
+<td><a href="#crew-row-3">(4,3)</a></td>
+<td>1 × 1</td>
+<td>Oxygen pickup</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="crew-row-0">Crew row 0</h3>
+<p>0–1 <strong>Stride A</strong> · 2–3 <strong>Stride B</strong> · 4 <strong>Alien A</strong></p>
+<pre><code class="language-text">00000666 66600000 00000666 66600000 0C0000C0
+00006766 66660000 00006766 66660000 00C00C00
+00076661 11111000 00076661 11111000 0CCCCCC0
+00077614 56654100 00077614 56654100 CB11B11C
+00079714 55543100 00079714 55543100 0B88B880
+00073713 44331100 00073713 44331100 00DDDD00
+00007761 11117000 00007761 11117000 0C0000C0
+00099377 76670000 00099377 76670000 C000000C
+</code></pre>
+<p>Copies · <code>2 ← (0,0)</code> · <code>3 ← (1,0)</code></p>
+<h3 id="crew-row-1">Crew row 1</h3>
+<p>0–1 <strong>Stride A</strong> · 2–3 <strong>Stride B</strong> · 4 <strong>Alien B</strong></p>
+<pre><code class="language-text">008A1366 69990000 008A1366 69990000 00000000
+009A1766 73670000 009A7667 36679900 C000000C
+009A3999 73671000 00939993 66736700 0CCCCCC0
+00331667 33830000 00376613 33837000 CB11B11C
+00003773 66700000 00003377 66700000 0B88B880
+00000770 06600000 00077670 07660000 00DDDD00
+00007767 07660000 00377000 00766000 00C00C00
+00003333 03330000 00030000 00333000 0C0000C0
+</code></pre>
+<h3 id="crew-row-2">Crew row 2</h3>
+<p>0–1 <strong>Stride left A</strong> · 2–3 <strong>Stride left B</strong> · 4 <strong>Ration</strong></p>
+<pre><code class="language-text">00000666 66600000 00000666 66600000 00000000
+00006666 66760000 00006666 66760000 08888880
+00011111 16667000 00011111 16667000 09999990
+00145665 41677000 00145665 41677000 09666690
+00134555 41797000 00134555 41797000 096AA690
+00113344 31737000 00113344 31737000 09999990
+00071111 16770000 00071111 16770000 08888880
+00007667 77399000 00007667 77399000 00000000
+</code></pre>
+<p>Copies · <code>2 ← (0,2)</code> · <code>3 ← (1,2)</code></p>
+<h3 id="crew-row-3">Crew row 3</h3>
+<p>0–1 <strong>Stride left A</strong> · 2–3 <strong>Stride left B</strong> · 4 <strong>Cylinder</strong></p>
+<pre><code class="language-text">00009996 6631A800 00009996 6631A800 00066600
+00007637 6671A900 00997663 7667A900 00077000
+00017637 9993A900 00763766 39993900 00555500
+00003833 76613300 00073833 31667300 05444450
+00000766 37730000 00000766 77330000 05466450
+00000660 07700000 00006670 07677000 05444450
+00006670 76770000 00066700 00077300 05444450
+00003330 33330000 00033300 00003000 00333300
+</code></pre>
+<p><a href="#crew">Group table</a> · <a href="02-tiles.html">Back to Lesson 2</a></p>
+<h2 id="terrain">Terrain</h2>
+<p><strong>16 × 8 · 61 groups.</strong> The boxes outline the rectangles you’ll name in <a href="02-tiles.html#draw-terrain">Lesson 2</a>. Use <strong>Dusk</strong> for 106 cells and <strong>Suit</strong> for the 22 cells outlined in green. Keep all groups visible in Map.</p>
+<p><img alt="A numbered sheet of lava, sand, palms, ice and landing pad parts. Lagoon, Sparkle, Palms and Bubble use Suit." loading="lazy" src="images/02-tiles/terrain.svg"/></p>
+<p>Read each row in two halves. The first block covers columns <strong>0–7</strong>, the next covers <strong>8–15</strong> of the same row. For example, <strong>Lagoon</strong> uses the first four tiles in rows 2 and 3. These coordinates belong to the sheet. Use the <a href="03-terrain.html">planet plans</a> for positions on a map.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Sheet cell</th>
+<th>Size</th>
+<th>Tile colors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lava</td>
+<td><a href="#terrain-row-0">(0,0)</a></td>
+<td>4 × 2</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Lava bank NW</td>
+<td><a href="#terrain-row-0">(4,0)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Lava bank N</td>
+<td><a href="#terrain-row-0">(5,0)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Lava bank NE</td>
+<td><a href="#terrain-row-0">(6,0)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Lava bank W</td>
+<td><a href="#terrain-row-0">(7,0)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Caldera</td>
+<td><a href="#terrain-row-0">(8,0)</a></td>
+<td>4 × 2</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Scoria</td>
+<td><a href="#terrain-row-0">(12,0)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Coal</td>
+<td><a href="#terrain-row-0">(13,0)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ember</td>
+<td><a href="#terrain-row-0">(14,0)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Stone</td>
+<td><a href="#terrain-row-0">(15,0)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Lava bank E</td>
+<td><a href="#terrain-row-1">(4,1)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Lava bank SW</td>
+<td><a href="#terrain-row-1">(5,1)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Lava bank S</td>
+<td><a href="#terrain-row-1">(6,1)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Lava bank SE</td>
+<td><a href="#terrain-row-1">(7,1)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Fault</td>
+<td><a href="#terrain-row-1">(12,1)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Sparkle</td>
+<td><a href="#terrain-row-1">(13,1)</a></td>
+<td>1 × 1</td>
+<td>1 · Suit</td>
+</tr>
+<tr>
+<td>Fault end</td>
+<td><a href="#terrain-row-1">(14,1)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Smoke</td>
+<td><a href="#terrain-row-1">(15,1)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Lagoon</td>
+<td><a href="#terrain-row-2">(0,2)</a></td>
+<td>4 × 2</td>
+<td>1 · Suit</td>
+</tr>
+<tr>
+<td>Surf NW</td>
+<td><a href="#terrain-row-2">(4,2)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Surf N</td>
+<td><a href="#terrain-row-2">(5,2)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Surf NE</td>
+<td><a href="#terrain-row-2">(6,2)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Surf W</td>
+<td><a href="#terrain-row-2">(7,2)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Coral</td>
+<td><a href="#terrain-row-2">(8,2)</a></td>
+<td>4 × 2</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ochre</td>
+<td><a href="#terrain-row-2">(12,2)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Grain</td>
+<td><a href="#terrain-row-2">(13,2)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td><a href="#terrain-row-2">(14,2)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Starfish</td>
+<td><a href="#terrain-row-2">(15,2)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Surf E</td>
+<td><a href="#terrain-row-3">(4,3)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Surf SW</td>
+<td><a href="#terrain-row-3">(5,3)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Surf S</td>
+<td><a href="#terrain-row-3">(6,3)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Surf SE</td>
+<td><a href="#terrain-row-3">(7,3)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Dune</td>
+<td><a href="#terrain-row-3">(12,3)</a></td>
+<td>4 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Spires</td>
+<td><a href="#terrain-row-4">(0,4)</a></td>
+<td>4 × 4</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ice lip NW</td>
+<td><a href="#terrain-row-4">(4,4)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ice lip N</td>
+<td><a href="#terrain-row-4">(5,4)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ice lip NE</td>
+<td><a href="#terrain-row-4">(6,4)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ice lip W</td>
+<td><a href="#terrain-row-4">(7,4)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Crevasse</td>
+<td><a href="#terrain-row-4">(8,4)</a></td>
+<td>4 × 2</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ice</td>
+<td><a href="#terrain-row-4">(12,4)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Spark</td>
+<td><a href="#terrain-row-4">(13,4)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Floe</td>
+<td><a href="#terrain-row-4">(14,4)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Hail</td>
+<td><a href="#terrain-row-4">(15,4)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Palms</td>
+<td><a href="#terrain-row-5">(4,5)</a></td>
+<td>4 × 3</td>
+<td>1 · Suit</td>
+</tr>
+<tr>
+<td>Sheen</td>
+<td><a href="#terrain-row-5">(12,5)</a></td>
+<td>4 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Mat left</td>
+<td><a href="#terrain-row-6">(8,6)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Mat right</td>
+<td><a href="#terrain-row-6">(9,6)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Rail left</td>
+<td><a href="#terrain-row-6">(10,6)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Rail right</td>
+<td><a href="#terrain-row-6">(11,6)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Pad left</td>
+<td><a href="#terrain-row-6">(12,6)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Pad right</td>
+<td><a href="#terrain-row-6">(13,6)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Dock</td>
+<td><a href="#terrain-row-6">(14,6)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Pad top</td>
+<td><a href="#terrain-row-6">(15,6)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ice lip E</td>
+<td><a href="#terrain-row-7">(8,7)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ice lip SW</td>
+<td><a href="#terrain-row-7">(9,7)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ice lip S</td>
+<td><a href="#terrain-row-7">(10,7)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Ice lip SE</td>
+<td><a href="#terrain-row-7">(11,7)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Icicle</td>
+<td><a href="#terrain-row-7">(12,7)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Bubble</td>
+<td><a href="#terrain-row-7">(13,7)</a></td>
+<td>1 × 1</td>
+<td>1 · Suit</td>
+</tr>
+<tr>
+<td>Cinders</td>
+<td><a href="#terrain-row-7">(14,7)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+<tr>
+<td>Slag</td>
+<td><a href="#terrain-row-7">(15,7)</a></td>
+<td>1 × 1</td>
+<td>0 · Dusk</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="terrain-row-0">Terrain row 0</h3>
+<p>Columns 0–7</p>
+<pre><code class="language-text">A99988AB BBBAA999 98899999 9AAABBAA BCCCBBBC BCCCBBBC CBBBCCCB BB248888
+BA99988A 99999888 88999999 9ABBBBCB CCCCBBBA BACABBBA ABBBCCCC CA228888
+CBBA9999 9AAAA999 99AAABBB CCAABBCC CCCAB992 22B09992 299BACCC CCB02888
+BBCCBBAA A99988AA ABBBCCCC BA999ABB CCAA9902 42022202 2099AACC CA028888
+AAABCCCB BBBBBBBB CCCCCBBB A998899A BBB99208 88284228 80299BBB BB924888
+999ABBBC CCCDCCCC BAABBAAA 99999999 BB992228 88888888 822299BB BB922888
+88999AAA BBBBBAAA 9999998A AABBA998 BB900228 88888888 822009BB BB902888
+99999999 9AAA9998 8899AAAB CCCCCBAA CA228888 88888888 888822AC CA228888
+</code></pre>
+<p>Columns 8–15</p>
+<pre><code class="language-text">88888888 88888888 88888888 88888888 88888888 88888888 88888888 88888888
+88888888 88822244 44422288 88888888 88888888 88888888 88888888 88884488
+88888888 2429BBCC BBBB9422 28888888 88888888 88828888 88888888 88842228
+88888822 4BB98899 99998ABB 42888888 88888888 88202888 88898888 88422208
+8888824B A8000000 00000088 B4288888 88888888 88888288 88888B88 88200088
+888824A8 00002222 22200000 8B428888 88888888 88888888 88888888 88888888
+88824B80 00299AAA ABA99200 0AB42888 88888888 88888888 88888888 88888888
+8882AB00 29ABBBBB BCCBAA90 00B42888 88888888 88888888 88888888 88888888
+</code></pre>
+<h3 id="terrain-row-1">Terrain row 1</h3>
+<p>Columns 0–7</p>
+<pre><code class="language-text">BBAA9988 88899999 999ABCCB BAAABCCC 888842BB CA228888 88888888 888822AC
+CCBBBAA9 9999AAAA ABBBBAAA 9999ABCC 888822AC BB900228 88888888 822009BB
+BBCCCCCB BBBBBBBC CCBBA999 98899ABB 88820BCC BB992228 88888888 822299BB
+9AABBBCC CCCCCDCB BA999888 999999AA 888820AC BBB99208 88284228 80299BBB
+999AAABB BBBBBBAA 99999999 AAABBA99 888429BB CCAA9902 42022202 2099AACC
+88999999 9AAA9999 99AAABBB CCCCCCB9 888229BB CCCAB992 22B09992 299BACCC
+99AA9999 9999A999 999ABA99 889AACBA 888209BB CCCCBBBA BACABBBA ABBBCCCC
+AABBBBAA ABBAAA99 98888888 8899AAAA 888822AC BCCCBBBC BCCCBBBC CBBBCCCB
+</code></pre>
+<p>Columns 8–15</p>
+<pre><code class="language-text">88829B89 ABCCCDCC CCCCCBAA 9BB42888 88888888 33333333 88888888 88888888
+888824BB CCCCCCDD DCDCCCCC BB228888 88888888 33335333 88888888 88882888
+88888244 BBBBCCCC CCCBBBB9 42228888 88888888 33336333 88888888 88288888
+88888822 2449BBAA AAA94442 22888888 88888888 33566653 88888888 88888888
+88888888 22242224 42222222 08888888 28888888 33336333 88888882 88888888
+88888888 88002222 22222008 88888888 B9288888 33335333 88882AB2 88888888
+88888888 88888000 00088888 88888888 82BB2888 33333333 882BB888 88288828
+88888888 88888888 88888888 88888888 8882B922 33333333 AB288888 88888888
+</code></pre>
+<h3 id="terrain-row-2">Terrain row 2</h3>
+<p>Columns 0–7</p>
+<pre><code class="language-text">33333333 33333443 33333333 34444433 FFFFFFEE EEEFFFEE EEFFFFFF E7DCCCCC
+33333333 33333333 33333333 33333333 FFEFEE77 777EEE77 77EEFEFF E7DCCCCC
+33334444 43333333 33333333 33333333 FEEEE77D DDDE777D D77EEEEF E7DCCCCC
+33445555 44333333 33333334 44333333 FFEE77CC CCCDDDCC CC77EEFF FEEDCCCC
+34433333 33333333 33344555 54444333 FEE77DCC CCCCDCCC CCD77EEF FE7DDCCC
+33333333 33333433 33343333 33333333 FE77DDCC CCCCCCCC CCDD77EF FE7DCCCC
+33333333 33333333 33333333 33333333 E77CCCCC CCCCCCCC CCCCC77E E77CCCCC
+33333333 33333333 33333333 33333333 E7DCCCCC CCCCCCCC CCCCCD7E E7DCCCCC
+</code></pre>
+<p>Columns 8–15</p>
+<pre><code class="language-text">CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC
+CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCC6CCC
+CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCBCCCBC CCCDDDCC CCCCBCCC
+CCCCCCCC 6CCCCCCC CCCCCCCC 6CCCCCCC CCCCCCCC CCCCCCCC CCD767DC C66BBB6C
+CCCCC6CC 6CCCC6CC CCCCCCCC 6CC6CCCC CCCCCCCC CCCCCCCC CCB666BC CCCBABCC
+CCCCC6C6 BCC66CCC CCC6CCC6 BC6BCCCC CCCCCCCC CCCCBCCC CCCBBCCC CCBBCCBC
+CCC6C6C6 BC6BCCC6 CCCC6BC6 B6BCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CC6CCCCC
+CCCC6BBA B6BCCC6B CCCC6BBA BBC6CCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC
+</code></pre>
+<h3 id="terrain-row-3">Terrain row 3</h3>
+<p>Columns 0–7</p>
+<pre><code class="language-text">33333333 33334444 44333333 33333333 CCCCCD7E E7DCCCCC CCCCCCCC CCCCCD7E
+33333333 33344555 44443333 33333333 CCCCCD7E E77CCCCC CCCCCCCC CCCCC77E
+44333333 33333333 33333333 33333344 CCCCCD7E FE77DDCC CCCCCCCC CCDD77EF
+54333333 33333333 33333333 33333455 CCCCDEEF FEE77DCC CCCCDCCC CCD77EEF
+33333333 33333333 33333343 33333333 CCCDD7EF FFEE77CC CCCDDDCC CC77EEFF
+33333333 33333333 33333333 33333333 CCCCD7EF FEEEE77D DDDE777D D77EEEEF
+33333333 33333333 33333333 33333333 CCCCC77E FFEFEE77 777EEE77 77EEFEFF
+33333333 33333333 33333333 33333333 CCCCCD7E FFFFFFEE EEEFFFEE EEFFFFFF
+</code></pre>
+<p>Columns 8–15</p>
+<pre><code class="language-text">CC666A9A AB6666BC CCCC6A9A A66BCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC
+CCCC69A9 9BAAABCC C666BA99 AABCCCCC CCCCCCCC CCCCCDDD DCCCCCCC CCCCCCCC
+CCCCB899 99BBBCCC CCCBB899 BBCCCCCC CCCCCCCC CCDDDCCC CDDDCCCC CCCCCCCC
+CCCCCBB8 B8BCCCCC CCCCCBB8 BCCCCCCC CCCCCCCD DDCCCCCC CCCCDDDD CCCCCCCC
+CCCCCCCB BBBBBCCC CCCCCCCB BCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC
+CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCBBB CCCCCCCC
+CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC
+CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC CCCCCCCC
+</code></pre>
+<h3 id="terrain-row-4">Terrain row 4</h3>
+<p>Columns 0–7</p>
+<pre><code class="language-text">11111111 11111111 11111111 11111111 1111155E EE5EE55E E5511111 E7533333
+11111111 11111111 111111E1 11111111 1111EE77 777E7E77 77EE1111 E7533333
+11111111 11111111 111117EE 11111111 111E7555 55555555 5557E111 57533333
+11111111 11111111 111177EE 11111111 11EE5333 33333333 3335EE11 EE533333
+11111111 11111111 111777EE E1111111 1E753333 33333333 333357E1 E7533333
+11111111 11111111 111777EE E1111111 5E533333 33333333 333335E5 5E533333
+11111111 11111111 117777EE EE111111 57533333 33333333 33333575 57533333
+11111111 11111111 177777EE EE111111 E7533333 33333333 3333357E E7533333
+</code></pre>
+<p>Columns 8–15</p>
+<pre><code class="language-text">33333333 33333333 33333333 33333355 33333333 33333333 33333335 33333333
+33333333 33333333 33333333 333355F3 33333333 33335333 33333353 33333533
+33333333 33333333 33333333 3355F333 33333333 33335333 33333533 33333333
+33333333 33333333 33333333 55F33333 33333333 3355E553 33335333 33333333
+33333333 33333333 3333335E F3333333 33333333 33335333 33353333 33333333
+33333333 33333333 3555EEF3 33333333 33333333 33335333 33533333 33533333
+33333333 33333333 51111F33 33333333 33333333 33333333 35333333 33333333
+33333333 33333355 1FFF3333 33333333 33333333 33333333 53333333 33333333
+</code></pre>
+<h3 id="terrain-row-5">Terrain row 5</h3>
+<p>Columns 0–7</p>
+<pre><code class="language-text">11111111 11E11111 777777EE EEE11111 33333333 33333333 33333333 33333333
+11111111 17E11117 777777EE EEE11111 33333333 CC333333 33333333 33333333
+11111111 77EE111E 577777EE EE411111 3333333B BCC33333 CC333333 33333333
+11111117 77EE111E E57777EE E4411111 333333CB DBBC33CC BBC33333 33333333
+11111117 77EEE11E E55577EE 44411111 333333BD 3DBBCBBB DBBC3333 33333333
+11111177 77EEE11E E55557E4 44411111 333333D3 33DBBBD3 33BD3333 33333333
+11111777 77EEEE1E E5555744 44211111 33333333 CCCBBDBC CC3D3333 33333333
+11117777 77EEEE7E E5555744 433E1111 333333CC BBBDDBBB BBCC3333 33333333
+</code></pre>
+<p>Columns 8–15</p>
+<pre><code class="language-text">33333333 335555F1 33333333 33333333 33333333 33333333 33333355 55533533
+33333333 55FFF1FF 33333333 33333333 33333333 33333333 33333555 55335333
+3333335E FF11333F F3333333 33333333 33333333 33333333 33335555 53353333
+333335FF 33333333 FF333333 33333333 33333333 33333333 33355555 33533333
+33335F33 33333333 33F33333 33333333 33333333 33333333 33555553 35333333
+3335F333 33333333 333F3333 33333333 33333333 33333333 35555533 53333333
+35533333 33333333 3333F333 33333333 33333333 33333333 55555335 33333333
+53333333 33333333 33333333 33333333 33333333 33333335 55553353 33333333
+</code></pre>
+<h3 id="terrain-row-6">Terrain row 6</h3>
+<p>Columns 0–7</p>
+<pre><code class="language-text">1111E577 77EEE77E E5555743 337E1111 33333CBB DDB99DDB DDBBC333 33333333
+1111EE57 77E3777E E5555333 377EE311 33333BD3 3BD89DBC 33DBD333 33333333
+1111EE35 5333777E EE553333 377E3311 3333BD33 3D38933B C33D3333 33333333
+1111E335 3337777E EE533333 77333311 3333D333 33389C33 D33333CC 33333333
+11113333 3377777E EE333337 77333E11 33333333 33389C33 3CC33CBC 33333333
+11173333 3777777E 33333777 7333EE11 33333333 333889C3 CBBCCBDD 33333333
+111333E3 3E577733 334557E5 333EE411 33333333 333389C3 DDBBBBCC C3333333
+11733EE5 5EE57333 344557E3 337E4211 33333333 3333889C 3BB99BBC BC333333
+</code></pre>
+<p>Columns 8–15</p>
+<pre><code class="language-text">00555555 55555500 0C311111 111113C0 00311111 11111300 11111111 00555500
+03533333 33333530 0C311111 111113C0 00311111 11111300 11111111 33333333
+05311111 11111350 00311111 11111300 05333333 33333350 33333333 11111111
+05311111 11111350 00311111 11111300 033DD333 333DD330 33333333 11111111
+0C311111 111113C0 0C311111 111113C0 003DD333 333DD300 33333333 11111111
+0C311111 111113C0 0C311111 111113C0 00033333 33333000 33333333 11111111
+00311111 11111300 00311111 11111300 00000000 00000000 00000000 11111111
+00311111 11111300 00311111 11111300 00000000 00000000 00000000 11111111
+</code></pre>
+<h3 id="terrain-row-7">Terrain row 7</h3>
+<p>Columns 0–7</p>
+<pre><code class="language-text">17337EE5 5EE53333 442FFFEE 55742F11 33333333 333CCD89 CDB983BD 3D333333
+1E577EFF FEE33334 442FFFFE 557FFF11 33333334 4CCCBBD8 9CD98333 33333333
+1FE57FFF FE333374 422FFFFF FFFFFF11 33333445 6BBBDDDD DBDDDCC4 43333333
+1FFFFFF1 FEE55574 4FF111FF FFFFFF11 33334456 55DD8888 8999DDBB C4333333
+1FFFFFF1 1FE5557F FFF11111 1FFFF111 33333544 55665555 55555555 44333333
+1111FFF1 1FFFFFFF FFF11111 11111111 33333333 34444455 54444443 33333333
+11111111 1FFFFFFF FF111111 11111111 33333333 33333333 33333333 33333333
+11111111 11111FFF F1111111 11111111 33333333 33333333 33333333 33333333
+</code></pre>
+<p>Columns 8–15</p>
+<pre><code class="language-text">3333357E 24475333 33333333 33357442 33333333 33333333 A999AABB 999999AA
+3333357E F4575333 33333333 3335754F 35333335 33353333 9BA999AA AABBBAAA
+33333575 233E5333 33333333 3335E332 3E553355 33333333 ABCDABBA BB9899AB
+333335EE 12F57555 55555555 55575F21 3E55E573 33333333 BCCCBABC BB8009BB
+3333357E 11F35E77 777E7E77 77E53F11 35735353 33333633 BAA9999A BBA889AB
+333335E5 111FF354 5E545354 453FF111 33F33533 33336353 99AABBAA 9ABBBA99
+33333575 11112344 3F43F344 44321111 33333333 33333533 8999AAA9 99AA99AA
+3333357E 111112F2 F22F22F2 2F211111 33333333 33333333 99999999 AA9999AA
+</code></pre>
+<p><a href="#terrain">Terrain groups</a> · <a href="02-tiles.html#draw-terrain">Draw Terrain</a> · <a href="02-tiles.html#publish-and-import-terrain">Publish Terrain</a></p>
+</div>
+<div class="links" id="paging"><a href="02-tiles.html">← 2 · Tiles</a><a class="button" href="tutorials.html">Course home →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>7. Write the route home in Go · SMS Engine</title>
+<link href="website.css" rel="stylesheet"/>
+</head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.24.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside>
+<details class="syllabus" open="">
+<summary>Escape the Red Suns</summary>
+<nav aria-label="Course"><a href="tutorials.html">Play first</a><a href="01-palettes.html">1 · Palettes</a><a href="02-tiles.html">2 · Tiles</a><a href="03-maps.html">3 · Maps</a><a href="04-sprites-and-animations.html">4 · Sprites and animations</a><a href="05-entities.html">5 · Entities</a><a href="06-sounds.html">6 · Sounds</a><a aria-current="page" href="from-editor-to-go.html">7 · Go code</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#open-a-copy-you-can-experiment-with">Open a copy you can experiment with</a></li><li><a href="#take-a-shortcut-to-earth">Take a shortcut to Earth</a></li><li><a href="#fly-all-three-planets">Fly all three planets</a></li><li><a href="#change-a-position-in-the-editor">Change a position in the editor</a></li><li><a href="#change-a-rule-in-go">Change a rule in Go</a></li><li><a href="#find-the-code-for-each-lesson">Find the code for each lesson</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Lessons 1–6 use SMS Engine. Lesson 7 uses VS Code or another plain-text editor.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 7 of 7</p>
+<div id="lesson"><h1 id="7-write-the-route-home-in-go">7. Write the route home in Go</h1>
+<p><a href="tutorials.html">Course</a> · <a href="05-entities.html">5. Entities</a> · <a href="06-sounds.html">6. Sounds</a> · <a href="#find-the-code-for-each-lesson">Where the game uses each asset</a></p>
+<p>Can the astronaut get home without crossing Shoal’s bridges? The maps describe each planet. A few lines of Go decide which ones you visit. You’ll start with a short trip, then put all three stops back and fly the route from the <a href="tutorials.html#play-the-finished-game-first">opening recording</a>.</p>
+<p>After the flight, try two more experiments. <a href="#change-a-position-in-the-editor">Move a ration</a> without changing any code, then <a href="#change-a-rule-in-go">halve the countdown</a> without touching a map.</p>
+<p><strong>For this lesson</strong> you’ll edit one file in <a href="https://code.visualstudio.com/download">Visual Studio Code</a> and run the game in SMS Engine. VS Code is a separate desktop app. If you already have a plain-text editor, you can use it instead. SMS Engine includes the compiler, so you can skip the Go extension, tool downloads and terminal.</p>
+<h2 id="open-a-copy-you-can-experiment-with">Open a copy you can experiment with</h2>
+<ol>
+<li>Choose <strong>Open folder → Practice</strong> and save. Look for all three planets and the five sound cards. Starting here? <a href="06-sounds.html#recover-the-finished-sounds">Recover Lesson 6</a>.</li>
+<li>Choose <strong>Emulator → Red Suns → Create game copy</strong>. Confirm <strong>Practice</strong> as the source and <strong>My game</strong> as the new project. Choose <strong>Create and open</strong>. If the name is taken, pick a new one. Keep that copy open throughout this lesson.</li>
+<li>Check the project name at the bottom left. This copy contains your artwork, sound effects and the game code supplied with SMS Engine. It has a shortcut back to Earth. A second copy would start with that shortcut again, so keep working in the first one.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Inspect the saved maps, actors and sound bindings, then create My game from Practice." height="892" loading="lazy" src="images/from-editor-to-go/create-game.gif" width="1160"/></details>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>When you…</th>
+<th>What happens in My game</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Save a change in the editor</td>
+<td>The project remembers the artwork, placements, animations and effects.</td>
+</tr>
+<tr>
+<td>Choose <strong>Open in VS Code</strong></td>
+<td>A separate window opens the current project with <strong>cmd/game.go</strong> selected. Save your code in that window.</td>
+</tr>
+<tr>
+<td>Choose <strong>Build &amp; Play</strong></td>
+<td>SMS Engine exports the saved assets, compiles the Go files and runs the result. It leaves your edits in place.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="take-a-shortcut-to-earth">Take a shortcut to Earth</h2>
+<ol>
+<li>Choose <strong>Emulator → Build &amp; Play</strong>. Tap <strong>Z</strong> at Earth. <a href="tutorials.html#escape-from-cinder">Escape from Cinder</a> with both supplies. You reach <strong>HOME</strong> after one planet. Pause.</li>
+<li>Choose <strong>Emulator → Red Suns → Open in VS Code</strong>. Check that the folder is <strong>My game</strong> and the active file is <strong>cmd/game.go</strong>. If VS Code asks about workspace trust, you can stay in Restricted Mode for this exercise.</li>
+<li>In VS Code, press <strong>Ctrl+F</strong> (<strong>Command+F</strong> on macOS). Type <code>func main()</code> and press <strong>Esc</strong> to return to the code. Look near the bottom of the file. The first loop loads your tiles. The last loop runs the trip. It calls <code>departure()</code>, <code>visit(cinder)</code> and <code>returnHome()</code>. That explains the early return.</li>
+</ol>
+<p><strong>VS Code didn’t open?</strong> The Red Suns menu shows the project folder above the list of actions. In any plain-text editor choose <strong>File → Open</strong>, browse to that folder and open <strong>cmd → game.go</strong>. Save the same file with its <strong>.go</strong> extension. You can keep both windows open while you work.</p>
+<p>Look just above <code>main</code> for <code>visit</code>. It sets the planet and calls <code>land</code> to load the map, colors and crew. A failed attempt takes you back to the same landing. Only a successful escape returns control to the next line of the flight plan. Both missing maps are still in your project.</p>
+<details class="recording"><summary>recording</summary><img alt="The first build skips Shoal and Shard. Escape from Cinder and the game goes directly home." height="840" loading="lazy" src="images/from-editor-to-go/short-flight.gif" width="1024"/></details>
+<h2 id="fly-all-three-planets">Fly all three planets</h2>
+<p>Search for <code>visit(cinder)</code> with <strong>Ctrl+F</strong>. In VS Code press <strong>Esc</strong> to close Find, then <strong>End</strong> or click immediately after the closing parenthesis. The highlight should disappear. Press <strong>Enter</strong> and type <code>visit(shoal)</code>. Press <strong>Enter</strong> again and type <code>visit(shard)</code>. Leave <code>returnHome()</code> after both lines. Compare your loop with this one.</p>
+<pre><code class="language-go">for {
+    departure()
+    visit(cinder)
+    visit(shoal)
+    visit(shard)
+    returnHome()
+}
+</code></pre>
+<p>In VS Code press <strong>Ctrl+S</strong> (<strong>Command+S</strong> on macOS). Switch back to <strong>My game</strong> in SMS Engine and choose <strong>Emulator → Build &amp; Play</strong> again. Launch from Cinder and look for Shoal’s bridges. <a href="05-entities.html#cross-the-other-two-planets">Cross Shoal and Shard</a>, check for <strong>HOME</strong> and press <strong>Z</strong> to start again. Watch for a detail you made, such as the astronaut looking left on the way to the hatch.</p>
+<details class="recording"><summary>recording</summary><img alt="Open My game in VS Code, find visit(cinder), close Find with Esc, add the two visits and save. Return to SMS Engine to rebuild." height="892" loading="lazy" src="images/from-editor-to-go/write-route.gif" width="1160"/></details>
+<p><strong>Which file should I edit?</strong> Keep your changes in <strong>game.go</strong>. SMS Engine generates <strong>manifest_assets.go</strong> from the artwork and effects. It supplies names such as <code>Room1Entities</code> and <code>Ration</code>. Changes you make to this generated file can disappear on the next build.</p>
+<p><a href="tutorials.html#play-the-finished-game-first">Compare all three landings and the return home</a> with your new build.</p>
+<p><strong>Still skipping a planet?</strong> Check that you saved the same copy you opened in SMS Engine. Open <strong>Log</strong> to find the line if the build fails. If you see <code>undefined: shoall</code>, switch to VS Code, correct it to <code>shoal</code> in <strong>game.go</strong> and save. Switch back to SMS Engine and build again. You can always <a href="#open-a-copy-you-can-experiment-with">start with a fresh copy</a> without losing your first one.</p>
+<details class="recording"><summary>recording</summary><img alt="An extra L breaks the build. Log identifies line 313 in game.go. Replace shoall with shoal, save and build again." height="892" loading="lazy" src="images/from-editor-to-go/repair-route.gif" width="1160"/></details>
+<h2 id="change-a-position-in-the-editor">Change a position in the editor</h2>
+<p>Move the red pack two cells to the right on Cinder. The astronaut now has to walk two cells farther to collect it. Yet you won’t find its new coordinates anywhere in the Go source. Where did they go?</p>
+<p>In this experiment you’ll follow one pickup from the editor into the cartridge. Then you’ll change one line of Go to halve the time on every planet.</p>
+<details class="recording"><summary>recording</summary><img alt="The same Button 1 and arrow inputs run both games. In the edited copy the ration is two cells farther right and the clock runs out sooner." height="556" loading="lazy" src="images/from-editor-to-go/ration-and-clock.gif" width="1072"/></details>
+<p><em>Watch the cargo display at the first stop. Only the game on the left says GET AIR. Both games receive the same inputs. The recording skips the flight and shortens the waits. Listen for the later crunch and earlier warning when you try it.</em></p>
+<ol>
+<li>Choose <strong>Emulator → Build &amp; Play</strong>, press <strong>Z</strong> at Earth and release it. On Cinder go <strong>right 4</strong> cells, then <strong>up 5</strong>. At (8, 9) you hear a crunch, the ration moves into the cargo display and <strong>GET BOTH</strong> changes to <strong>GET AIR</strong>.</li>
+<li>Choose <strong>Pause</strong> in the emulator toolbar. This also makes <strong>Build &amp; Play</strong> available for the next run. In <strong>Map → Cinder → Entities</strong>, right-click <strong>Food</strong> at (8, 9). Press <strong>M</strong>, left-click (10, 9) and press <strong>Ctrl+S</strong> (<strong>Command+S</strong> on macOS).</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Right-click Food at column 8, press M, click column 10 in the same row and save with Ctrl+S." height="872" loading="lazy" src="images/05-entities/move.gif" width="1160"/></details>
+<p><em>This is the move from Lesson 5. Only the Cinder instance moves. The other planets still use the same Food definition.</em></p>
+<ol start="3">
+<li>Look at <strong>Selected instance</strong>. The ID can still be <code>pickup-9-8</code>. The current position is <strong>X 10, Y 9</strong>. If you placed the ration yourself, its ID may differ.</li>
+<li>Choose <strong>Build &amp; Play</strong> again and repeat the walk. Stop at the old cell. <strong>GET BOTH</strong> should still be visible. Go <strong>right 2</strong>. Now you get the crunch and <strong>GET AIR</strong>.</li>
+</ol>
+<h3 id="follow-the-bytes-into-the-game">Follow the bytes into the game</h3>
+<p>Cinder is 32 cells wide. Number its cells from zero, one row at a time. The old cell was <code>9 × 32 + 8 = 296</code>. The new cell is <strong>298</strong>. On the reference project, the move changes just one byte in <code>build/assets/room1entities.bin</code>. The other two planets’ placement files stay identical.</p>
+<ol>
+<li>Pause in SMS Engine. In the VS Code Explorer, expand <strong>cmd</strong> and open <strong>crew.go</strong>. Find <code>loadCrew</code>. For each Cinder placement, <code>sms.EntityPosition(Room1Entities, entry)</code> reads the cell and <code>sms.EntityDefinition(Room1Entities, entry)</code> tells the game which actor belongs there.</li>
+<li>Follow those two values into <code>place</code>. It reads the definition from <code>Crew</code>. This game interprets <strong>Score</strong> as food. It stores the cell in <code>foodCell</code> and the drawing in <code>foodTile</code>.</li>
+<li>In <code>game.go</code>, <code>land</code> draws the pack at that cell. Find this part of <code>collect</code> to see what happens when the boots arrive.</li>
+</ol>
+<pre><code class="language-go">if playerCell == foodCell &amp;&amp; !food {
+    food = true
+    rationSound()
+    sms.SetSprite(foodSlot, 17*tileSize, 16, foodTile)
+}
+</code></pre>
+<p>The first line asks two questions. Are the boots on the pack? Is the hold still missing food? Setting <code>food</code> to true prevents another crunch while you stand there. The last line moves the <strong>same sprite</strong> to the cargo display. With food aboard and oxygen still missing, <code>objective</code> picks <strong>GET AIR</strong>.</p>
+<p>The crunch comes from <code>sound.go</code>. Look for <code>sms.StartEffect(Ration)</code>. <strong>Ration</strong> here means the sound card. The picture came from the sprite picked in <strong>Entities</strong>. You can redraw the pack without changing the crunch.</p>
+<h2 id="change-a-rule-in-go">Change a rule in Go</h2>
+<p>Leave the ration at (10, 9). Pause and return to <strong>cmd → game.go</strong> in VS Code. Find <code>interval = 300</code> near the top. Change <strong>300</strong> to <strong>150</strong>, save and return to <strong>My game</strong>.</p>
+<ol>
+<li>Choose <strong>Emulator → Build &amp; Play</strong> and press <strong>Z</strong>. Stay at the hatch on Cinder. Count the six lights.</li>
+<li>At roughly 60 emulated frames per second, one light now lasts <strong>2½ seconds</strong>. The two warning pulses start about <strong>12½ seconds</strong> after landing. <strong>TOO LATE</strong> appears at about <strong>15 seconds</strong>. The ration is still two cells farther right. If playback runs slowly, use the lights to compare the two versions.</li>
+<li>Find <code>attempt</code> in <code>game.go</code>. Each time <code>elapsed</code> reaches <code>interval</code>, the game removes one light. It calls <code>lightSound</code> with the remaining count. The last light can blink many times, but the count drops to one only once.</li>
+<li>Pause the emulator. Restore <strong>300</strong> in the Go file, save and rebuild. You have about <strong>30 seconds</strong> again. Pause again, then move Food back to (8, 9) in Map, save and rebuild to restore the original route.</li>
+</ol>
+<h2 id="find-the-code-for-each-lesson">Find the code for each lesson</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>What you made</th>
+<th>Where the game uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="01-palettes.html">Palettes</a></td>
+<td>In <code>game.go</code>, <code>land</code> loads <strong>Dusk</strong> through <code>Sky</code> and <strong>Suit</strong> through <code>Gear</code>. These names refer to the two game slots.</td>
+</tr>
+<tr>
+<td><a href="02-tiles.html">Tiles</a></td>
+<td><code>main</code> uploads <code>Patterns</code>. <strong>Create game copy</strong> makes <strong>Flight</strong> from Rocket and Exhaust. In <code>flight.go</code>, the hull and flame move together. If you redraw the parked ship in Practice, make a new copy to update Flight. Keep your edited game too.</td>
+</tr>
+<tr>
+<td><a href="03-maps.html">Maps</a></td>
+<td><code>land</code> draws Base and Scenery together through <code>Room1Tilemap</code>. <code>blocked</code> in <code>flight.go</code> reads <code>Room1Environment</code>. A painted bridge still needs an open crossing in <strong>Env.</strong></td>
+</tr>
+<tr>
+<td><a href="04-sprites-and-animations.html">Sprites and animations</a></td>
+<td>In <code>crew.go</code>, <code>loadWalk</code> reads the two poses in each walk. <code>drawActors</code> picks the left-facing pair when <code>facingLeft</code> is true. The game changes stride with distance walked.</td>
+</tr>
+<tr>
+<td><a href="05-entities.html">Entities</a></td>
+<td><code>Room1Entities</code> places the three actors. <code>Crew</code> supplies their definitions and graphics. <code>game.go</code> supplies the alien patrol paths.</td>
+</tr>
+<tr>
+<td><a href="06-sounds.html">Sounds</a></td>
+<td>In <code>sound.go</code>, each event starts a named effect and <code>nextFrame</code> advances it once per frame.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Still seeing color strips?</strong> Use <strong>Open folder → Recent projects → My game</strong> to get back to your saved code. If you see Earth but fly home early, check the last loop again.</p>
+<p><strong>Finish the flight.</strong> Choose <strong>Open folder → Save a project copy</strong>, give your game a name and open the saved copy. Build and play from Earth to <strong>HOME</strong>. Look for one detail you drew, listen for the last light and press <strong>Z</strong> at HOME to start again. Your copy includes the rules and all the assets it needs.</p>
+<p><a href="tutorials.html">Return to the course</a> · <a href="05-entities.html#cross-the-other-two-planets">Replay the three routes</a></p>
+</div>
+<div class="links" id="paging"><a href="06-sounds.html">← 6 · Sounds</a><a class="button" href="tutorials.html">Course home →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

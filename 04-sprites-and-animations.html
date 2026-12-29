@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>4. Keep the astronaut’s boots planted · SMS Engine</title>
+<link href="website.css" rel="stylesheet"/>
+</head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.24.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside>
+<details class="syllabus" open="">
+<summary>Escape the Red Suns</summary>
+<nav aria-label="Course"><a href="tutorials.html">Play first</a><a href="01-palettes.html">1 · Palettes</a><a href="02-tiles.html">2 · Tiles</a><a href="03-maps.html">3 · Maps</a><a aria-current="page" href="04-sprites-and-animations.html">4 · Sprites and animations</a><a href="05-entities.html">5 · Entities</a><a href="06-sounds.html">6 · Sounds</a><a href="from-editor-to-go.html">7 · Go code</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#open-a-copy-of-your-maps">Open a copy of your maps</a></li><li><a href="#make-the-first-pose">Make the first pose</a></li><li><a href="#center-the-boots">Center the boots</a></li><li><a href="#assemble-the-remaining-seven-poses">Assemble the remaining seven poses</a></li><li><a href="#make-walk">Make Walk</a></li><li><a href="#play-pause-and-scrub">Play, pause and scrub</a></li><li><a href="#time-the-alien-and-give-the-astronaut-a-left-turn">Time the alien and give the astronaut a left turn</a></li><li><a href="#reopen-and-inspect-the-loops">Reopen and inspect the loops</a></li><li><a href="#try-the-controls-on-cinder">Try the controls on Cinder</a></li><li><a href="#share-a-copy-and-try-a-change">Share a copy and try a change</a></li><li><a href="#recover-the-finished-poses">Recover the finished poses</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Lessons 1–6 use SMS Engine. Lesson 7 uses VS Code or another plain-text editor.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 4 of 7</p>
+<div id="lesson"><h1 id="4-keep-the-astronauts-boots-planted">4. Keep the astronaut’s boots planted</h1>
+<p><a href="tutorials.html">Course</a> · <a href="03-maps.html">3. Maps</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/smsengine-workspace.md#create-sprites-and-entities">Sprite controls</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/animation-workspace.md">Animation controls</a> · <a href="#recover-the-finished-poses">Finished checkpoint</a></p>
+<p>Picture the white square you steered across Shoal in <a href="03-maps.html#fly-your-maps">Lesson 3</a>. The astronaut is twice as wide. If you put his left boot where the square starts, his whole body will lean to one side. How can he turn around without jumping sideways?</p>
+<p><img alt="Four astronaut strides face right and left above two aliens, a ration pack and a cylinder. Each gold box marks the same size contact cell." loading="lazy" src="images/04-sprites-and-animations/crew.svg"/></p>
+<p><em>The gold dot marks the origin. The square stays put as the boots spread apart. The alien and both supplies fit in one square each.</em></p>
+<p>A <strong>sprite</strong> is a drawing you can move independently of the map. In SMS Engine you arrange 8 × 8 tile <strong>parts</strong> to make a still <strong>pose</strong>. The astronaut takes four parts. Each alien pose takes one. An <strong>animation</strong> is a list of frames. Each frame points to a pose and says how long to show it. The same pose can appear in several frames without copying its pixels.</p>
+<p>You’ll make eight poses, two walks and a patrol. Keep the ration pack and oxygen cylinder still. You’ll give them pickup behavior in Lesson 5.</p>
+<h2 id="open-a-copy-of-your-maps">Open a copy of your maps</h2>
+<p>Choose <strong>Open folder → Practice</strong> and look for all three rooms and the Crew groups from Tiles. The white square belonged to your Map test. Leave that copy alone. If you need the saved artwork and maps, <a href="03-maps.html#recover-the-finished-maps">recover Lesson 3</a>.</p>
+<p>Throughout this lesson, <strong>Save</strong> means the disk at the top of the window or <strong>Ctrl+S</strong>. Use Command for Ctrl on macOS. The <strong>Save sprite</strong> disk at the bottom saves one pose. Use the top disk to include the animations and shared artwork.</p>
+<h2 id="make-the-first-pose">Make the first pose</h2>
+<ol>
+<li>Click <strong>Sprites</strong> at the top. Choose <strong>Sprites</strong> on the left, then <strong>Groups</strong> under <strong>Sprite source</strong> on the right.</li>
+<li>Open <strong>All tile sets</strong> and choose <strong>Crew</strong>. Hover over the first miniature until you see <strong>Stride A</strong>. The <a href="02-tile-grids.html#crew">eight Crew groups</a> marked <strong>Pose only</strong> in Tiles are available here even though Map hides them.</li>
+<li>Click <strong>Stride A</strong>. Check for a 2 × 2 group and four parts. Click <strong>+</strong> in <strong>Project sprites</strong> at the bottom. Hover first to check <strong>Create sprite from Stride A</strong>. Clicking the canvas would stamp onto the active pose.</li>
+<li>Look for <strong>Stride A</strong> in the bottom row. The editor switches to <strong>Edit</strong> and selects all four parts. Keep them selected for the next step.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Sprites opens the group picker. Left clicks choose Crew, Stride A and the plus in Project sprites. Four parts appear together." height="864" loading="lazy" src="images/04-sprites-and-animations/crew.gif" width="1160"/></details>
+<p><em>The new sprite takes the group’s name. Its four parts reference the original Crew tiles.</em></p>
+<p>Leave the upper-right palette on <strong>Game · Map 1</strong>. This shows the game’s slot 1, <strong>Suit</strong>, from <a href="01-palettes.html#fill-in-both-palettes">Lesson 1</a>. Look for a cyan visor on the right, an orange pack on the left and clear space around the helmet. Expand <strong>Sprite details</strong> to see four patterns and 128 bytes. The slashed swatch is transparent ink <strong>0</strong>. Ink <strong>1</strong> draws solid black. If the colors look wrong, restore <strong>Map 1</strong> and check <strong>Palettes → Game palettes</strong>. A temporary preview choice doesn’t change the game.</p>
+<p>If creation fails with a pattern warning, the editor needs the exact tile orientation in slots <strong>0–255</strong>. Return to <a href="02-tiles.html#make-the-poses-available-to-sprites">allocating Crew</a> or recover the Maps checkpoint. Check both left-facing groups too.</p>
+<h2 id="center-the-boots">Center the boots</h2>
+<p>The <strong>origin</strong> is the cross at <strong>(0,0)</strong>. In this game it represents the top-left corner of the 8 × 8 cell used for movement and contact. Each part has an <strong>offset</strong> from that point to its own top-left pixel. X increases rightward and Y increases downward.</p>
+<ol>
+<li>Hover over the lower-left part. Below the canvas, read <strong>Part offset (0, 0)</strong>. The group starts with that whole tile to the right of the cross.</li>
+<li>Hover over the magnet in the top toolbar. If <strong>Snap</strong> is highlighted, click it once to turn it off. Snap would move the parts in eight-pixel steps.</li>
+<li>With all four parts selected, hold the left mouse button on the lower-left part. Drag straight left by <strong>four drawing pixels</strong>, half a tile. At 8× zoom that’s 32 screen pixels. Stop when the offset reads <strong>(−4, 0)</strong>. Release the mouse.</li>
+<li>Press <strong>Esc</strong> to clear the selection. Hover over each part and compare the offsets below. Save.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Snap turns off. A left drag moves the four selected parts left together. The mouse releases, Esc clears the selection and Ctrl+S saves the pose." height="864" loading="lazy" src="images/04-sprites-and-animations/boots.gif" width="1160"/></details>
+<p><em>The cross now cuts through the lower-left tile. The helmet stays eight pixels above the boots.</em></p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Part in the drawing</th>
+<th>Before the drag</th>
+<th>After the drag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Helmet, left</td>
+<td>(0, −8)</td>
+<td>(−4, −8)</td>
+</tr>
+<tr>
+<td>Helmet, right</td>
+<td>(8, −8)</td>
+<td>(4, −8)</td>
+</tr>
+<tr>
+<td>Boots, left</td>
+<td>(0, 0)</td>
+<td>(−4, 0)</td>
+</tr>
+<tr>
+<td>Boots, right</td>
+<td>(8, 0)</td>
+<td>(4, 0)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Only one boot moved?</strong> Press <strong>Ctrl+Z</strong>. Turn on <strong>Move pose</strong> in the top toolbar, check that Snap is off and drag again. <strong>Move pose</strong> moves every part together. Turn it off afterward. If the drag is still in progress, <strong>Esc</strong> cancels it.</p>
+<h2 id="assemble-the-remaining-seven-poses">Assemble the remaining seven poses</h2>
+<p>Choose each group in <strong>Crew</strong> and click the bottom <strong>+</strong> once. Work down the table so the pairs end up next to each other. Repeat the four-pixel drag on each new astronaut. Leave every single-tile pose where it starts, at <strong>(0,0)</strong>. Save when the eight cards are present.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Sprite and group</th>
+<th>Crew top-left tile</th>
+<th>Pattern slots in reading order</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stride A</td>
+<td>(0,0)</td>
+<td>17, 18, 22, 23</td>
+<td>Facing right, feet close together</td>
+</tr>
+<tr>
+<td>Stride B</td>
+<td>(2,0)</td>
+<td>19, 20, 24, 25</td>
+<td>Facing right, feet apart</td>
+</tr>
+<tr>
+<td>Alien A</td>
+<td>(4,0)</td>
+<td>21</td>
+<td>Raised antennae</td>
+</tr>
+<tr>
+<td>Alien B</td>
+<td>(4,1)</td>
+<td>26</td>
+<td>Lower body position</td>
+</tr>
+<tr>
+<td>Ration</td>
+<td>(4,2)</td>
+<td>31</td>
+<td>Red pack with a white label</td>
+</tr>
+<tr>
+<td>Cylinder</td>
+<td>(4,3)</td>
+<td>36</td>
+<td>Blue tank with a cap</td>
+</tr>
+<tr>
+<td>Stride left A</td>
+<td>(0,2)</td>
+<td>27, 28, 32, 33</td>
+<td>Facing left, feet close together</td>
+</tr>
+<tr>
+<td>Stride left B</td>
+<td>(2,2)</td>
+<td>29, 30, 34, 35</td>
+<td>Facing left, feet apart</td>
+</tr>
+</tbody>
+</table></div>
+<p>The practice project keeps Crew in pattern slots 17–36. Choose by group name. Scroll over <strong>Project sprites</strong> to see hidden cards or drag the handle above them upward.</p>
+<p><strong>Check the mirror.</strong> Compare Stride A with Stride left A, then compare the two B poses. <a href="02-tile-grids.html#crew-row-2">Lesson 2</a> supplies both complete mirror images. A pixel at X becomes <strong>7 − X</strong> about the middle of the boot cell. For example, the column at −4 moves to 11. The left and right tiles trade places and the pixels inside each tile reverse too. The four part offsets stay the same. The visor should lead and the pack should trail in both directions. If only half the helmet turns, check the whole 16 × 16 drawing in Crew.</p>
+<h2 id="make-walk">Make Walk</h2>
+<p>A <strong>tick</strong> is one display refresh, about 1/60 of a second for this game. A frame’s <strong>duration</strong> is the number of ticks it stays visible. <strong>Loop</strong> returns to the first frame when the last hold ends.</p>
+<ol>
+<li>Choose <strong>Animations</strong> on the left. Scroll the bottom browser to the first two poses. Click <strong>Stride A</strong>, hold <strong>Shift</strong>, click <strong>Stride B</strong>, then release Shift. Look for <strong>1</strong> on A and <strong>2</strong> on B. A plain click starts a fresh selection. For nonadjacent poses, Ctrl-click the second card.</li>
+<li>Click <strong>+</strong> (<strong>Create animation</strong>) beside the bottom list. Use the plus itself. The small arrow next to it opens the generator. Check for <strong>New animation</strong>, two blocks of <strong>8 t</strong> and <strong>16 ticks</strong> in total.</li>
+<li>Hover over the pencil in the <strong>top</strong> toolbar. Click <strong>Rename</strong>, type <code>Walk</code> and press <strong>Enter</strong>. The pencil beside the sprite cards in Sprites edits a pose name.</li>
+<li>Check the highlighted <strong>Loop</strong> arrow beside the playback buttons. Under <strong>Animation</strong>, keep <strong>Origin</strong>. Under <strong>Frame</strong>, leave <strong>Offset</strong> at <strong>0,0</strong>. The part offsets already position the boots. Save.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Click Stride A and Shift-click Stride B. The plus creates two ordered frames. Rename in the top bar accepts Walk with Enter." height="864" loading="lazy" src="images/04-sprites-and-animations/walk.gif" width="1160"/></details>
+<p><em>The numbered cards below supply the poses. The two wider blocks above them control the timing.</em></p>
+<h2 id="play-pause-and-scrub">Play, pause and scrub</h2>
+<ol>
+<li>Collapse the <strong>Animations</strong> heading on the right to make room for the frame settings. Hold <strong>Ctrl</strong> and roll the wheel up over the preview to enlarge the astronaut. Release Ctrl.</li>
+<li>With no text field active, press <strong>Space</strong> to play. Watch the boots separate and come together. Press <strong>Space</strong> again to pause.</li>
+<li>On the numbered ruler just above the blocks, hold the left mouse button and drag from tick <strong>7</strong> to <strong>8</strong>. Release. Tick 7 shows Stride A. Tick 8 is the first tick of Stride B. <strong>Home</strong> returns to frame one. <strong>Right</strong> advances one frame.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Ctrl and Wheel up enlarge the astronaut. Space plays and pauses Walk. A left drag on the ruler crosses from tick 7 to tick 8." height="864" loading="lazy" src="images/04-sprites-and-animations/preview.gif" width="1160"/></details>
+<p><em>The playhead crosses the seam between the two frames. The visor stays level while the feet move.</em></p>
+<h3 id="fix-a-drifting-frame">Fix a drifting frame</h3>
+<ol>
+<li>Pause on <strong>Stride B</strong>. Click the overlapping circles in the top toolbar until <strong>Onion</strong> shows the previous frame. The faint suit is Stride A.</li>
+<li>Press <strong>Shift+Right</strong> once. The selected frame moves right one pixel. <strong>Frame → Offset</strong> reads <strong>1,0</strong>. Compare the two helmet edges.</li>
+<li>Click <strong>Reset</strong> beside Offset. The edges line up again at <strong>0,0</strong>. Save, then cycle Onion back to off.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Onion shows Stride A behind B. Shift+Right moves the second frame one pixel. Reset aligns the helmets again and Ctrl+S saves." height="864" loading="lazy" src="images/04-sprites-and-animations/drift.gif" width="1160"/></details>
+<p><em>Reset changes this frame only. If both frames sit too far to one side, check the part offsets in Sprites.</em></p>
+<h2 id="time-the-alien-and-give-the-astronaut-a-left-turn">Time the alien and give the astronaut a left turn</h2>
+<p>Make <strong>Patrol</strong> and <strong>Walk left</strong> with the same selection, plus and rename steps. Use the names below, including the space in <strong>Walk left</strong>. Every loop uses <strong>Origin</strong>, zero frame offsets and <strong>Loop</strong> on.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Animation</th>
+<th>Frame 1 and duration</th>
+<th>Frame 2 and duration</th>
+<th>First tick of frame 2</th>
+<th>Loop length</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Walk</td>
+<td>Stride A · 8</td>
+<td>Stride B · 8</td>
+<td>8</td>
+<td>16 ticks</td>
+</tr>
+<tr>
+<td>Patrol</td>
+<td>Alien A · 16</td>
+<td>Alien B · 16</td>
+<td>16</td>
+<td>32 ticks</td>
+</tr>
+<tr>
+<td>Walk left</td>
+<td>Stride left A · 8</td>
+<td>Stride left B · 8</td>
+<td>8</td>
+<td>16 ticks</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Patrol needs longer holds.</strong> The plus creates two eight-tick frames. Change the two existing blocks together.</p>
+<ol>
+<li>With <strong>Patrol</strong> open, collapse the <strong>Animations</strong> list if necessary. Click the <strong>Alien A</strong> block on the timeline. Shift-click the <strong>Alien B</strong> block. Release Shift. Look for <strong>Duration · 2 selected</strong> under <strong>Frame</strong>.</li>
+<li>Click <strong>Duration</strong>. The field above the preview contains <code>8</code>. Press <strong>Backspace</strong> to clear it. Type <code>16</code> and press <strong>Enter</strong>. If you see <code>816</code>, press Esc and start the edit again.</li>
+<li>Verify <strong>16 t</strong> on each block and <strong>32 ticks</strong> above the preview. Save. Changing <strong>Animation → Default</strong> affects future frames. <strong>Frame → Duration</strong> changes the selected ones.</li>
+<li>Press <strong>Space</strong> to watch the antennae, then pause. Scrub to ticks <strong>15</strong> and <strong>16</strong>. Alien A changes to Alien B on 16.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The two timeline blocks are selected with Shift. Backspace clears 8. Typing 1 and 6 and pressing Enter changes both durations to 16 before Ctrl+S." height="864" loading="lazy" src="images/04-sprites-and-animations/hold.gif" width="1160"/></details>
+<p><em>Patrol now takes twice as long as Walk. A pending number stays in the field until you press Enter.</em></p>
+<p>For <strong>Walk left</strong>, scroll the bottom list to the last two cards. Click <strong>Stride left A</strong>, Shift-click <strong>Stride left B</strong>, click <strong>+</strong> and rename the new animation. Leave both durations at 8. Press <strong>Space</strong> and check that the cyan visor stays on the left through both poses. Pause and save the whole project.</p>
+<h2 id="reopen-and-inspect-the-loops">Reopen and inspect the loops</h2>
+<p>Choose <strong>Open folder → Practice</strong> to reopen your saved project, then <strong>Sprites → Animations</strong>.</p>
+<ol>
+<li>In the right-hand <strong>Animations</strong> list, open <strong>Walk</strong>, <strong>Patrol</strong> and <strong>Walk left</strong> in turn. Expand <strong>Ungrouped</strong> if necessary. For each one, press <strong>Home</strong>, then <strong>Right</strong>. Check the names and holds against the table. Pressing Right here advances the timeline even if the astronaut faces left.</li>
+<li>In the bottom browser, find <strong>Ration</strong> and <strong>Cylinder</strong>. They should still be separate one-part sprites. Neither belongs in a walking loop.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The reopened list shows all three sequences. Ctrl and Wheel up enlarge the preview. Right advances Walk, Patrol and Walk left to their second frames." height="864" loading="lazy" src="images/04-sprites-and-animations/reopen.gif" width="1160"/></details>
+<p><em>The saved project remembers the timings. Preview zoom can be set again after reopening.</em></p>
+<h3 id="check-the-sprite-budget">Check the sprite budget</h3>
+<ol>
+<li>With <strong>Walk left</strong> open, roll the wheel down over the right panel margin until you can see <strong>SMS inspector</strong>. Click <strong>Parts</strong> in the top toolbar to outline the four tiles. Compare both frames with Home and Right.</li>
+<li>Check the dimensions, part count and <strong>peak</strong> number of parts crossing a single horizontal line. The palette strip below the numbers should match Suit. Look for <strong>0 flagged</strong>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Wheel down reveals SMS inspector. Parts outlines the helmet and suit. Home and Right compare the two left-facing poses." height="864" loading="lazy" src="images/04-sprites-and-animations/inspect.gif" width="1160"/></details>
+<p><em>Four parts form one astronaut. Only two of them cross any one horizontal line.</em></p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Loop</th>
+<th>Frame size</th>
+<th>Parts per frame</th>
+<th>Peak per line</th>
+<th>Distinct pattern slots across the loop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Walk or Walk left</td>
+<td>16 × 16</td>
+<td>4</td>
+<td>2</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Patrol</td>
+<td>8 × 8</td>
+<td>1</td>
+<td>1</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Master System allows <strong>64 sprite parts in the scene</strong> and <strong>8 on one scanline</strong> in this mode. The inspector checks one sequence. Count the other actors too. On Cinder, the astronaut, one alien and two supplies need <strong>4 + 1 + 1 + 1 = 7</strong> parts. Even if they all line up, the busiest row needs <strong>2 + 1 + 1 + 1 = 5</strong>. The parked rocket uses map tiles. At liftoff the game hides those actors before showing the flying rocket.</p>
+<h2 id="try-the-controls-on-cinder">Try the controls on Cinder</h2>
+<p>Watch the recording below and compare it with <strong>Walk left</strong> in the animation preview. The starter still shows color strips in <strong>Build &amp; Play</strong>. Once you <a href="05-entities.html#make-a-playable-copy">test your entities in Lesson 5</a>, use these two movements to check your own game. You can stay in Practice for now.</p>
+<ol>
+<li>Choose <strong>Emulator → Build &amp; Play</strong>. Press and release <strong>Z</strong> (Button 1) at Earth. Wait until you land on Cinder and see <strong>GET BOTH</strong>. Walk two cells left from the hatch, then release the arrow. The astronaut rests on <strong>Stride left A</strong>.</li>
+<li>Walk down one cell. His visor still points left. Walk right two cells. The pack switches sides and he returns to <strong>Walk</strong>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The D-pad and arrow-key labels follow the astronaut as he turns left, stops, moves down and turns right on Cinder." height="418" loading="lazy" src="images/04-sprites-and-animations/turn.gif" width="768"/></details>
+<p><em>Watch the orange pack during the downward step. It stays on the right until the astronaut turns right. The replay is slowed so you can follow the turn.</em></p>
+<p>The game remembers which way you last walked horizontally. Each eight-pixel step switches the stride. Stopping selects pose A again. The game draws the four parts around the boots, switching pairs when you turn. Your preview advances by ticks while the walking code advances by distance.</p>
+<h2 id="share-a-copy-and-try-a-change">Share a copy and try a change</h2>
+<p>Poses share tile art, and animation frames share poses. Editing a source tile can change every pose that uses it. To adjust just one appearance, edit the frame’s duration or offset. The <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/use-asset-library.md">shared library</a> publishes palettes, Tile Sets and sounds. Sprites and animations travel with the project.</p>
+<ol>
+<li>Save <strong>Practice</strong>, choose <strong>Open folder → Save a project copy</strong> and name it <strong>Walk timing</strong>. Choose <strong>Open folder → Recent projects → Walk timing</strong>. It includes the tile art, maps, poses and timelines.</li>
+<li>In the copy, open <strong>Walk left</strong>. Select only its second block. Change <strong>Frame → Duration</strong> from 8 to <strong>12</strong>. Confirm with Enter and save. Can you predict the length before looking at the header?</li>
+<li>Check for <strong>20 ticks</strong>. <strong>Walk</strong> should still take 16. Press <strong>Ctrl+Z</strong> once and save again to restore the eight-tick hold. Switch back to <strong>Open folder → Practice</strong> for the next lesson.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Save the project as Walk timing, keep the original open, then reopen the copy from Recent projects." height="892" loading="lazy" src="images/04-sprites-and-animations/share-project.gif" width="1160"/></details>
+<h2 id="recover-the-finished-poses">Recover the finished poses</h2>
+<p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → Recover a checkpoint → 4 · Sprites and animations → Open as new practice</strong>. Look for eight poses and <a href="#reopen-and-inspect-the-loops">inspect all three loops</a>.</p>
+<p>In <a href="05-entities.html">Lesson 5</a> you’ll use <strong>Walk</strong> for the astronaut, <strong>Ration</strong> for food and <strong>Cylinder</strong> for oxygen. Keep all three maps free of placements until then.</p>
+<p><a href="tutorials.html">Course</a> · <a href="03-maps.html">3. Maps</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/animation-workspace.md">Composing animations</a> · <a href="05-entities.html">5. Entities</a></p>
+</div>
+<div class="links" id="paging"><a href="03-maps.html">← 3 · Maps</a><a class="button" href="05-entities.html">5 · Entities →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

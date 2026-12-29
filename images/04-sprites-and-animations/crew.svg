@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 432" width="960" height="432" role="img" aria-labelledby="title desc">
+<title id="title">The eight Crew poses at one scale</title>
+<desc id="desc">Each amber square marks an eight by eight contact cell. The four astronaut poses extend four pixels beyond either side of the square. The aliens and supplies fit inside it.</desc>
+<rect width="960" height="432" fill="#0b1220" rx="12"/>
+<g font-family="DejaVu Sans,sans-serif" font-size="20" text-anchor="middle" fill="#eaf2ff">
+<rect x="20" y="20" width="16" height="16" fill="none" stroke="#ffce68" stroke-width="2"/>
+<text x="46" y="35" text-anchor="start" fill="#ffce68" font-size="18">8 × 8 contact cell</text>
+<text x="940" y="35" text-anchor="end" fill="#99cfff" font-size="18">Origin at the upper left of each square</text>
+<g transform="translate(16 52)">
+<rect width="226" height="202" fill="#192839" rx="8"/>
+<g transform="translate(81 98) scale(8)" shape-rendering="crispEdges">
+<path fill="#000000" d="M3 -6h1v1h-1zM2 -5h1v1h-1zM2 -4h1v1h-1zM2 -3h1v1h-1zM3 -2h1v1h-1zM4 -6h5v1h-5zM9 -5h1v1h-1zM9 -4h1v1h-1zM8 -3h2v1h-2zM4 -2h4v1h-4zM0 0h1v1h-1zM0 1h1v1h-1zM0 3h1v1h-1zM8 2h1v1h-1z"/>
+<path fill="#0055aa" d="M0 -3h1v1h-1zM3 -3h1v1h-1zM1 -1h1v1h-1zM8 -4h1v1h-1zM6 -3h2v1h-2zM1 0h1v1h-1zM0 2h1v1h-1zM-2 3h2v1h-2zM0 4h1v1h-1zM3 4h1v1h-1zM0 7h4v1h-4zM5 1h1v1h-1zM5 2h1v1h-1zM4 3h2v1h-2zM7 3h1v1h-1zM5 7h3v1h-3z"/>
+<path fill="#00aaff" d="M3 -5h1v1h-1zM3 -4h1v1h-1zM8 -5h1v1h-1zM7 -4h1v1h-1zM4 -3h2v1h-2z"/>
+<path fill="#55ffff" d="M4 -5h1v1h-1zM7 -5h1v1h-1zM4 -4h3v1h-3z"/>
+<path fill="#ffffff" d="M1 -8h3v1h-3zM0 -7h1v1h-1zM2 -7h2v1h-2zM0 -6h3v1h-3zM1 -5h1v1h-1zM2 -2h1v1h-1zM4 -8h3v1h-3zM4 -7h4v1h-4zM5 -5h2v1h-2zM5 -1h2v1h-2zM2 0h2v1h-2zM2 1h2v1h-2zM1 3h2v1h-2zM2 6h1v1h-1zM4 0h1v1h-1zM6 1h1v1h-1zM6 2h1v1h-1zM4 4h2v1h-2zM5 5h2v1h-2zM6 6h2v1h-2z"/>
+<path fill="#aaaaff" d="M1 -7h1v1h-1zM-1 -6h1v1h-1zM-1 -5h2v1h-2zM-1 -4h1v1h-1zM1 -4h1v1h-1zM-1 -3h1v1h-1zM1 -3h1v1h-1zM0 -2h2v1h-2zM2 -1h2v1h-2zM8 -2h1v1h-1zM4 -1h1v1h-1zM7 -1h1v1h-1zM1 1h1v1h-1zM3 3h1v1h-1zM1 4h2v1h-2zM1 5h2v1h-2zM0 6h2v1h-2zM3 6h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM6 4h1v1h-1zM5 6h1v1h-1z"/>
+<path fill="#ffff00" d="M-2 0h1v1h-1zM6 3h1v1h-1z"/>
+<path fill="#ff5500" d="M0 -4h1v1h-1zM-1 -1h2v1h-2zM-2 1h1v1h-1zM-2 2h1v1h-1zM1 2h3v1h-3zM5 0h3v1h-3z"/>
+<path fill="#ff0000" d="M-1 0h1v1h-1zM-1 1h1v1h-1zM-1 2h1v1h-1z"/>
+</g>
+<rect x="81" y="98" width="64" height="64" stroke="#ffce68" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
+<circle cx="81" cy="98" r="4" fill="#ffce68" stroke="#0b1220"/>
+<text x="113" y="188">Stride A</text>
+</g>
+<g transform="translate(250 52)">
+<rect width="226" height="202" fill="#192839" rx="8"/>
+<g transform="translate(81 98) scale(8)" shape-rendering="crispEdges">
+<path fill="#000000" d="M3 -6h1v1h-1zM2 -5h1v1h-1zM2 -4h1v1h-1zM2 -3h1v1h-1zM3 -2h1v1h-1zM4 -6h5v1h-5zM9 -5h1v1h-1zM9 -4h1v1h-1zM8 -3h2v1h-2zM4 -2h4v1h-4zM0 0h1v1h-1zM2 3h1v1h-1z"/>
+<path fill="#0055aa" d="M0 -3h1v1h-1zM3 -3h1v1h-1zM1 -1h1v1h-1zM8 -4h1v1h-1zM6 -3h2v1h-2zM1 0h1v1h-1zM-1 2h1v1h-1zM3 2h1v1h-1zM-2 3h1v1h-1zM3 3h1v1h-1zM0 4h2v1h-2zM-2 6h1v1h-1zM-1 7h1v1h-1zM4 1h1v1h-1zM7 2h1v1h-1zM4 3h2v1h-2zM7 3h1v1h-1zM6 7h3v1h-3z"/>
+<path fill="#00aaff" d="M3 -5h1v1h-1zM3 -4h1v1h-1zM8 -5h1v1h-1zM7 -4h1v1h-1zM4 -3h2v1h-2z"/>
+<path fill="#55ffff" d="M4 -5h1v1h-1zM7 -5h1v1h-1zM4 -4h3v1h-3z"/>
+<path fill="#ffffff" d="M1 -8h3v1h-3zM0 -7h1v1h-1zM2 -7h2v1h-2zM0 -6h3v1h-3zM1 -5h1v1h-1zM2 -2h1v1h-1zM4 -8h3v1h-3zM4 -7h4v1h-4zM5 -5h2v1h-2zM5 -1h2v1h-2zM2 0h2v1h-2zM1 1h2v1h-2zM0 3h2v1h-2zM1 5h1v1h-1zM4 0h1v1h-1zM5 1h2v1h-2zM4 2h2v1h-2zM8 2h1v1h-1zM4 4h2v1h-2zM6 5h2v1h-2zM7 6h2v1h-2z"/>
+<path fill="#aaaaff" d="M1 -7h1v1h-1zM-1 -6h1v1h-1zM-1 -5h2v1h-2zM-1 -4h1v1h-1zM1 -4h1v1h-1zM-1 -3h1v1h-1zM1 -3h1v1h-1zM0 -2h2v1h-2zM2 -1h2v1h-2zM8 -2h1v1h-1zM4 -1h1v1h-1zM7 -1h1v1h-1zM0 1h1v1h-1zM3 1h1v1h-1zM-1 3h1v1h-1zM2 4h2v1h-2zM-1 5h2v1h-2zM2 5h1v1h-1zM-1 6h2v1h-2zM7 1h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM8 3h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM6 6h1v1h-1z"/>
+<path fill="#ffff00" d="M-2 0h1v1h-1zM6 3h1v1h-1z"/>
+<path fill="#ff5500" d="M0 -4h1v1h-1zM-1 -1h2v1h-2zM-2 1h1v1h-1zM-2 2h1v1h-1zM0 2h3v1h-3zM5 0h3v1h-3zM8 1h2v1h-2z"/>
+<path fill="#ff0000" d="M-1 0h1v1h-1zM-1 1h1v1h-1z"/>
+</g>
+<rect x="81" y="98" width="64" height="64" stroke="#ffce68" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
+<circle cx="81" cy="98" r="4" fill="#ffce68" stroke="#0b1220"/>
+<text x="113" y="188">Stride B</text>
+</g>
+<g transform="translate(484 52)">
+<rect width="226" height="202" fill="#192839" rx="8"/>
+<g transform="translate(81 98) scale(8)" shape-rendering="crispEdges">
+<path fill="#000000" d="M-1 -6h5v1h-5zM-2 -5h1v1h-1zM-2 -4h1v1h-1zM-2 -3h2v1h-2zM0 -2h4v1h-4zM4 -6h1v1h-1zM5 -5h1v1h-1zM5 -4h1v1h-1zM5 -3h1v1h-1zM4 -2h1v1h-1zM-1 2h1v1h-1zM7 0h1v1h-1zM7 1h1v1h-1zM7 3h1v1h-1z"/>
+<path fill="#0055aa" d="M-1 -4h1v1h-1zM0 -3h2v1h-2zM4 -3h1v1h-1zM7 -3h1v1h-1zM6 -1h1v1h-1zM2 1h1v1h-1zM2 2h1v1h-1zM0 3h1v1h-1zM2 3h2v1h-2zM0 7h3v1h-3zM6 0h1v1h-1zM7 2h1v1h-1zM8 3h2v1h-2zM4 4h1v1h-1zM7 4h1v1h-1zM4 7h4v1h-4z"/>
+<path fill="#00aaff" d="M-1 -5h1v1h-1zM0 -4h1v1h-1zM2 -3h2v1h-2zM4 -5h1v1h-1zM4 -4h1v1h-1z"/>
+<path fill="#55ffff" d="M0 -5h1v1h-1zM3 -5h1v1h-1zM1 -4h3v1h-3z"/>
+<path fill="#ffffff" d="M1 -8h3v1h-3zM0 -7h4v1h-4zM1 -5h2v1h-2zM1 -1h2v1h-2zM4 -8h3v1h-3zM4 -7h2v1h-2zM7 -7h1v1h-1zM5 -6h3v1h-3zM6 -5h1v1h-1zM5 -2h1v1h-1zM3 0h1v1h-1zM1 1h1v1h-1zM1 2h1v1h-1zM2 4h2v1h-2zM1 5h2v1h-2zM0 6h2v1h-2zM4 0h2v1h-2zM4 1h2v1h-2zM5 3h2v1h-2zM5 6h1v1h-1z"/>
+<path fill="#aaaaff" d="M-1 -2h1v1h-1zM0 -1h1v1h-1zM3 -1h1v1h-1zM6 -7h1v1h-1zM8 -6h1v1h-1zM7 -5h2v1h-2zM6 -4h1v1h-1zM8 -4h1v1h-1zM6 -3h1v1h-1zM8 -3h1v1h-1zM6 -2h2v1h-2zM4 -1h2v1h-2zM0 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM3 2h1v1h-1zM1 4h1v1h-1zM2 6h1v1h-1zM6 1h1v1h-1zM4 3h1v1h-1zM5 4h2v1h-2zM5 5h2v1h-2zM4 6h1v1h-1zM6 6h2v1h-2z"/>
+<path fill="#ffff00" d="M1 3h1v1h-1zM9 0h1v1h-1z"/>
+<path fill="#ff5500" d="M7 -4h1v1h-1zM7 -1h2v1h-2zM0 0h3v1h-3zM9 1h1v1h-1zM4 2h3v1h-3zM9 2h1v1h-1z"/>
+<path fill="#ff0000" d="M8 0h1v1h-1zM8 1h1v1h-1zM8 2h1v1h-1z"/>
+</g>
+<rect x="81" y="98" width="64" height="64" stroke="#ffce68" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
+<circle cx="81" cy="98" r="4" fill="#ffce68" stroke="#0b1220"/>
+<text x="113" y="188">Stride left A</text>
+</g>
+<g transform="translate(718 52)">
+<rect width="226" height="202" fill="#192839" rx="8"/>
+<g transform="translate(81 98) scale(8)" shape-rendering="crispEdges">
+<path fill="#000000" d="M-1 -6h5v1h-5zM-2 -5h1v1h-1zM-2 -4h1v1h-1zM-2 -3h2v1h-2zM0 -2h4v1h-4zM4 -6h1v1h-1zM5 -5h1v1h-1zM5 -4h1v1h-1zM5 -3h1v1h-1zM4 -2h1v1h-1zM7 0h1v1h-1zM5 3h1v1h-1z"/>
+<path fill="#0055aa" d="M-1 -4h1v1h-1zM0 -3h2v1h-2zM4 -3h1v1h-1zM7 -3h1v1h-1zM6 -1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM2 3h2v1h-2zM-1 7h3v1h-3zM6 0h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM4 3h1v1h-1zM9 3h1v1h-1zM6 4h2v1h-2zM9 6h1v1h-1zM8 7h1v1h-1z"/>
+<path fill="#00aaff" d="M-1 -5h1v1h-1zM0 -4h1v1h-1zM2 -3h2v1h-2zM4 -5h1v1h-1zM4 -4h1v1h-1z"/>
+<path fill="#55ffff" d="M0 -5h1v1h-1zM3 -5h1v1h-1zM1 -4h3v1h-3z"/>
+<path fill="#ffffff" d="M1 -8h3v1h-3zM0 -7h4v1h-4zM1 -5h2v1h-2zM1 -1h2v1h-2zM4 -8h3v1h-3zM4 -7h2v1h-2zM7 -7h1v1h-1zM5 -6h3v1h-3zM6 -5h1v1h-1zM5 -2h1v1h-1zM3 0h1v1h-1zM1 1h2v1h-2zM-1 2h1v1h-1zM2 2h2v1h-2zM2 4h2v1h-2zM0 5h2v1h-2zM-1 6h2v1h-2zM4 0h2v1h-2zM5 1h2v1h-2zM6 3h2v1h-2zM6 5h1v1h-1z"/>
+<path fill="#aaaaff" d="M-1 -2h1v1h-1zM0 -1h1v1h-1zM3 -1h1v1h-1zM6 -7h1v1h-1zM8 -6h1v1h-1zM7 -5h2v1h-2zM6 -4h1v1h-1zM8 -4h1v1h-1zM6 -3h1v1h-1zM8 -3h1v1h-1zM6 -2h2v1h-2zM4 -1h2v1h-2zM0 1h1v1h-1zM-2 2h1v1h-1zM1 2h1v1h-1zM-1 3h1v1h-1zM1 4h1v1h-1zM2 5h1v1h-1zM1 6h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM8 3h1v1h-1zM4 4h2v1h-2zM5 5h1v1h-1zM7 5h2v1h-2zM7 6h2v1h-2z"/>
+<path fill="#ffff00" d="M1 3h1v1h-1zM9 0h1v1h-1z"/>
+<path fill="#ff5500" d="M7 -4h1v1h-1zM7 -1h2v1h-2zM0 0h3v1h-3zM-2 1h2v1h-2zM9 1h1v1h-1zM5 2h3v1h-3zM9 2h1v1h-1z"/>
+<path fill="#ff0000" d="M8 0h1v1h-1zM8 1h1v1h-1z"/>
+</g>
+<rect x="81" y="98" width="64" height="64" stroke="#ffce68" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
+<circle cx="81" cy="98" r="4" fill="#ffce68" stroke="#0b1220"/>
+<text x="113" y="188">Stride left B</text>
+</g>
+<g transform="translate(16 266)">
+<rect width="226" height="150" fill="#192839" rx="8"/>
+<g transform="translate(81 32) scale(8)" shape-rendering="crispEdges">
+<path fill="#000000" d="M2 3h2v1h-2zM5 3h2v1h-2z"/>
+<path fill="#ffff00" d="M2 4h2v1h-2zM5 4h2v1h-2z"/>
+<path fill="#00ff00" d="M1 3h1v1h-1zM4 3h1v1h-1zM1 4h1v1h-1zM4 4h1v1h-1z"/>
+<path fill="#55ffaa" d="M1 0h1v1h-1zM6 0h1v1h-1zM2 1h1v1h-1zM5 1h1v1h-1zM1 2h6v1h-6zM0 3h1v1h-1zM7 3h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM0 7h1v1h-1zM7 7h1v1h-1z"/>
+<path fill="#00aa55" d="M2 5h4v1h-4z"/>
+</g>
+<rect x="81" y="32" width="64" height="64" stroke="#ffce68" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
+<circle cx="81" cy="32" r="4" fill="#ffce68" stroke="#0b1220"/>
+<text x="113" y="132">Alien A</text>
+</g>
+<g transform="translate(250 266)">
+<rect width="226" height="150" fill="#192839" rx="8"/>
+<g transform="translate(81 32) scale(8)" shape-rendering="crispEdges">
+<path fill="#000000" d="M2 3h2v1h-2zM5 3h2v1h-2z"/>
+<path fill="#ffff00" d="M2 4h2v1h-2zM5 4h2v1h-2z"/>
+<path fill="#00ff00" d="M1 3h1v1h-1zM4 3h1v1h-1zM1 4h1v1h-1zM4 4h1v1h-1z"/>
+<path fill="#55ffaa" d="M0 1h1v1h-1zM7 1h1v1h-1zM1 2h6v1h-6zM0 3h1v1h-1zM7 3h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM1 7h1v1h-1zM6 7h1v1h-1z"/>
+<path fill="#00aa55" d="M2 5h4v1h-4z"/>
+</g>
+<rect x="81" y="32" width="64" height="64" stroke="#ffce68" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
+<circle cx="81" cy="32" r="4" fill="#ffce68" stroke="#0b1220"/>
+<text x="113" y="132">Alien B</text>
+</g>
+<g transform="translate(484 266)">
+<rect width="226" height="150" fill="#192839" rx="8"/>
+<g transform="translate(81 32) scale(8)" shape-rendering="crispEdges">
+<path fill="#ffffff" d="M2 3h4v1h-4zM2 4h1v1h-1zM5 4h1v1h-1z"/>
+<path fill="#ffff00" d="M1 1h6v1h-6zM1 6h6v1h-6z"/>
+<path fill="#ff5500" d="M1 2h6v1h-6zM1 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM6 4h1v1h-1zM1 5h6v1h-6z"/>
+<path fill="#ff0000" d="M3 4h2v1h-2z"/>
+</g>
+<rect x="81" y="32" width="64" height="64" stroke="#ffce68" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
+<circle cx="81" cy="32" r="4" fill="#ffce68" stroke="#0b1220"/>
+<text x="113" y="132">Ration</text>
+</g>
+<g transform="translate(718 266)">
+<rect width="226" height="150" fill="#192839" rx="8"/>
+<g transform="translate(81 32) scale(8)" shape-rendering="crispEdges">
+<path fill="#0055aa" d="M2 7h4v1h-4z"/>
+<path fill="#00aaff" d="M2 3h4v1h-4zM2 4h1v1h-1zM5 4h1v1h-1zM2 5h4v1h-4zM2 6h4v1h-4z"/>
+<path fill="#55ffff" d="M2 2h4v1h-4zM1 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM6 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1z"/>
+<path fill="#ffffff" d="M3 0h3v1h-3zM3 4h2v1h-2z"/>
+<path fill="#aaaaff" d="M3 1h2v1h-2z"/>
+</g>
+<rect x="81" y="32" width="64" height="64" stroke="#ffce68" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
+<circle cx="81" cy="32" r="4" fill="#ffce68" stroke="#0b1220"/>
+<text x="113" y="132">Cylinder</text>
+</g>
+</g>
+</svg>

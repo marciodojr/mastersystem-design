@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>2. Build a rocket from nine tiles · SMS Engine</title>
+<link href="website.css" rel="stylesheet"/>
+</head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.24.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside>
+<details class="syllabus" open="">
+<summary>Escape the Red Suns</summary>
+<nav aria-label="Course"><a href="tutorials.html">Play first</a><a href="01-palettes.html">1 · Palettes</a><a aria-current="page" href="02-tiles.html">2 · Tiles</a><a href="03-maps.html">3 · Maps</a><a href="04-sprites-and-animations.html">4 · Sprites and animations</a><a href="05-entities.html">5 · Entities</a><a href="06-sounds.html">6 · Sounds</a><a href="from-editor-to-go.html">7 · Go code</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#start-with-the-game-colors">Start with the game colors</a></li><li><a href="#draw-your-first-patch-of-ground">Draw your first patch of ground</a></li><li><a href="#join-the-rocket-across-three-rows">Join the rocket across three rows</a></li><li><a href="#make-crew-and-its-left-facing-poses">Make Crew and its left-facing poses</a></li><li><a href="#make-the-poses-available-to-sprites">Make the poses available to Sprites</a></li><li><a href="#publish-world-and-crew">Publish World and Crew</a></li><li><a href="#import-and-check-the-copies">Import and check the copies</a></li><li><a href="#draw-terrain">Draw Terrain</a></li><li><a href="#publish-and-import-terrain">Publish and import Terrain</a></li><li><a href="#recover-the-finished-sheets">Recover the finished sheets</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Lessons 1–6 use SMS Engine. Lesson 7 uses VS Code or another plain-text editor.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 2 of 7</p>
+<div id="lesson"><h1 id="2-build-a-rocket-from-nine-tiles">2. Build a rocket from nine tiles</h1>
+<p><a href="tutorials.html">Course</a> · <a href="01-palettes.html">1. Palettes</a> · <a href="02-tile-grids.html">All tile grids and groups</a> · <a href="#draw-terrain">Terrain</a> · <a href="#recover-the-finished-sheets">Finished checkpoint</a></p>
+<p>The orange nose of the rocket fits in a single tile. The window sits in the square below it, and both fins stretch across the joins. Draw the nine squares together and you can place the whole rocket on each planet with one click.</p>
+<p><img alt="World contains Cinder’s rocket, red suns, instruments, messages, water, bridge, crystals, Earth, wormhole and blast. Crew shows four astronaut poses, two alien poses and both supplies." loading="lazy" src="images/02-tiles/sheets.svg"/></p>
+<p><em>World is one tall sheet, shown in three sections. Crew is a separate sheet. The two astronaut poses in the lower half of Crew face left.</em></p>
+<p><img alt="Terrain has bright lava, a blue lagoon, green palms and ice. The four green outlines mark the groups that use Suit." loading="lazy" src="images/02-tiles/terrain.svg"/></p>
+<p><em>The third sheet gives each planet its own surface. The four green outlines mark 22 tiles in Suit. The other 106 use Dusk.</em></p>
+<p>A <strong>tile</strong> is an 8 × 8 square of pixels. Each pixel stores one of the 16 ink numbers from <a href="01-palettes.html">Lesson 1</a>. A <strong>Tile Set</strong> collects these drawings on a sheet. A <strong>group</strong> gives a rectangle on that sheet a name. Later, Map can stamp the <strong>Rocket</strong> group and Sprites can turn <strong>Stride A</strong> into a pose.</p>
+<p><strong>Choose a starting point.</strong> To draw the game yourself, follow the steps below with the <a href="02-tile-grids.html">tile grids</a> open alongside the editor. To practice publishing and reusing finished art first, <a href="#recover-the-finished-sheets">open the checkpoint</a> and jump to <a href="#publish-world-and-crew">Publish World and Crew</a>. If you finished an earlier version of this lesson with those two sheets, go to <a href="#draw-terrain">Draw Terrain</a>.</p>
+<h2 id="start-with-the-game-colors">Start with the game colors</h2>
+<p>Choose <strong>Open folder → Practice</strong>. Check for Dusk in game slot 0 and Suit in slot 1. Missing either one? <a href="01-palettes.html#recover-the-finished-project">Recover the Palettes checkpoint</a>. On macOS, use Command wherever a step says Ctrl.</p>
+<ol>
+<li>In <strong>Tiles → Editor</strong>, look at <strong>Project tile sets</strong> at the bottom. Keep <strong>Ink samples</strong>. The practice program still uses it.</li>
+<li>Click <strong>New tile set</strong> (<strong>+</strong>). A blank 32 × 24 sheet opens. Click <strong>Rename tile set</strong> (the pencil above the cards). Select the old name with <strong>Ctrl+A</strong>, type <code>World</code> and press <strong>Enter</strong>.</li>
+<li>Click <strong>Resize tile set</strong>. Move the two sliders to <strong>8 columns</strong> and <strong>34 rows</strong>. Check the name and dimensions before clicking <strong>Resize</strong>. The warning covers blank cells trimmed from the right. The left edge stays in place.</li>
+<li>Expand <strong>Tile colors</strong>. In the top dropdown choose <strong>0 · Dusk</strong>, then choose <strong>1 · Suit</strong> in the second. New sheets inherit the game pair, so both may already be correct. The <strong>Tile set</strong> counts should put all 272 cells in slot 0.</li>
+<li>Click <strong>Sprite</strong> above the canvas. The black sheet becomes a checkerboard because this view uses slot 1 and treats ink 0 as transparent. Click <strong>Background</strong> to draw World.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The two Tile colors dropdowns select Dusk and Suit. Sprite reveals transparent ink 0 and Background brings black back." height="864" loading="lazy" src="images/02-tiles/colors.gif" width="1160"/></details>
+<p><em>Switching the preview leaves the drawing and its slot assignments alone.</em></p>
+<p><strong>Why does Ink samples still look different?</strong> Each set remembers its own two artwork palettes. Map and the game use the current game slots. A sheet created before Lesson 1 can still show Sample ground in Tiles even while the game uses Dusk. Check the two names under <strong>Tile colors</strong> if a drawing looks right in one editor and wrong in another.</p>
+<h2 id="draw-your-first-patch-of-ground">Draw your first patch of ground</h2>
+<p>Coordinates start at zero. Tile <strong>(2,0)</strong> is the third tile in the first row. Inside that tile, pixel <strong>(1,3)</strong> is the second pixel of the fourth line. Watch the tile coordinates under the canvas as you move the pointer.</p>
+<pre><code class="language-text">11111111
+11111111
+11111111
+13111111
+11111111
+11111111
+11111111
+11111111
+</code></pre>
+<ol>
+<li>Point at the top row and hold <strong>Ctrl</strong> while rolling the wheel up. At <strong>20×</strong> or higher, turn on <strong>Pixel grid</strong>. Turn on <strong>Tile boundaries</strong> to see the heavier lines between tiles. Press <strong>F</strong> to fit the sheet if you lose your place.</li>
+<li>In <strong>Painting</strong>, left-click ink <strong>1</strong>. Press <strong>Shift+M</strong> for <strong>Select tiles</strong>. Click tile <strong>(2,0)</strong> once. Check the selection covers one square. Press <strong>Enter</strong> to fill it, then <strong>Esc</strong> to deselect.</li>
+<li>Press <strong>B</strong> for <strong>Pencil</strong>. Set <strong>Brush size</strong> to <strong>1 px</strong> and choose ink <strong>3</strong>. Click pixel <strong>(1,3)</strong> once. If the footer shows whole-sheet pixel coordinates, that is <strong>(17,3)</strong>. Save with <strong>Ctrl+S</strong>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The reader selects ink 1, presses Shift+M, selects one tile, fills with Enter, deselects with Esc and uses B and ink 3 to paint a single pixel before saving." height="864" loading="lazy" src="images/02-tiles/draw.gif" width="1160"/></details>
+<p><em>The one pale fleck breaks up a solid patch of dark ash. The 63 other pixels still use ink 1.</em></p>
+<p>To copy a finished tile, press <strong>Shift+M</strong>, click its square and press <strong>Ctrl+C</strong>. Click the destination tile, press <strong>Ctrl+V</strong>, then <strong>Esc</strong>. A copied patch can be edited independently. If the sheet grows unexpectedly, use <strong>Ctrl+Z</strong> and check that you clicked inside its bounds.</p>
+<h2 id="join-the-rocket-across-three-rows">Join the rocket across three rows</h2>
+<p>Open <a href="02-tile-grids.html#world-row-6">World rows 6–8</a>. Use <strong>only the first three blocks</strong> on each line for the rocket. Each block has eight characters, one per pixel. Spaces divide tiles. Each new line moves down one pixel. Zoom until you can see the 3 × 3 square, leaving space for the crater on the right.</p>
+<ol>
+<li>Fill the rectangle from <strong>(0,6)</strong> to <strong>(2,8)</strong> with ink 1. Deselect. With the one-pixel Pencil, change the other pixels using the grid. Leave every printed 1 alone. Use ink 0 for the black gaps.</li>
+<li>Start with the nose in <strong>(1,6)</strong>. The top line is <code>111BB111</code>. Put ink B in the center two pixels. On the next line, <code>11BCCB11</code>, put C between two B pixels. Work down through the white hull. The two outside tiles stay dark until the last line.</li>
+<li>Continue straight down into row 7. The blue window sits in <strong>(1,7)</strong>. Where the fins start, the three blocks read <code>111111A3 57777655 3A111111</code>. Follow that stripe across both joins.</li>
+<li>In row 8, look for <code>111ABBBA AAAAAAAA ABBBA111</code> on the first line. The red center should run across both seams. Compare the result in <strong>Preview · 1:1</strong> with the <a href="images/02-tiles/sheets.svg">finished sheet</a>. A dark vertical break usually means you skipped the first or last pixel of a tile.</li>
+<li>Expand <strong>Groups</strong> in the right panel. Collapse <strong>Painting</strong> if space is tight. Press <strong>Shift+M</strong> and drag from tile <strong>(0,6)</strong> through <strong>(2,8)</strong>. Release the mouse. Check <strong>Selection</strong> shows <strong>3 × 3</strong> and a complete rocket.</li>
+<li>Click <strong>Create group</strong>, type <code>Rocket</code> and press <strong>Enter</strong>. Save. Click the new picture in <strong>Groups</strong> to select the same rectangle again.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="A left drag with Select tiles covers the complete rocket. Create group, the keys for Rocket, Enter and Ctrl+S name and save it." height="864" loading="lazy" src="images/02-tiles/rocket.gif" width="1160"/></details>
+<p><em>The preview includes both fins and the feet. The purple crater and the exhaust stay outside the group.</em></p>
+<h3 id="finish-world">Finish World</h3>
+<p>Use the <a href="02-tile-grids.html#world">World group table</a> as your checklist. Follow each linked row and name every rectangle with <strong>Create group</strong>. Skip Rocket if you already named it. The table accounts for all 272 cells in 53 groups.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Rows</th>
+<th>Draw and check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="02-tile-grids.html#world-row-0">0–1</a></td>
+<td>Finish the ground variations, rims, hatch, clock and cargo outline. Leave <strong>Space</strong> black at (0,0).</td>
+</tr>
+<tr>
+<td><a href="02-tile-grids.html#world-row-2">2–5</a></td>
+<td>Draw both suns together, including the horizon. Keep the black corners inside the 8 × 4 group.</td>
+</tr>
+<tr>
+<td><a href="02-tile-grids.html#world-row-6">6–8</a></td>
+<td>Finish the crater, trail, ridge pieces and exhaust beside the rocket.</td>
+</tr>
+<tr>
+<td><a href="02-tile-grids.html#world-row-9">9–21</a></td>
+<td>Copy repeated letters where the ink matches. Include all eight tiles of each message so it erases the previous one.</td>
+</tr>
+<tr>
+<td><a href="02-tile-grids.html#world-row-22">22–24</a></td>
+<td>Repeat the Water group beside a Bridge. Keep the three crystal pieces separate so a wall can stop at a gap. Leave room for Blast on the right.</td>
+</tr>
+<tr>
+<td><a href="02-tile-grids.html#world-row-25">25–33</a></td>
+<td>Finish the planet names, Earth, Wormhole, the three views from orbit, Flare and HOME. Earth and the rocket appear again on the way home.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="make-crew-and-its-left-facing-poses">Make Crew and its left-facing poses</h2>
+<ol>
+<li><strong>Save</strong> World. Create another set, name it <code>Crew</code> and resize it to <strong>5 columns</strong> and <strong>4 rows</strong>. Confirm <strong>Dusk</strong> and <strong>Suit</strong> in <strong>Tile colors</strong>.</li>
+<li>In <strong>Background</strong>, press <strong>Shift+M</strong>. Drag from <strong>(0,0)</strong> through <strong>(4,3)</strong>. Under <strong>Tile colors → Selected tiles</strong>, choose <strong>1 · Suit</strong>. Check that all 20 tiles will change, then click <strong>Apply</strong>. Press <strong>Esc</strong> and save.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Shift+M and a left drag select the whole Crew sheet. Choosing slot 1 and Apply assigns all 20 cells to Suit." height="864" loading="lazy" src="images/02-tiles/slots.gif" width="1160"/></details>
+<p><em>Crew now draws with Suit. The game slots stay as they were.</em></p>
+<ol start="3">
+<li>Follow the <a href="02-tile-grids.html#crew">Crew grids</a>. Leave ink 0 around the helmet and between the boots. Use ink 1 for black outlines. Draw <strong>Stride A</strong> in the top-left 2 × 2 square and <strong>Stride B</strong> immediately to its right.</li>
+<li>Select the entire <strong>Stride A</strong> rectangle, copy it and paste with the upper-left corner at <strong>(0,2)</strong>. Leave the pasted 2 × 2 area selected. Click <strong>Flip horizontally</strong> once. Repeat with <strong>Stride B</strong> starting at <strong>(2,2)</strong>. Compare with <a href="02-tile-grids.html#crew-row-2">rows 2 and 3</a>. The visor should lead and the orange pack should trail. If the whole sheet flips, undo and select just one pose.</li>
+<li>Draw both aliens and the two pickups in column 4. Name the eight rectangles from the table. Under <strong>Groups</strong>, select each named picture and choose <strong>Pose only</strong>. Check that the button changes to <strong>Show in Map</strong>. Click <strong>Sprite</strong> to inspect the gaps in the suit, then save.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Sprite reveals the transparent edges. Selecting Stride A and clicking Pose only changes the action to Show in Map. Ctrl+S saves it." height="864" loading="lazy" src="images/02-tiles/pose.gif" width="1160"/></details>
+<p><em>Pose only hides a named group from the Map brush. The group stays available in Sprites.</em></p>
+<h2 id="make-the-poses-available-to-sprites">Make the poses available to Sprites</h2>
+<p>A palette slot chooses colors. A <strong>pattern slot</strong> holds the 8 × 8 drawing itself. Saving an unplaced sheet can leave its patterns in project storage. Sprites needs a matching drawing in the correct orientation in slots 0–255. Give Crew its slots before placing the much larger World sheet.</p>
+<ol>
+<li>Save the project. With <strong>Crew</strong> selected in <strong>Tiles → Editor</strong>, choose <strong>Review sprite patterns</strong> at the bottom right. Check the sheet name and the preview of the slots it needs.</li>
+<li>Look for <strong>20 cells</strong>. In a fresh course the first 17 slots belong to Ink samples. They should stay in place. Crew needs slots <strong>17–36</strong>, bringing the total to <strong>37</strong>. If you see World or more than 20 cells, cancel and select Crew.</li>
+<li>Choose <strong>Apply allocation</strong> and <strong>Save</strong>. Open the review again. No extra slots should be needed. If the sheet changed during review, check the updated preview before applying.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Select Crew, check the proposed 17–36 range, apply the allocation, save and verify the count stays at 37." height="892" loading="lazy" src="images/02-tiles/allocate-crew.gif" width="1160"/></details>
+<p>Use <strong>Cancel</strong> to leave the sheet alone. If you allocated the wrong sheet, <strong>Undo</strong> takes back the whole allocation in one step. Save and review Crew again.
+4. Choose <strong>Open folder → Practice</strong>. Check that World, Crew and their groups survived. In <strong>Sprites → Sprite source → Groups</strong>, check both left-facing strides. <strong>Build &amp; Play</strong> still shows the palette samples. The map and actors come later.</p>
+<h2 id="publish-world-and-crew">Publish World and Crew</h2>
+<ol>
+<li>In <strong>Tiles → Editor</strong>, open <strong>Crew</strong>. Click <strong>Library</strong> on the left, then <strong>Source → Publish</strong> on the right. Check the name and <strong>5 × 4</strong> dimensions.</li>
+<li>Under <strong>Artwork palettes</strong>, click <strong>Slot 1</strong> to inspect the selected tile with Suit. Both palette strips travel with the set. The sample switch leaves the saved drawing alone.</li>
+<li>Under <strong>Publish to library</strong>, keep the name <code>Crew</code>. Click <strong>Review publication</strong>, check the name again, then click <strong>Confirm publication</strong>. Choose <strong>Browse</strong> and look for Crew.</li>
+<li>Switch to <strong>Publish</strong>, select <strong>World</strong> from <strong>Project tile sets</strong> at the bottom and repeat with <strong>Slot 0</strong>. Check for <strong>8 × 34</strong> and <strong>53 groups</strong>. Confirm and find both sets in <strong>Browse</strong>. Save your work.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="In Library, Source changes to Publish. The reader compares slot 1, reviews and confirms Crew, then returns to Browse." height="864" loading="lazy" src="images/02-tiles/publish.gif" width="1160"/></details>
+<p><em>Review lets you check the candidate. Confirm writes the snapshot. Each publication needs its own name.</em></p>
+<h2 id="import-and-check-the-copies">Import and check the copies</h2>
+<p>Choose <strong>Open folder → Imports</strong> and use <strong>Course library</strong>. If you tried the last palette exercise, restore Dusk A and Suit 5 as described in <a href="01-palettes.html#prove-that-the-copy-is-independent">Lesson 1</a>.</p>
+<ol>
+<li>Open <strong>Tiles → Library → Browse</strong>. Click <strong>Crew</strong> in the bottom gallery. Check the preview, then click <strong>Import set and open in Editor</strong> on the right. Save.</li>
+<li>Repeat for <strong>World</strong>. Close and reopen <strong>Imports</strong>. The project contains its own copies and can use them even if the library moves.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The reader selects Crew in Browse, checks the 5 × 4 sheet, clicks Import set and open in Editor and presses Ctrl+S." height="864" loading="lazy" src="images/02-tiles/copy.gif" width="1160"/></details>
+<p><em>The new Crew card appears beside Ink samples. The original game palettes stay assigned.</em></p>
+<ol start="3">
+<li>Click <strong>Crew</strong> and expand <strong>Groups</strong>. Select <strong>Stride left A</strong> and click <strong>Zoom to</strong> beside <strong>Find group</strong>. Verify the visor is on the left and <strong>Show in Map</strong> is offered. Press <strong>F</strong>. Open <strong>World</strong> and select <strong>Rocket</strong>. Check its 3 × 3 outline and both fins.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="After reopening imports, selecting Crew and Groups reveals Stride left A. Zoom to frames the four tiles." height="864" loading="lazy" src="images/02-tiles/reopen.gif" width="1160"/></details>
+<p><em>The left-facing pixels, group name and pose setting survived the trip through the library.</em></p>
+<p><strong>Try an edit.</strong> Select Rocket, click <strong>Zoom to</strong>, then press <strong>Esc</strong> and <strong>B</strong>. Paint over one orange pixel on the nose with ink 1. Save and compare the original in <strong>Library → Browse → World</strong>. Only the project copy should change. Return to <strong>Editor</strong>, undo the edit and save. Keep <strong>Practice</strong> for Lesson 3.</p>
+<h3 id="if-a-copied-left-facing-pose-cannot-stamp">If a copied left-facing pose cannot stamp</h3>
+<p><strong>Optional.</strong> Try this in <strong>Imports</strong> before adding Terrain. The 20 extra patterns need to fit in the first 256 slots. If both poses work, <a href="#draw-terrain">continue to Terrain</a>.</p>
+<p>The library can store a left-facing tile as a right-facing pattern plus a flip. Tiles displays it correctly. Sprites needs the actual left-facing pixels in a pattern slot. If a group in <strong>Imports</strong> reports <strong>needs matching artwork in sprite slots 0–255</strong>, use the following steps on the fresh course copy. The original art project and the checkpoint already have those patterns.</p>
+<ol>
+<li>In <strong>Tiles → Editor</strong>, open the imported <strong>Crew</strong>. With the canvas active press <strong>Ctrl+A</strong>, then <strong>Ctrl+C</strong> to copy its displayed pixels.</li>
+<li>Create a blank set and resize it to <strong>5 × 4</strong>. Leave the suggested name, usually <strong>Tile set 01</strong>. Press <strong>Ctrl+A</strong>, then <strong>Ctrl+V</strong> to paste across the blank sheet. Save. This extra sheet supplies patterns. Keep the named groups on the original Crew.</li>
+<li>Keep the new sheet selected. Choose <strong>Review sprite patterns</strong>. With just those two imported sets, the count rises from 227 to 247, so the 20 new entries fit below 256. If you run out of slots, cancel and use the <a href="#recover-the-finished-sheets">Tiles checkpoint</a> to try the poses in Practice.</li>
+<li>Choose <strong>Apply allocation</strong> and save. Reopen <strong>Imports</strong> and retry <strong>Stride left A</strong> from <strong>Crew</strong> in Sprites.</li>
+</ol>
+<h2 id="draw-terrain">Draw Terrain</h2>
+<p>The two suns and the rocket look the same on every landing. What tells you which planet you’re on? Cinder has a dark shoreline against lava. Shoal has golden sand and blue water. Shard has ice cliffs above a star field. You’ll build those surfaces on <strong>Terrain</strong>, the last of the three sheets.</p>
+<p>Choose <strong>Open folder → Practice</strong>, the project with the allocated Crew poses. If you started with the finished checkpoint, select <strong>Terrain</strong> and skip to <a href="#publish-and-import-terrain">Publish and import Terrain</a>.</p>
+<ol>
+<li>In <strong>Tiles → Editor</strong>, click <strong>New tile set</strong>. Use <strong>Rename tile set</strong> to name it <code>Terrain</code>. Click <strong>Resize tile set</strong>, set <strong>16 columns</strong> and <strong>8 rows</strong>, then click <strong>Resize</strong>. Check <strong>Background</strong>, <strong>0 · Dusk</strong> and <strong>1 · Suit</strong>. Start with all 128 cells in Dusk.</li>
+<li>Open the <a href="02-tile-grids.html#terrain">Terrain grids and group table</a>. Each row has two blocks. Read columns 0–7 in the first and 8–15 in the second. For a first pass, try the <a href="02-tile-grids.html#terrain-row-2">eight Lagoon tiles</a> in columns 0–3 of rows 2 and 3. The recording shows the other drawings already in place.</li>
+<li>Hold <strong>Ctrl</strong> and roll the wheel up over tile <strong>(0,2)</strong>. With <strong>Painting</strong> open, pick ink <strong>3</strong>, press <strong>Shift+M</strong>, click that tile, then press <strong>Enter</strong> and <strong>Esc</strong>. Press <strong>B</strong> for <strong>Pencil</strong> and check <strong>1 px</strong>.</li>
+<li>Count pixels from zero within this tile. With ink <strong>4</strong>, drag across pixels 4–7 on row 2, then 2–3 on row 3, then 1–2 on row 4. Release after each stroke. With ink <strong>5</strong>, drag across 4–7 on row 3. Save.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Select tiles and Enter fill the first Lagoon tile with ink 3. B selects Pencil. Three short drags in ink 4 and a fourth in ink 5 draw a wave. Ctrl+S saves." height="864" loading="lazy" src="images/02-tiles/wave.gif" width="1160"/></details>
+<p><em>The crest meets the right edge of the tile. The wave is purple because it still uses Dusk.</em></p>
+<ol start="5">
+<li>Finish the other seven tiles of <strong>Lagoon</strong>. Follow the rest of the <a href="02-tile-grids.html#terrain">ink grids</a> to fill the sheet. For <strong>Lava</strong>, follow the glowing stripes across all four columns. For <strong>Ice lip</strong>, watch the corners where the white edge turns. Press <strong>F</strong> to check the whole sheet and save.</li>
+</ol>
+<h3 id="color-the-lagoon">Color the lagoon</h3>
+<ol>
+<li>Collapse <strong>Painting</strong>, expand <strong>Tile colors</strong> and zoom until all eight Lagoon cells are visible. Press <strong>Shift+M</strong>. Drag from <strong>(0,2)</strong> through <strong>(3,3)</strong> and release.</li>
+<li>Under <strong>Selected tiles</strong>, click <strong>1 · Suit</strong>. Check that <strong>8 of 8 tiles will change</strong>, then click <strong>Apply</strong>. If you selected an extra row, cancel and start the selection again. Press <strong>Esc</strong> and save.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Shift+M and a left drag select the 4 × 2 lagoon. Clicking 1 · Suit and Apply turns the waves blue. Esc and Ctrl+S clear the selection and save." height="864" loading="lazy" src="images/02-tiles/lagoon-colors.gif" width="1160"/></details>
+<p><em>The same three ink numbers now draw blue waves. The sand to the right keeps its gold edge.</em></p>
+<ol start="3">
+<li>Repeat for the remaining three rectangles below. If <strong>Select tiles</strong> is still active, start the next drag directly. For a single tile, click once. Check <strong>106</strong> tiles in slot 0 and <strong>22</strong> in slot 1. If a palm looks orange, check its four columns and three rows before repainting anything.</li>
+</ol>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Select from</th>
+<th>Through</th>
+<th style="text-align:right">Suit tiles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lagoon</td>
+<td>(0,2)</td>
+<td>(3,3)</td>
+<td style="text-align:right">8</td>
+</tr>
+<tr>
+<td>Palms</td>
+<td>(4,5)</td>
+<td>(7,7)</td>
+<td style="text-align:right">12</td>
+</tr>
+<tr>
+<td>Sparkle</td>
+<td>(13,1)</td>
+<td>(13,1)</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Bubble</td>
+<td>(13,7)</td>
+<td>(13,7)</td>
+<td style="text-align:right">1</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="name-the-terrain-groups">Name the terrain groups</h3>
+<ol>
+<li>Collapse <strong>Tile colors</strong> and expand <strong>Groups</strong>. With <strong>Select tiles</strong> active, drag over <strong>(0,2)–(3,3)</strong> again. Click <strong>Create group</strong>, type <code>Lagoon</code> and press <strong>Enter</strong>. Save. Check the preview for two complete rows of waves.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Select tiles covers the eight blue squares. Create group opens the name field, the keys spell Lagoon, Enter confirms and Ctrl+S saves the 4 × 2 group." height="864" loading="lazy" src="images/02-tiles/terrain-group.gif" width="1160"/></details>
+<p><em>Lagoon becomes one brush stamp. The square to its right belongs to the shore.</em></p>
+<ol start="2">
+<li>Make the other 60 rectangles from the <a href="02-tile-grids.html#terrain">Terrain group table</a>. Give each corner and straight edge its own name. Keep <strong>Pose only</strong> off. Save and choose <strong>Open folder → Practice</strong>. Select <strong>Terrain</strong> and check <strong>Lagoon</strong> and <strong>Palms</strong> in <strong>Groups</strong>.</li>
+</ol>
+<h2 id="publish-and-import-terrain">Publish and import Terrain</h2>
+<ol>
+<li>With <strong>Terrain</strong> selected in <strong>Practice</strong>, click <strong>Library → Source → Publish</strong>. Check <strong>16 × 8 tiles</strong> and <strong>61 groups</strong>. Keep the name <code>Terrain</code>. Click <strong>Review publication</strong>, check the name and click <strong>Confirm publication</strong>. Return to <strong>Browse</strong>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The Terrain card opens in Library. Publish, Review publication and Confirm publication save a snapshot. Browse lists Crew, Terrain and World." height="864" loading="lazy" src="images/02-tiles/terrain-publish.gif" width="1160"/></details>
+<p><em>The library now holds all three sets. Publishing includes each group’s position and the color slot of every tile.</em></p>
+<ol start="2">
+<li>
+<p>Choose <strong>Open folder → Imports</strong>. Look for the World and Crew copies before importing the last sheet.</p>
+</li>
+<li>
+<p>Choose <strong>Tiles → Library → Browse</strong>, select <strong>Terrain</strong> and leave <strong>Artwork</strong> selected. Click <strong>Import set and open in Editor</strong>. Save with <strong>Ctrl+S</strong>.</p>
+</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="In imports, Library and Browse show the three sets. Selecting Terrain, clicking Import set and open in Editor and pressing Ctrl+S save the local copy." height="864" loading="lazy" src="images/02-tiles/terrain-import.gif" width="1160"/></details>
+<p><em>The new Terrain card appears in the project beside the earlier imports.</em></p>
+<ol start="4">
+<li>Close and reopen <strong>Imports</strong>. Select <strong>Terrain</strong> and check for blue waves, green palms and a purple ice shelf. Select <strong>Lagoon</strong> under <strong>Groups</strong> and verify <strong>4 × 2 tiles</strong>. Compare the eight tiles with the library preview.</li>
+<li><strong>Try an edit.</strong> In the imported Lagoon, change the top left pixel of tile (0,2) from ink 3 to 2 and save. Check the same wave in <strong>Library → Browse → Terrain</strong>. The library still has the original blue. Return to <strong>Editor</strong>, press <strong>Ctrl+Z</strong> and save to restore ink 3.</li>
+</ol>
+<p>Keep <strong>Practice</strong> for <a href="03-maps.html">Lesson 3</a>. Its original Crew patterns and World sheet are in the order the flight program expects. The <strong>Imports</strong> folder is for experiments with library copies.</p>
+<h2 id="recover-the-finished-sheets">Recover the finished sheets</h2>
+<p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → Recover a checkpoint → 2 · Tiles → Open as new practice</strong>. The recovered copy already has the Crew slots. Publish from here if you need fresh library copies.</p>
+<p><strong>Check the handoff.</strong> Look for <strong>Ink samples</strong>, <strong>World</strong>, <strong>Crew</strong> and <strong>Terrain</strong> under <strong>Project tile sets</strong>. Choose <strong>Open folder → Save a project copy</strong>, call it <strong>Tile check</strong> and open it. Choose <strong>Map → Project maps → New map</strong> and press <strong>Enter</strong>. Select <strong>Rocket</strong> in <strong>Brush</strong> and stamp it once. Look for nine tiles changing together. Switch to <strong>Terrain</strong>, find <strong>Lagoon</strong> and check its blue 4 × 2 outline. In <strong>Sprites → Sprite source → Groups</strong>, search for <code>Stride A</code>, select its thumbnail and click <strong>+</strong> above the project cards. Look for four parts forming one 16 × 16 astronaut. Repeat with <code>Stride left A</code>. Return to <strong>Open folder → Practice</strong> before creating Cinder.</p>
+<p><a href="tutorials.html">Course</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/smstile.md#edit-a-saved-sheet">Tile editor reference</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/use-asset-library.md#import-and-publish-tile-sets">Library reference</a> · <a href="03-maps.html">3. Maps</a></p>
+</div>
+<div class="links" id="paging"><a href="01-palettes.html">← 1 · Palettes</a><a class="button" href="03-maps.html">3 · Maps →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

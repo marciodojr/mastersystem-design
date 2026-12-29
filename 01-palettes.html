@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>1. Give the two suns their red · SMS Engine</title>
+<link href="website.css" rel="stylesheet"/>
+</head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.24.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside>
+<details class="syllabus" open="">
+<summary>Escape the Red Suns</summary>
+<nav aria-label="Course"><a href="tutorials.html">Play first</a><a aria-current="page" href="01-palettes.html">1 · Palettes</a><a href="02-tiles.html">2 · Tiles</a><a href="03-maps.html">3 · Maps</a><a href="04-sprites-and-animations.html">4 · Sprites and animations</a><a href="05-entities.html">5 · Entities</a><a href="06-sounds.html">6 · Sounds</a><a href="from-editor-to-go.html">7 · Go code</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#see-the-finished-colors-on-the-astronaut">See the finished colors on the astronaut</a></li><li><a href="#make-dusk-in-the-practice-project">Make Dusk in the practice project</a></li><li><a href="#fill-in-both-palettes">Fill in both palettes</a></li><li><a href="#put-dusk-and-suit-into-the-game">Put Dusk and Suit into the game</a></li><li><a href="#publish-both-palettes">Publish both palettes</a></li><li><a href="#copy-the-colors-into-a-second-project">Copy the colors into a second project</a></li><li><a href="#recover-the-finished-project">Recover the finished project</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Lessons 1–6 use SMS Engine. Lesson 7 uses VS Code or another plain-text editor.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 1 of 7</p>
+<div id="lesson"><h1 id="1-give-the-two-suns-their-red">1. Give the two suns their red</h1>
+<p><a href="tutorials.html">Course and setup</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/use-asset-library.md#edit-and-share-palettes">Palette editor reference</a> · <a href="#recover-the-finished-project">Recovery checkpoint</a></p>
+<p>Look at the bright red bands on Cinder’s two suns. Every pixel in those bands points to the same ink, <strong>A</strong>. Change what A means and both suns change together. By the end of this lesson you’ll have two palettes you can use in the game, publish to a private library and try in another project.</p>
+<p><img alt="Sixteen inks in each game slot. Dusk runs from dark blues through sun reds to cyan. Suit starts with transparency and black, followed by visor blues, white and bright accents." loading="lazy" src="images/01-palettes/strips.svg"/></p>
+<p><em>Read left to right from 0 to F. The checkerboard shows what a sprite does with ink 0. The editor stores black there.</em></p>
+<h2 id="see-the-finished-colors-on-the-astronaut">See the finished colors on the astronaut</h2>
+<p>A <strong>palette</strong> is an ordered list of 16 colors. A tile stores a number at each pixel, called its <strong>ink</strong> or <strong>index</strong>. The numbers run from 0 to 9 and then A to F. Ink A is the eleventh entry. The same number can mean different colors in different palettes.</p>
+<p>The Master System has four levels per red, green and blue channel, from 0 to 3. That makes 4 × 4 × 4 = <strong>64 master colors</strong>. You can save many named palettes in a project. Two <strong>game slots</strong> tell the running game which palettes to use. A background tile can use either slot. Sprites use slot 1 and let the scenery show through at ink 0.</p>
+<ol>
+<li><a href="tutorials.html#set-up-your-own-copies">Set up Practice and Imports</a>. Start with <strong>Practice</strong>. If you painted the sample tiles there, use <strong>Set up Red Suns</strong> again in a fresh location.</li>
+<li>Look at the recording below. It shows the finished astronaut. In <strong>Palettes → Editor</strong>, the <strong>Suit</strong> card puts black at inks <strong>0</strong> and <strong>1</strong>. Under <strong>Preview</strong>, <strong>Tile</strong> shows black space around the helmet.</li>
+<li>Watch what changes when <strong>Sprite</strong> is selected. The dark panel shows through ink 0 between the boots. The visor outline stays black because it uses ink 1. The right arrow switches from <strong>Stride A</strong> to <strong>Stride B</strong>. You’ll draw both in Lesson 2.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="In Cinder the reader selects Suit, switches the Tile preview to Sprite, then clicks the next arrow to see Stride B." height="904" loading="lazy" src="images/01-palettes/preview.gif" width="1160"/></details>
+<p><em>The helmet stays level as the boots move. Both poses use the same Suit palette.</em></p>
+<h2 id="make-dusk-in-the-practice-project">Make Dusk in the practice project</h2>
+<p>Choose <strong>Open folder → Practice</strong> if you switched projects. It has sample colors and no saved characters. <strong>No sprites</strong> in this project’s preview is expected. Its little test program draws the samples when you run it.</p>
+<ol>
+<li>Open <strong>Palettes → Editor</strong>. Find <strong>Sample ground</strong> in game slot 0 and <strong>Sample suit</strong> in slot 1.</li>
+<li>Click <strong>New palette</strong> above the bottom cards. Leave <strong>Blank</strong> selected. Type <code>Dusk</code> in the name field and press <strong>Enter</strong>. The 16 new inks are black. <strong>Unassigned</strong> means the game still uses the sample colors.</li>
+<li>Below <strong>SMS master colors</strong>, click <strong>A</strong> in the small two-row strip. It’s the third square in the second row. Check <strong>Index A</strong> under <strong>Selected color</strong>.</li>
+<li>In the large eight-by-eight grid, click the fourth square of the top row. A turns red. Check <strong>SMS $03</strong>. If you changed a different ink, use <strong>Undo</strong>, select A and try again.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="New palette opens a blank form. Shift+D, U, S, K and Enter create Dusk. Click ink A and then the fourth master color in row one." height="864" loading="lazy" src="images/01-palettes/create.gif" width="1160"/></details>
+<p><em>Only A turns red. The two strips under Game palettes still show the original assignments.</em></p>
+<h2 id="fill-in-both-palettes">Fill in both palettes</h2>
+<p>For each line, click the <strong>ink below the grid</strong> first, then the <strong>master color in the grid</strong>. Count rows from the top and columns from the left, starting at <strong>1</strong>. In the table, <strong>1, 4</strong> means row 1, column 4. The three RGB digits give red, green and blue in that order. For example, <code>310</code> is red 3, green 1 and blue 0.</p>
+<ol>
+<li>Finish the <strong>Dusk</strong> columns. Skip 0 and the A you just set. The three reds at 8, 9 and A should get brighter from left to right.</li>
+<li>Click <strong>New palette → Blank</strong>, type <code>Suit</code> and press <strong>Enter</strong>. Leave 0 and 1 black and fill in 2 through F using the <strong>Suit</strong> columns. Keep all the colors in order. The lagoon on Shoal uses the same blues as the astronaut’s visor.</li>
+<li>Select each card in turn and compare it with the <a href="#1-give-the-two-suns-their-red">finished strips</a>. A card wraps after ink 7. To check an individual ink, select it and scroll down the right panel to <strong>Selected color</strong>.</li>
+</ol>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:center">Ink</th>
+<th style="text-align:center">Dusk RGB</th>
+<th style="text-align:center">Row, col</th>
+<th>Use in the world</th>
+<th style="text-align:center">Suit RGB</th>
+<th style="text-align:center">Row, col</th>
+<th>Use on sprites</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center">0</td>
+<td style="text-align:center"><code>000</code></td>
+<td style="text-align:center">1, 1</td>
+<td>Space</td>
+<td style="text-align:center"><code>000</code></td>
+<td style="text-align:center">1, 1</td>
+<td>Transparent edges</td>
+</tr>
+<tr>
+<td style="text-align:center">1</td>
+<td style="text-align:center"><code>001</code></td>
+<td style="text-align:center">1, 5</td>
+<td>Ground</td>
+<td style="text-align:center"><code>000</code></td>
+<td style="text-align:center">1, 1</td>
+<td>Visor rim</td>
+</tr>
+<tr>
+<td style="text-align:center">2</td>
+<td style="text-align:center"><code>101</code></td>
+<td style="text-align:center">1, 6</td>
+<td>Rock shadow</td>
+<td style="text-align:center"><code>001</code></td>
+<td style="text-align:center">1, 5</td>
+<td>Spare deep shadow</td>
+</tr>
+<tr>
+<td style="text-align:center">3</td>
+<td style="text-align:center"><code>112</code></td>
+<td style="text-align:center">6, 2</td>
+<td>Crater rim</td>
+<td style="text-align:center"><code>012</code></td>
+<td style="text-align:center">6, 1</td>
+<td>Boot soles</td>
+</tr>
+<tr>
+<td style="text-align:center">4</td>
+<td style="text-align:center"><code>212</code></td>
+<td style="text-align:center">6, 3</td>
+<td>Ridge face</td>
+<td style="text-align:center"><code>023</code></td>
+<td style="text-align:center">7, 5</td>
+<td>Visor blue</td>
+</tr>
+<tr>
+<td style="text-align:center">5</td>
+<td style="text-align:center"><code>223</code></td>
+<td style="text-align:center">7, 7</td>
+<td>Rocket shadow</td>
+<td style="text-align:center"><code>133</code></td>
+<td style="text-align:center">8, 6</td>
+<td>Visor reflection</td>
+</tr>
+<tr>
+<td style="text-align:center">6</td>
+<td style="text-align:center"><code>322</code></td>
+<td style="text-align:center">7, 4</td>
+<td>Planet name</td>
+<td style="text-align:center"><code>333</code></td>
+<td style="text-align:center">8, 8</td>
+<td>Helmet and gloves</td>
+</tr>
+<tr>
+<td style="text-align:center">7</td>
+<td style="text-align:center"><code>333</code></td>
+<td style="text-align:center">8, 8</td>
+<td>Rocket hull</td>
+<td style="text-align:center"><code>223</code></td>
+<td style="text-align:center">7, 7</td>
+<td>Suit shadow</td>
+</tr>
+<tr>
+<td style="text-align:center">8</td>
+<td style="text-align:center"><code>100</code></td>
+<td style="text-align:center">1, 2</td>
+<td>Outer halo</td>
+<td style="text-align:center"><code>330</code></td>
+<td style="text-align:center">4, 4</td>
+<td>Pack highlight</td>
+</tr>
+<tr>
+<td style="text-align:center">9</td>
+<td style="text-align:center"><code>200</code></td>
+<td style="text-align:center">1, 3</td>
+<td>Dark red band</td>
+<td style="text-align:center"><code>310</code></td>
+<td style="text-align:center">2, 4</td>
+<td>Orange trim</td>
+</tr>
+<tr>
+<td style="text-align:center">A</td>
+<td style="text-align:center"><code>300</code></td>
+<td style="text-align:center">1, 4</td>
+<td>Bright red band</td>
+<td style="text-align:center"><code>300</code></td>
+<td style="text-align:center">1, 4</td>
+<td>Ration pack</td>
+</tr>
+<tr>
+<td style="text-align:center">B</td>
+<td style="text-align:center"><code>310</code></td>
+<td style="text-align:center">2, 4</td>
+<td>Orange glow</td>
+<td style="text-align:center"><code>030</code></td>
+<td style="text-align:center">4, 1</td>
+<td>Alien body</td>
+</tr>
+<tr>
+<td style="text-align:center">C</td>
+<td style="text-align:center"><code>320</code></td>
+<td style="text-align:center">3, 4</td>
+<td>Hot sun center</td>
+<td style="text-align:center"><code>132</code></td>
+<td style="text-align:center">8, 2</td>
+<td>Alien highlight</td>
+</tr>
+<tr>
+<td style="text-align:center">D</td>
+<td style="text-align:center"><code>331</code></td>
+<td style="text-align:center">4, 8</td>
+<td>Countdown light</td>
+<td style="text-align:center"><code>021</code></td>
+<td style="text-align:center">3, 5</td>
+<td>Alien shadow</td>
+</tr>
+<tr>
+<td style="text-align:center">E</td>
+<td style="text-align:center"><code>133</code></td>
+<td style="text-align:center">8, 6</td>
+<td>Hatch marker</td>
+<td style="text-align:center"><code>303</code></td>
+<td style="text-align:center">5, 8</td>
+<td>Spare magenta accent</td>
+</tr>
+<tr>
+<td style="text-align:center">F</td>
+<td style="text-align:center"><code>012</code></td>
+<td style="text-align:center">6, 1</td>
+<td>Rocket window shade</td>
+<td style="text-align:center"><code>101</code></td>
+<td style="text-align:center">1, 6</td>
+<td>Spare violet shadow</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="how-two-palettes-color-three-planets">How two palettes color three planets</h3>
+<p>A background can use <strong>Suit</strong> even though the palette takes its name from the astronaut. On Shoal, neighboring tiles use different slots. The sand stays gold while the lagoon turns blue.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Planet</th>
+<th>Find these inks in the strips</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cinder</td>
+<td><strong>Dusk 8–D</strong> take the lava from dark red to yellow. Look for the same colors in the suns.</td>
+</tr>
+<tr>
+<td>Shoal</td>
+<td><strong>Dusk C</strong> colors the beach. <strong>Suit 3, 4 and 5</strong> make waves. <strong>Suit B, C and D</strong> give the palms three greens.</td>
+</tr>
+<tr>
+<td>Shard</td>
+<td><strong>Dusk 3 and 5</strong> shade the ice. <strong>Dusk E and 7</strong> pick out the blue and white edges.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Predict the color.</strong> Find ink 4 in both strips. A wave drawn with 4 looks purple in Dusk and blue in Suit. In <a href="02-tiles.html#color-the-lagoon">Lesson 2</a> you’ll switch just eight tiles to Suit without changing any pixels.</p>
+<h2 id="put-dusk-and-suit-into-the-game">Put Dusk and Suit into the game</h2>
+<p>Editing changes one entry in a palette. Assigning replaces the entire list used by a game slot. Look at the <strong>Before</strong> and <strong>After</strong> strips before confirming. Both room previews are black because the practice sheet has no painted room.</p>
+<ol>
+<li>Select <strong>Dusk</strong>. Under <strong>Game palettes</strong>, click <strong>Assign here</strong> beside <strong>0 · Sample ground</strong>. Check that <strong>After</strong> says <strong>Dusk</strong>, then click <strong>Use in slot 0</strong>.</li>
+<li>Select <strong>Suit</strong>. Click <strong>Assign here</strong> beside <strong>1 · Sample suit</strong>. Check that <strong>After</strong> says <strong>Suit</strong>, then click <strong>Use in slot 1</strong>. If both slots would use Dusk, click <strong>Cancel</strong>, select Suit and repeat this step.</li>
+<li>Click <strong>Save</strong> or press <strong>Ctrl+S</strong> (<strong>Command+S</strong> on macOS). Choose <strong>Open folder → Practice</strong> to reopen your saved project. Check <strong>0 · Dusk</strong> and <strong>1 · Suit</strong> under <strong>Game palettes</strong>. Compare both strips with the table.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The two comparisons replace Sample ground with Dusk in slot 0 and Sample suit with Suit in slot 1. Ctrl+S saves both." height="864" loading="lazy" src="images/01-palettes/assign.gif" width="1160"/></details>
+<p><em>The two new cards now show their slot numbers. The original cards still supply the Ink samples artwork.</em></p>
+<p>Choose <strong>Emulator → Build &amp; Play</strong>. The long upper strip uses Dusk. Its first black square blends into the screen. The two shorter rows use Suit, inks 0–7 above 8–F. The first two positions look empty against black. One is transparent, the other is black. Look for the yellow, orange and red squares at the start of the last row.</p>
+<p><strong>Still seeing the old colors in Tiles?</strong> The <strong>Ink samples</strong> sheet keeps its own artwork palettes. Leave them in place. <strong>Build &amp; Play</strong> shows the game slots. The next lesson uses this pair on World, Crew and Terrain.</p>
+<h2 id="publish-both-palettes">Publish both palettes</h2>
+<p>Open <strong>Palettes → Library</strong>. Try <strong>Bundled library</strong> at the bottom right and look for Classic. Switch back to <strong>Course library</strong>. A new course starts with an empty gallery. The cards below it belong to the project.</p>
+<details class="recording"><summary>recording</summary><img alt="Switch from the empty Course library to the eight bundled palettes, then return to Course library." height="892" loading="lazy" src="images/01-palettes/switch-library.gif" width="1160"/></details>
+<ol>
+<li>In <strong>Practice</strong>, open <strong>Palettes → Library</strong> and select <strong>Publish</strong> above the gallery.</li>
+<li>Click the <strong>Dusk</strong> card in the gallery. Under <strong>Palette information</strong> on the right, click <strong>Publish</strong>. Check the name in <strong>Publish palette</strong> and press <strong>Enter</strong> to confirm.</li>
+<li>Select <strong>Browse</strong>. Check for <strong>Dusk</strong> and its red band. Go back to <strong>Publish</strong> and repeat for <strong>Suit</strong>. Check for both cards in <strong>Browse</strong> before closing the workspace.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Library opens in Browse. In Publish the reader selects Dusk, clicks Publish on the right, confirms with Enter and finds Dusk in Browse." height="864" loading="lazy" src="images/01-palettes/publish.gif" width="1160"/></details>
+<p><em>The top Publish button shows project palettes. The button on the right opens the confirmation form.</em></p>
+<p>A publication stores a snapshot in the course library. Publishing the same 16 colors in the same order again can bring back the original name. The library reuses that entry, even if you typed a new name.</p>
+<h2 id="copy-the-colors-into-a-second-project">Copy the colors into a second project</h2>
+<p>Save and choose <strong>Open folder → Imports</strong>. Check that the library selector reads <strong>Course library</strong>.</p>
+<ol>
+<li>Choose <strong>Palettes → Library → Browse</strong>. Select <strong>Dusk</strong> and click <strong>Copy to project</strong> under <strong>Palette information</strong>.</li>
+<li>Keep the name <code>Dusk</code> in <strong>Import palette</strong> and press <strong>Enter</strong>. The editor selects the new card. Check for <strong>Unassigned</strong>. If the name is taken, give the copy a unique name and use that card in the steps below.</li>
+<li>Assign the copy to slot 0 with <strong>Assign here → Use in slot 0</strong>. Return to <strong>Library → Browse</strong> and copy <strong>Suit</strong>. Assign it to slot 1. <strong>Save</strong>, close and reopen <strong>Imports</strong>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Browse lists Dusk and Suit in the second project. Copy to project and Enter create a local Dusk card while both game slots retain their sample names." height="864" loading="lazy" src="images/01-palettes/copy.gif" width="1160"/></details>
+<p><em>The new card appears at the bottom. You choose when to replace a game slot.</em></p>
+<h3 id="prove-that-the-copy-is-independent">Prove that the copy is independent</h3>
+<ol>
+<li>In <strong>Imports</strong>, select <strong>Dusk</strong> in <strong>Editor</strong>. Click ink <strong>A</strong>, then row 8, column 5 in <strong>SMS master colors</strong>. This is cyan, RGB <code>033</code>. Save.</li>
+<li>Open <strong>Library → Browse</strong> and select <strong>Dusk</strong>. Compare A in the gallery with A in the project card below. The gallery still shows red. The project card shows cyan.</li>
+<li>Reopen <strong>Practice</strong> and check Dusk A there too. It should still read <strong>SMS $03</strong>. Keep <strong>Practice</strong> for the Tiles lesson.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="A left click changes the imported ink A to cyan. After Ctrl+S the published Dusk card in Browse still has a red A." height="864" loading="lazy" src="images/01-palettes/change.gif" width="1160"/></details>
+<p><em>The published red and the local cyan appear in the same window.</em></p>
+<p><strong>Try it yourself.</strong> In <strong>Imports</strong>, change Suit 5 to yellow and rebuild. Predict which of the three strips will change. Check the sixth position of the first short row. Restore Suit 5 with row 8, column 6 and Dusk A with row 1, column 4. Save again.</p>
+<h2 id="recover-the-finished-project">Recover the finished project</h2>
+<p>After <a href="tutorials.html#set-up-your-own-copies">course setup</a>, choose <strong>Open folder → Recover a checkpoint → 1 · Palettes → Open as new practice</strong>.</p>
+<p>The recovered <strong>Practice</strong> project includes the four local cards and both slot assignments. If the private library is empty, <a href="#publish-both-palettes">publish both palettes</a> from this copy.</p>
+<p><a href="tutorials.html">Back to the course</a> · <a href="02-tiles.html">Next · Build a rocket from nine tiles</a></p>
+</div>
+<div class="links" id="paging"><a href="tutorials.html">← Play first</a><a class="button" href="02-tiles.html">2 · Tiles →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

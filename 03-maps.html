@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>3. Make a bridge safe to cross · SMS Engine</title>
+<link href="website.css" rel="stylesheet"/>
+</head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.24.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside>
+<details class="syllabus" open="">
+<summary>Escape the Red Suns</summary>
+<nav aria-label="Course"><a href="tutorials.html">Play first</a><a href="01-palettes.html">1 · Palettes</a><a href="02-tiles.html">2 · Tiles</a><a aria-current="page" href="03-maps.html">3 · Maps</a><a href="04-sprites-and-animations.html">4 · Sprites and animations</a><a href="05-entities.html">5 · Entities</a><a href="06-sounds.html">6 · Sounds</a><a href="from-editor-to-go.html">7 · Go code</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#open-a-working-copy">Open a working copy</a></li><li><a href="#make-the-first-room">Make the first room</a></li><li><a href="#stamp-the-sky">Stamp the sky</a></li><li><a href="#cut-a-gap-on-cinder">Cut a gap on Cinder</a></li><li><a href="#open-shoal-beside-cinder">Open Shoal beside Cinder</a></li><li><a href="#thread-the-crystal-walls-on-shard">Thread the crystal walls on Shard</a></li><li><a href="#reopen-and-test-one-bridge">Reopen and test one bridge</a></li><li><a href="#reserve-the-landings">Reserve the landings</a></li><li><a href="#fly-your-maps">Fly your maps</a></li><li><a href="#share-a-working-copy">Share a working copy</a></li><li><a href="#recover-the-finished-maps">Recover the finished maps</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Lessons 1–6 use SMS Engine. Lesson 7 uses VS Code or another plain-text editor.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 3 of 7</p>
+<div id="lesson"><h1 id="3-make-a-bridge-safe-to-cross">3. Make a bridge safe to cross</h1>
+<p><a href="tutorials.html">Course</a> · <a href="02-tiles.html">2. Tiles</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/smsengine-workspace.md#work-with-map-layers">Map controls</a> · <a href="#recover-the-finished-maps">Finished checkpoint</a></p>
+<p>Two gold bridges span the water on Shoal. From the south bank they look identical. What happens if you leave one square of water solid under the planks? You can step onto the bridge, but you’ll stop halfway across.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Cinder · find the gap</th>
+<th>Shoal · cross both bridges</th>
+<th>Shard · change lanes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="Lava surrounds a dark island with four glowing calderas and a broken basalt ridge." loading="lazy" src="images/03-maps/cinder.png"/></td>
+<td><img alt="Two gold bridges join sandy islands among palms and blue waves." loading="lazy" src="images/03-maps/shoal.png"/></td>
+<td><img alt="Two crystal walls divide a fractured ice shelf above a starry void." loading="lazy" src="images/03-maps/shard.png"/></td>
+</tr>
+</tbody>
+</table></div>
+<p><em>These are the three finished rooms in the <a href="#fly-your-maps">map flight</a>. The white square stands in for the astronaut’s boots. You’ll use it to try the routes before adding any characters.</em></p>
+<p>A <strong>room</strong> is one screen of your game. In this project each room is a planet. It has 32 columns and 24 rows of 8 × 8 pixel cells. Read <strong>(X,Y)</strong> as <strong>(column,row)</strong>. Start at <strong>(0,0)</strong> in the upper left. Moving right increases X. Moving down increases Y. The last cell is <strong>(31,23)</strong>.</p>
+<p>The three buttons on the left show different information at the same coordinates.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>View</th>
+<th>At the center of the east bridge, (24,13)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Visual</strong></td>
+<td>Base holds the water. Scenery adds the planks above it. The game combines both drawings into one background.</td>
+</tr>
+<tr>
+<td><strong>Env.</strong></td>
+<td>The cell has no <strong>Solid</strong> flag. The game checks this flag before letting the boots move.</td>
+</tr>
+<tr>
+<td><strong>Entities</strong></td>
+<td>No one starts here. Leave this layer empty until Lesson 5, when you’ll place the astronaut and supplies.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="open-a-working-copy">Open a working copy</h2>
+<p>Choose <strong>Open folder → Practice</strong>. Start with your saved tile sheets and <a href="02-tiles.html#make-the-poses-available-to-sprites">Crew allocated</a>. If you skipped Tiles, <a href="02-tiles.html#recover-the-finished-sheets">recover the finished sheets</a>.</p>
+<p>Check <strong>Project tile sets</strong> for <strong>Ink samples</strong>, <strong>World</strong>, <strong>Crew</strong> and <strong>Terrain</strong>. If Terrain is missing, <a href="02-tiles.html#draw-terrain">draw that sheet</a> or recover the Tiles checkpoint before making the first room.</p>
+<p>In this lesson, <strong>Save</strong> means the disk in the top bar or <strong>Ctrl+S</strong>. Use Command for Ctrl on macOS. <strong>Save map</strong> is a different disk at the bottom.</p>
+<h2 id="make-the-first-room">Make the first room</h2>
+<ol>
+<li>Open <strong>Map</strong>. At the bottom, under <strong>Project maps</strong>, hover over the plus until <strong>New map</strong> appears. Click it. Check <strong>Room ID main</strong>.</li>
+<li>Type <code>Cinder</code> in <strong>Display name</strong> and press <strong>Enter</strong>. The new card reads <strong>Cinder</strong> and <strong>main · Primary</strong>. The asterisk marks an unsaved change.</li>
+<li>Click <strong>Save map</strong> just left of the plus. At <strong>Save the whole project?</strong>, press <strong>Enter</strong>. The first room now belongs to the project. <strong>Esc</strong> would leave it unsaved.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="New map opens the name field. The keys spell Cinder, Enter creates the primary room and Save map offers to save the whole project." height="904" loading="lazy" src="images/03-maps/cinder-map.gif" width="1160"/></details>
+<p><em>New map assigns the ID. Save map asks for a project save because the room is new. The asterisk disappears.</em></p>
+<p>The <strong>name</strong> is for you. <strong>Rename map</strong> changes it. The <strong>ID</strong> connects the room to its exported data and stays the same. Start with a fresh Lesson 2 copy if the plus offers <code>room2</code> before you’ve made Cinder.</p>
+<h2 id="stamp-the-sky">Stamp the sky</h2>
+<p>Use this recipe on <strong>each</strong> blank planet. Complete Cinder first. Come back here for Shoal and Shard.</p>
+<ol>
+<li>Choose <strong>Visual</strong>. On the top toolbar, choose the filled lower plane, <strong>Base</strong>, and the down arrow marked <strong>0</strong>. Hover for the tooltips. Turn on <strong>Grid</strong> if you need cell boundaries.</li>
+<li>In <strong>Brush</strong>, check <strong>Use tile colors</strong>. Choose <strong>World</strong> in <strong>All tile sets</strong> or leave all sets visible. Type part of a group name in <strong>Find group</strong>, then click its picture. Hover to check the name. Clear the search to see the other groups. The recordings use the unfiltered pictures.</li>
+<li>With a World group selected, the color control reads <strong>Tile colors · 0 · Dusk</strong>. Later, selecting <strong>Lagoon</strong> from Terrain switches to <strong>1 · Suit</strong>. If you see <strong>Placement</strong>, open the control and choose the first option to follow the tiles again. This affects your next stamp. Repaint any cells you placed with the wrong colors.</li>
+<li>Move onto the canvas. <strong>The coordinates in the tables give the upper left of the outline.</strong> The pointer sits near the center. For a 3 × 3 group starting at (3,11), point at (4,12). For an 8 × 4 group at (0,0), aim at the grid intersection four cells right and two down. Check all edges before clicking.</li>
+<li>Left-click once for one stamp. For a run, hold the left button, drag straight along the row or column and release at the last stamp. The brush repeats by its full width or height. Press <strong>Esc</strong> during a bad stroke or <strong>Ctrl+Z</strong> just after it.</li>
+</ol>
+<p><strong>Priority</strong> controls what will cover the astronaut. At 0 the boots can appear in front of the drawing. At 1 the background’s nonzero pixels can hide part of a sprite. Keep 0 throughout, including on Scenery. Movement still depends on <strong>Env.</strong></p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>World group on Base</th>
+<th>Placement on all three planets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Red suns</strong></td>
+<td>Once at (0,0). Leave the remaining sky black except for the instruments below.</td>
+</tr>
+<tr>
+<td><strong>CINDER</strong>, <strong>SHOAL</strong> or <strong>SHARD</strong></td>
+<td>The matching name at (9,1). Use the eight-tile name strip, not the small orbit picture.</td>
+</tr>
+<tr>
+<td><strong>Light</strong> and <strong>Hold</strong></td>
+<td>Six Lights across columns 9–14 on row 2. One Hold each at (17,2) and (19,2).</td>
+</tr>
+<tr>
+<td><strong>1 LAUNCH</strong></td>
+<td>Once at (22,1). This is the instruction for the map flight.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cut-a-gap-on-cinder">Cut a gap on Cinder</h2>
+<ol>
+<li>Switch to <strong>Terrain</strong>. Follow the <a href="03-terrain.html#read-a-coastline">coastline key and Cinder plan</a> to fill the lower 20 rows with lava, stamp the dark island over it and add the four glowing calderas. Keep the narrow path below the ridge open.</li>
+<li>Switch back to <strong>World</strong>. Choose <strong>Ridge</strong> and click (15,5) and (15,10). These are the tops of two separate rocks.</li>
+<li>Choose <strong>Basalt face</strong>. Stay in column 15 and drag down rows 6–7, then 11–17. Finish with <strong>Ridge base</strong> at (15,8) and (15,18). Leave row 9 open. You should see another way across below the last rock.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Base is active. Two Ridge clicks, two Basalt face drags and two Ridge base clicks leave a single gap in column 15." height="904" loading="lazy" src="images/03-maps/ridge-art.gif" width="1160"/></details>
+<p><em>Base keeps the ridge with the ground. Releasing each drag finishes a separate stroke.</em></p>
+<h3 id="park-the-rocket">Park the rocket</h3>
+<p>Build the same five-cell-wide pad on each planet. On <strong>Base</strong>, work across columns 2–6 using <strong>Terrain</strong>. Get <strong>Ash</strong> and <strong>Hatch</strong> from <strong>World</strong>. Each entry is one cell.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Cinder and Shard Y</th>
+<th>Shoal Y</th>
+<th>X = 2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11</td>
+<td>17</td>
+<td>Mat left</td>
+<td>Pad top</td>
+<td>Pad top</td>
+<td>Pad top</td>
+<td>Mat right</td>
+</tr>
+<tr>
+<td>12 and 13</td>
+<td>18 and 19</td>
+<td>Rail left</td>
+<td>Ash</td>
+<td>Ash</td>
+<td>Ash</td>
+<td>Rail right</td>
+</tr>
+<tr>
+<td>14</td>
+<td>20</td>
+<td>Pad left</td>
+<td>Dock</td>
+<td>Hatch</td>
+<td>Dock</td>
+<td>Pad right</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Choose <strong>Scenery</strong>, the filled upper plane beside Base. Pick <strong>World → Rocket</strong>. Its preview should show a window and two fins.</li>
+<li>On Cinder, center it at <strong>(4,12)</strong>. Click once. The footprint runs from (3,11) through (5,13), leaving the cyan hatch visible immediately below. Press <strong>Ctrl+S</strong>.</li>
+<li>Press <strong>I</strong> for <strong>Inspect</strong> and hover over a fin. Check the separate Base and Scenery previews and priority 0. Press <strong>Esc</strong> to return to painting. If the rocket covers the hatch, undo the stamp and try again.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The pointer hovers over Scenery and Rocket. A left click centered on (4,12) adds nine tiles, then Ctrl+S saves the project." height="904" loading="lazy" src="images/03-maps/rocket.gif" width="1160"/></details>
+<p><em>Scenery adds the whole rocket in one click. Save includes any new tile patterns used by the stamp.</em></p>
+<h3 id="tell-the-boots-where-to-stop">Tell the boots where to stop</h3>
+<ol>
+<li>Choose <strong>Env.</strong> on the left. In <strong>Environment brush</strong>, choose the pencil, <strong>Paint</strong>, and check <strong>Solid · paint</strong>. Use <strong>Cell</strong> under <strong>Brush settings</strong> for these strokes. If the red hatching is hidden, expand <strong>Visibility</strong> and enable <strong>Collision</strong>.</li>
+<li>Use the <a href="03-terrain.html#cinder">Cinder grid</a> again. Trace the <code>~</code> runs row by row, including all of rows 4 and 23. These <strong>219 lava cells</strong> stop the boots at the shoreline. Keep the numbered edges clear.</li>
+<li>Paint all four <strong>Caldera</strong> rectangles, each four across and two down. Paint the rocket from (3,11) through (5,13), including all four corners. Keep the hatch and side rails clear. You now have <strong>219 lava + 32 caldera + 9 rocket = 260 solid cells</strong>.</li>
+<li>Deliberately drag straight from <strong>(15,5) to (15,18)</strong>. Save. You now have <strong>274 solid cells</strong>. The red hatching crosses the gap, even though the artwork shows a path.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Env. shows solid lava, calderas and rocket. Paint and a left drag cover the full ridge, including the opening." height="904" loading="lazy" src="images/03-maps/solid.gif" width="1160"/></details>
+<p><em>Paint marks all 14 cells Solid. The red line across the opening is the mistake to look for.</em></p>
+<ol start="5">
+<li>With <strong>Env.</strong> still highlighted, press <strong>Shift+M</strong> for <strong>Select</strong>, the dashed square beside Grid. Drag the same 14-cell column. Check <strong>Selection · Environment</strong> and <strong>14 cells · 14 solid</strong>. Under <strong>Affected layers</strong> leave only Environment highlighted.</li>
+<li>Press <strong>Shift+M</strong> again. Click <strong>Erase</strong> in Environment brush, then left-click <strong>(15,9)</strong>. The red square disappears. The ground remains.</li>
+<li>Press <strong>I</strong>. Hover over the gap for <strong>None</strong> (<code>0x0000</code>), then one cell down for <strong>Solid</strong> (<code>0x0001</code>). Press <strong>Esc</strong> and save.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Shift+M selects only environment data. Erase opens (15,9), then I inspects the gap and the rock below it before saving." height="904" loading="lazy" src="images/03-maps/gap-fix.gif" width="1160"/></details>
+<p><em>Select counts the barriers. Erase removes one Solid flag. Inspect lets you check both sides without painting.</em></p>
+<p><strong>Count the whole room.</strong> In Env., press <strong>Shift+M</strong>, then <strong>Ctrl+A</strong>. Expect <strong>768 cells · 273 solid</strong>. Press <strong>Shift+M</strong> to leave Select. Check (14,9), (15,9), (16,9) and the same three columns on row 19. All six cells should be clear. A correct total alone can hide a misplaced wall.</p>
+<h2 id="open-shoal-beside-cinder">Open Shoal beside Cinder</h2>
+<ol>
+<li>Click <strong>New map</strong> under <strong>Project maps</strong>. Check <code>room2</code>, type <code>Shoal</code> and press <strong>Enter</strong>. With two rooms open you get tabs above the canvas.</li>
+<li>Click <strong>Save map</strong>, read the prompt and press <strong>Enter</strong> to include the new room and its exports. Click the <strong>Cinder</strong> tab, then <strong>Shoal</strong>. The cards at the bottom list all rooms. The tabs show only open views. Closing a tab leaves its map in the project.</li>
+<li>Choose <strong>Visual → Base</strong> and repeat the <a href="#stamp-the-sky">sky and instruments</a> with <strong>SHOAL</strong>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="New map assigns room2. The keys spell Shoal. Save map and Enter save both rooms, then the Cinder tab restores the finished ridge." height="904" loading="lazy" src="images/03-maps/new-map.gif" width="1160"/></details>
+<p><em>New map adds a card and a tab. Save map offers a whole-project save. The Cinder tab returns to the first planet.</em></p>
+<h3 id="lay-two-bridges">Lay two bridges</h3>
+<ol>
+<li>On <strong>Base</strong>, follow the <a href="03-terrain.html#shoal">Shoal plan</a>. Cover the playfield with <strong>Lagoon</strong>, then shape two islands with <strong>Ochre</strong> and <strong>Surf</strong>. Add the palms, coral and other details. Check that three rows of water separate the islands at both crossings.</li>
+<li>Build the <a href="#park-the-rocket">landing pad</a> on rows 17–20. Check the hatch at (4,20). In <strong>Scenery</strong>, center <strong>World → Rocket</strong> at (4,18).</li>
+<li>Choose <strong>World → Bridge</strong>. Click <strong>(7,13)</strong>, then <strong>(24,13)</strong>. Each bridge spans rows 12–14 and touches sand at both ends. Save. Use <strong>Inspect</strong> at (24,13) to see Lagoon on Base and Bridge on Scenery.</li>
+<li>In <strong>Env. → Paint</strong>, trace all 305 <code>~</code> cells on the plan, including the planks. Paint the nine rocket cells in columns 3–5, rows 17–19. Use <strong>Erase</strong> from (7,12) to (7,14), then from (24,12) to (24,14). Leave both sand banks clear.</li>
+<li>Count the whole room with <strong>Shift+M</strong>, then <strong>Ctrl+A</strong>. Expect <strong>308 solid</strong> from 305 water cells plus nine for the rocket minus six for the crossings. Press <strong>Shift+M</strong> again and save.</li>
+</ol>
+<h2 id="thread-the-crystal-walls-on-shard">Thread the crystal walls on Shard</h2>
+<ol>
+<li>
+<p>Use <strong>New map</strong> again. Check <code>room3</code>, type <code>Shard</code> and press <strong>Enter</strong>. Save the project. Return to <strong>Visual → Base</strong> and repeat the <a href="#stamp-the-sky">sky and instruments</a> with <strong>SHARD</strong>. Follow the <a href="03-terrain.html#shard">Shard plan</a> to stamp a star field, cut two holes in the outline of the ice shelf and add the distant spires. Return to <strong>World</strong> for the walls.</p>
+</li>
+<li>
+<p>Build each vertical section from the table. Place <strong>Crystal tip</strong> at the first row, <strong>Crystal foot</strong> at the last and <strong>Crystal</strong> on every row in between. In the final two-cell section the tip sits directly on the foot.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Sections, including both ends</th>
+<th>Leave clear</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>5–7, 9–17, 19–22</td>
+<td>Rows 8 and 18</td>
+</tr>
+<tr>
+<td>21</td>
+<td>5–9, 11–19, 21–22</td>
+<td>Rows 10 and 20</td>
+</tr>
+</tbody>
+</table></div>
+</li>
+<li>
+<p>Drag <strong>Spur</strong> from (11,14) to (17,14). Leave columns 18–20 open around its end.</p>
+</li>
+<li>
+<p>Build the <a href="#park-the-rocket">landing pad</a> on rows 11–14. Check the hatch at (4,14). Switch to <strong>Scenery</strong> and center <strong>World → Rocket</strong> at (4,12).</p>
+</li>
+<li>
+<p>In <strong>Env.</strong>, trace all 235 <code>~</code> cells, including the holes in the ice. Paint the nine rocket cells, the 32 wall cells and the seven cells of the spur. Leave the fine surface cracks walkable. Count <strong>283 solid</strong>. Leave Select and save.</p>
+</li>
+<li>
+<p>Inspect each opening and its two neighbors on the same row. Check columns 9–11 on rows 8 and 18, then columns 20–22 on rows 10 and 20. All twelve cells should say <strong>None</strong>.</p>
+</li>
+</ol>
+<h2 id="reopen-and-test-one-bridge">Reopen and test one bridge</h2>
+<p>Save the whole project, then choose <strong>Open folder → Practice</strong> to reload it.</p>
+<ol>
+<li>Cinder opens first. Click the <strong>Shoal</strong> and <strong>Shard</strong> cards, then the <strong>Shoal</strong> tab. In <strong>Env.</strong>, use <strong>Shift+M</strong>, <strong>Ctrl+A</strong> and <strong>Shift+M</strong> to check the 308 solid cells and return to the brush.</li>
+<li>Click the magnifying glass, <strong>Inspect</strong>. Start at (6,13) in the water and look for <strong>Solid</strong>. Move down column 7 from row 11 through 15, then repeat in column 24. All ten cells, including both approaches, must show <strong>None</strong>. If the values stop following the pointer, right-click the map to release a pin.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Project maps opens Shoal and Shard. The Shoal tab restores both bridges. Select counts 308 solid cells and Inspect checks both banks and every plank." height="904" loading="lazy" src="images/03-maps/bridges.gif" width="1160"/></details>
+<p><em>Select checks the total. Inspect follows the pointer from solid water onto the two open crossings.</em></p>
+<ol start="3">
+<li>Press <strong>Esc</strong>. Choose <strong>Paint</strong> and click <strong>(24,13)</strong> once. Click <strong>Save map</strong>. This time the disk saves just Shoal. You should see one hatched plank in the east bridge. Switch to Cinder and Shard, then back to Shoal. Only Shoal has the new obstacle.</li>
+<li>Choose <strong>Erase</strong>, click (24,13) again and use <strong>Save map</strong>. Inspect the restored crossing. In <strong>Visual</strong>, the water and planks are still there. In <strong>Env.</strong>, the middle is clear.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Paint blocks the east bridge. Save map writes Shoal. Switching tabs checks the other planets, then Erase and Save map restore the crossing." height="904" loading="lazy" src="images/03-maps/test-bridge.gif" width="1160"/></details>
+<p><em>Save map keeps this repair local to Shoal. If the room needs a new binding or unsaved shared artwork, it offers to save the whole project instead.</em></p>
+<p><strong>Try a detour.</strong> Temporarily close only the west bridge. From the cylinder on the north bank, trace a path to the ration without crossing a red square. Which bridge must you use? Undo the stroke before saving.</p>
+<h2 id="reserve-the-landings">Reserve the landings</h2>
+<p>With <strong>Inspect</strong> active, choose <strong>Entities</strong> and hover over the following cells. No placement should be anchored there yet. Switch to <strong>Env.</strong> and make sure all nine are clear. Keep the coordinates for Lesson 5.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Room</th>
+<th>Hatch and starting cell</th>
+<th>Food</th>
+<th>Oxygen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cinder · <code>main</code></td>
+<td>(4,14)</td>
+<td>(8,9)</td>
+<td>(25,9)</td>
+</tr>
+<tr>
+<td>Shoal · <code>room2</code></td>
+<td>(4,20)</td>
+<td>(27,18)</td>
+<td>(7,7)</td>
+</tr>
+<tr>
+<td>Shard · <code>room3</code></td>
+<td>(4,14)</td>
+<td>(27,8)</td>
+<td>(15,18)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="fly-your-maps">Fly your maps</h2>
+<p>Save all three rooms in <strong>Practice</strong>. Choose <strong>Emulator → Red Suns → Test maps</strong>. Check that the preview lists Cinder, Shoal and Shard, then choose <strong>Create and open</strong>. You’re now in a new <strong>Map test</strong> project. The included flight program uses your artwork and solid cells. Practice keeps its color strips.</p>
+<details class="recording"><summary>recording</summary><img alt="In Emulator choose Red Suns and Test maps, inspect the room names, then build the new Map test." height="892" loading="lazy" src="images/03-maps/test-maps.gif" width="1160"/></details>
+<ol>
+<li>Choose <strong>Emulator → Build &amp; Play</strong>. At Earth press and release <strong>Button 1</strong> (<strong>Z</strong>). Watch the rocket enter the wormhole. On Cinder a white square covers the hatch. Try moving up. The rocket stops you.</li>
+<li>Tap an arrow or the D-pad to move one cell. Hold to keep moving. Start at the hatch and follow each route below. <code>R4</code> means four cells right, <code>U5</code> means five up, <code>L</code> goes left and <code>D</code> goes down. Stop at the two supply coordinates and finish back at the hatch.</li>
+<li>Press and release <strong>Z</strong> to leave each surface. The small planet below the rocket flashes and explodes. After Shard both suns erupt and the rocket returns to Earth. At <strong>HOME</strong>, press <strong>Z</strong> for the opening again.</li>
+</ol>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Planet</th>
+<th>Route</th>
+<th>What to watch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cinder</td>
+<td><code>R4 U5 R17 D10 L21 U5</code></td>
+<td>62 steps. Go out through the gap and return below the ridge.</td>
+</tr>
+<tr>
+<td>Shoal</td>
+<td><code>R3 U13 R17 D11 R3 D2 L23</code></td>
+<td>72 steps. Go north on the west bridge and south on the east bridge.</td>
+</tr>
+<tr>
+<td>Shard</td>
+<td><code>D4 R11 D2 R12 U12 D2 L12 U2 L7 D6 L4</code></td>
+<td>74 steps. Use the lower openings going out and the upper ones coming back.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The square checks terrain only. You can launch from anywhere during this exercise. The lights stay full and the flight is silent. If you get stuck, pause and choose <strong>Open folder → Practice</strong>. Inspect the destination in <strong>Env.</strong>, fix it and save. Choose <strong>Test maps</strong> again to see the repair. Rebuilding an old test keeps its old terrain.</p>
+<p><strong>Watch the rocket enter the wormhole.</strong> The spiral stays visible beside the nose. <strong>Test maps</strong> makes a <strong>Flight</strong> sheet from your <strong>Rocket</strong> and <strong>Exhaust</strong> drawings. It turns the blue pad color into transparent <strong>Suit</strong> ink <strong>0</strong> and keeps the black window rim in ink <strong>1</strong>. Your parked rockets still use <strong>World</strong>. Only the playable copy gets the extra sheet.</p>
+<p><strong>How does the game know where to go?</strong> Each landing loads the next room’s artwork, both palettes and its <strong>Env.</strong> layer. At each step the game looks up the destination at <code>row × 32 + column</code>. The art can show planks while a single Solid flag still blocks your boots. Switching tabs in Map changes your view. The Go code chooses the order of the landings.</p>
+<h2 id="share-a-working-copy">Share a working copy</h2>
+<p>Palettes, Tile Sets and sounds can go into the <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/use-asset-library.md">shared library</a>. Rooms travel with their project. The three rockets reuse one group. Editing its tiles can affect all three planets, while changing one bridge’s Solid flag affects just its room.</p>
+<ol>
+<li>
+<p>Pause <strong>Map test</strong>. Choose <strong>Open folder → Save a project copy</strong>. Name it <strong>Bridge flight</strong>, choose a new destination and save. Open <strong>Bridge flight</strong> from <strong>Open folder</strong>.</p>
+</li>
+<li>
+<p>Check for three cards under <strong>Project maps</strong>, then choose <strong>Emulator → Build &amp; Play</strong>. You should see Earth. This copy contains the rooms, palettes, tiles and flight code. Return to <strong>Open folder → Practice</strong> for Lesson 4.</p>
+</li>
+</ol>
+<h2 id="recover-the-finished-maps">Recover the finished maps</h2>
+<p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → Recover a checkpoint → 3 · Maps → Open as new practice</strong>. Check for three map cards. Start at the <a href="#reopen-and-test-one-bridge">bridge check</a> or <a href="#fly-your-maps">fly the finished routes</a>.</p>
+<p>In <a href="04-sprites-and-animations.html">Lesson 4</a> you’ll center the astronaut’s boots on that white square. Keep <strong>Crew</strong> in <strong>Practice</strong> so you can build both walking directions from the original poses.</p>
+<p><a href="tutorials.html">Course</a> · <a href="02-tiles.html">2. Tiles</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms">Room exports</a> · <a href="04-sprites-and-animations.html">4. Sprites and animations</a></p>
+</div>
+<div class="links" id="paging"><a href="02-tiles.html">← 2 · Tiles</a><a class="button" href="04-sprites-and-animations.html">4 · Sprites and animations →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

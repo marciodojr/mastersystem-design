@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Get SMS Engine · SMS Engine</title>
+<link href="website.css" rel="stylesheet"/>
+</head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a aria-current="page" href="install.html">Install</a><a href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.24.0</span>
+</div>
+</header>
+<main>
+
+<section class="wrap" id="install">
+<p class="kicker">Install   /   Desktop app</p>
+<h1>Get SMS Engine</h1>
+<p class="lead">Use SMS Engine for all six workspace lessons. To fly the finished game before Lesson 1, add the optional project below.</p>
+<div class="notice">SMS Engine v1.24.0 · Download checksums and packages from GitHub Releases.</div>
+<h2 class="install-title">SMS Engine</h2>
+<p>Choose one package for your computer. Each includes the editor, emulator, Go compiler, full asset library, starter, six checkpoints and game templates.</p>
+<div class="packages">
+<section><h2>Windows</h2><p>Open the x64 ZIP, choose <b>Extract All</b>, then open <b>SMS Engine.exe</b> in the extracted folder.</p>
+<a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-windows-amd64.zip">Download smsengine-v1.24.0-windows-amd64.zip</a><code>SHA-256  27ea4306233f4926a1892e3c44f06a27beef3692d1302c577f0f1c3aceec996e</code></section>
+<section><h2>macOS</h2><p>Check the chip in <b>About This Mac</b>. Unzip the Apple silicon (arm64) or Intel (amd64) archive. Move <b>SMS Engine</b> to Applications and open it.</p>
+<a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-macos-arm64.zip">Download smsengine-v1.24.0-macos-arm64.zip</a><code>SHA-256  51e91516370fe8bb216096d6b4ae9d851d274b6a9da252c170e09cb421ec9b65</code><a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-macos-amd64.zip">Download smsengine-v1.24.0-macos-amd64.zip</a><code>SHA-256  b51cd191fad00d9749108d89497950c2d0d9ad13cfde04af5df6511d645c53c7</code></section>
+<section><h2>Linux</h2><p>Extract the x64 archive with your file manager. Open the <b>smsengine</b> executable inside the extracted folder.</p>
+<a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-linux-amd64.tar.gz">Download smsengine-v1.24.0-linux-amd64.tar.gz</a><code>SHA-256  65ed558dd165c23b0231131e283e26a57b86597c30413826f79746e2862f721e</code></section>
+</div>
+<p>Keep your system’s security checks enabled. Open SMS Engine and choose <b>New project</b> for a blank game or <b>Set up Red Suns</b> for the course. Choose <b>Browse</b> to select a writable parent folder. Check the destination before you create it. In Palettes, open <b>Library → Browse</b> and choose <b>Bundled library</b> in a course project to find the eight included palettes.</p>
+<div class="links"><a class="button" href="tutorials.html#set-up-your-own-copies">Start from scratch →</a></div>
+<h2 class="install-title">Lesson 7 · Edit the route in Go</h2>
+<p>Choose <b>Open in VS Code</b> in the Red Suns menu to open your game’s code. <a href="https://code.visualstudio.com/download">VS Code</a> is a separate app. You can also open the file in a plain-text editor you already have. SMS Engine handles the build.</p>
+<div class="play-first" id="play-first">
+<img alt="Cinder, the first of three landings" src="images/03-maps/cinder.png"/>
+<div>
+<p class="kicker">Optional project · All platforms</p>
+<h2>Play first</h2>
+<p>Try the full journey from Earth to Cinder, Shoal and Shard. Extract the ZIP, choose <b>Open folder → complete-game</b>, then <b>Emulator → Build &amp; Play</b>.</p>
+<div class="links"><a class="button" download="" href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip">Get the Red Suns project ↓</a><a href="tutorials.html#play-the-finished-game-first">Watch the flight →</a></div><code>SHA-256  16eeb3b504b6be092c339cc25f76e7d50e483e4539b6618b8ecdbc1931510f69</code>
+</div>
+</div>
+</section>
+
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

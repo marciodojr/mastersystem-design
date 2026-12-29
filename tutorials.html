@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Learn SMS Engine with Escape the Red Suns · SMS Engine</title>
+<link href="website.css" rel="stylesheet"/>
+</head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.24.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside>
+<details class="syllabus" open="">
+<summary>Escape the Red Suns</summary>
+<nav aria-label="Course"><a aria-current="page" href="tutorials.html">Play first</a><a href="01-palettes.html">1 · Palettes</a><a href="02-tiles.html">2 · Tiles</a><a href="03-maps.html">3 · Maps</a><a href="04-sprites-and-animations.html">4 · Sprites and animations</a><a href="05-entities.html">5 · Entities</a><a href="06-sounds.html">6 · Sounds</a><a href="from-editor-to-go.html">7 · Go code</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#play-the-finished-game-first">Play the finished game first</a></li><li><a href="#course">Course</a></li><li><a href="#set-up-your-own-copies">Set up your own copies</a></li><li><a href="#escape-from-cinder">Escape from Cinder</a></li><li><a href="#recolor-four-tiles">Recolor four tiles</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Lessons 1–6 use SMS Engine. Lesson 7 uses VS Code or another plain-text editor.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Play first</p>
+<div id="lesson"><h1 id="learn-sms-engine-with-escape-the-red-suns">Learn SMS Engine with Escape the Red Suns</h1>
+<p>You have thirty seconds, two empty cargo slots and one alien between you and the oxygen. Do you risk the gap in the ridge or take the long way around? Get back to the hatch with both supplies and watch Cinder explode beneath you.</p>
+<p>A wormhole drops you into another galaxy. Two red suns are about to explode, and each planet you land on is next. Fly the game once, then build it yourself in six editor lessons. In Lesson 7 you’ll write the route home in Go.</p>
+<h2 id="play-the-finished-game-first">Play the finished game first</h2>
+<details class="recording"><summary>recording</summary><img alt="Button 1 launches the ship through the wormhole. Arrow keys guide the astronaut past Cinder’s patrol, across a bridge on Shoal and through the ice on Shard." height="642" loading="lazy" src="images/00-getting-started/journey.gif" width="768"/></details>
+<p><em>The yellow buttons show the controls. Watch the astronaut turn left below the ridge. The preview skips ahead from Shoal to Shard. Listen for two warning beeps when the last light starts blinking. <a href="audio/06-sounds/effects.wav">Hear all five effects</a>.</em></p><audio aria-label="Hear all five effects" controls="" preload="metadata" src="audio/06-sounds/effects.wav"></audio>
+<p><strong>What do I need?</strong> Lessons 1–6 use <strong>SMS Engine</strong> alone. In <a href="from-editor-to-go.html">Lesson 7</a>, you’ll save two lines of Go in <strong>VS Code</strong> or a plain-text editor you already have. To play the finished version first, get the <strong>Red Suns project</strong> too. You can skip straight to <a href="#set-up-your-own-copies">Set up your own copies</a> after installing the app.</p>
+<ol>
+<li>On the SMS Engine website, choose <strong>Install</strong>. Pick the package for your operating system and processor, extract it and launch the app. If you already have this version, keep it. The library, starter projects and Go compiler are included. VS Code is a separate app.</li>
+<li>For this flight, get the <a download="red-suns-complete-game.zip" href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip">complete-game project</a> from <strong>Install → Play first</strong>. Extract <strong>red-suns-complete-game.zip</strong> with your computer’s file manager into a writable location such as Documents. The same project works on every platform.</li>
+<li>In SMS Engine choose <strong>Open folder</strong> and select <strong>complete-game</strong>. You should see Cinder, Shoal and Shard under <strong>Map → Project maps</strong>. If you see a blank project prompt, cancel and open the folder inside the extracted archive that contains <strong>smsengine.json</strong>.</li>
+<li>Choose <strong>Emulator → Build &amp; Play</strong>. Tap <strong>Z</strong> at Earth. Walk with the <strong>arrow keys</strong>. Collect food and oxygen, return to the cyan hatch and tap <strong>Z</strong> to launch. Get caught or run out of time? Release <strong>Z</strong> and tap it again to retry that planet.</li>
+</ol>
+<p>The game includes all three worlds, the flight scenes, five sounds and editable Go source. Keep this project for comparison. Your lessons will use a separate project.</p>
+<details class="recording"><summary>recording</summary><img alt="Choose the extracted complete-game folder, open Emulator, build the game and launch with Z." height="892" loading="lazy" src="images/00-getting-started/open-and-play.gif" width="1160"/></details>
+<p><a href="#escape-from-cinder">Escape from Cinder</a> · <a href="#change-the-color-of-both-suns">Try a color change</a> · <a href="01-palettes.html">Start Lesson 1</a></p>
+<h2 id="course">Course</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th>What you make</th>
+<th>Start here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 · <a href="01-palettes.html">Palettes</a></td>
+<td>The two game palettes, Dusk and Suit, and private library copies</td>
+<td><a href="#set-up-your-own-copies">Set up Practice and Imports</a> · <a href="01-palettes.html#recover-the-finished-project">Recover the finished lesson</a></td>
+</tr>
+<tr>
+<td>2 · <a href="02-tiles.html">Tiles</a></td>
+<td>World, Crew and Terrain, with <a href="02-tile-grids.html">420 tile grids</a> and 122 groups</td>
+<td><a href="01-palettes.html#recover-the-finished-project">Lesson 1 checkpoint</a> · <a href="02-tiles.html#recover-the-finished-sheets">Recover the finished sheets</a></td>
+</tr>
+<tr>
+<td>3 · <a href="03-maps.html">Maps</a></td>
+<td><a href="03-terrain.html">Three planet layouts</a>, two bridges and a <a href="03-maps.html#fly-your-maps">playable route test</a></td>
+<td><a href="02-tiles.html#recover-the-finished-sheets">Lesson 2 checkpoint</a> · <a href="03-maps.html#recover-the-finished-maps">Recover the finished maps</a></td>
+</tr>
+<tr>
+<td>4 · <a href="04-sprites-and-animations.html">Sprites and animations</a></td>
+<td>Eight poses, two walking directions and a patrol loop</td>
+<td><a href="03-maps.html#recover-the-finished-maps">Lesson 3 checkpoint</a> · <a href="04-sprites-and-animations.html#recover-the-finished-poses">Recover the finished poses</a></td>
+</tr>
+<tr>
+<td>5 · <a href="05-entities.html">Entities</a></td>
+<td>Three reusable definitions, nine placements and a playable escape from all three planets</td>
+<td><a href="04-sprites-and-animations.html#recover-the-finished-poses">Lesson 4 checkpoint</a> · <a href="05-entities.html#recover-the-finished-entities">Recover the finished entities</a></td>
+</tr>
+<tr>
+<td>6 · <a href="06-sounds.html">Sounds</a></td>
+<td><a href="audio/06-sounds/effects.wav">Five effects to hear</a>, private publications and a game with sound</td>
+<td><a href="05-entities.html#recover-the-finished-entities">Lesson 5 checkpoint</a> · <a href="06-sounds.html#recover-the-finished-sounds">Recover the finished sounds</a></td>
+</tr>
+<tr>
+<td>7 · <a href="from-editor-to-go.html">Go code</a></td>
+<td>A flight plan that visits all three planets, with your own artwork and effects</td>
+<td><a href="from-editor-to-go.html#open-a-copy-you-can-experiment-with">Make a playable copy</a> from Lesson 6 or its checkpoint</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>How does your artwork become a game?</strong> <a href="from-editor-to-go.html">Follow a ration from Map into Go</a>. Move it on Cinder, halve the countdown in code and compare the results with the recording. You can use your Lesson 6 project or the finished checkpoint.</p>
+<h2 id="set-up-your-own-copies">Set up your own copies</h2>
+<ol>
+<li>Start SMS Engine and choose <strong>Set up Red Suns</strong>. If the game is open, pause it and choose <strong>Open folder → Set up Red Suns</strong>. You can start here without the game download.</li>
+<li>Choose <strong>Browse</strong> to select a writable parent folder, check the proposed <strong>Red Suns</strong> location and choose <strong>Create course</strong>. If that folder already has a course, choose <strong>Resume</strong> to keep going or pick a new location to start over.</li>
+<li>Check that <strong>Practice</strong> is open. In <strong>Tiles</strong>, look for <strong>Ink samples</strong>. Choose <strong>Emulator → Build &amp; Play</strong>. One long strip and two short rows of color mean you’re ready. Pause and <a href="01-palettes.html">make your palettes</a>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Set up Red Suns, choose the parent folder, create the course and run the starter in Practice." height="892" loading="lazy" src="images/00-getting-started/create-course.gif" width="1160"/></details>
+<p><strong>Find the right button.</strong> The folder at the top right opens the project menu. Choose <strong>Open folder</strong> again to browse the disk. In <strong>Emulator</strong>, look at the bottom right for <strong>Red Suns</strong>. In the library browsers the same corner switches between your own publications and the included artwork and effects.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>In SMS Engine</th>
+<th>When to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Open folder → Practice</strong></td>
+<td>Make your game here. Save before switching projects. Each lesson continues from the previous one.</td>
+</tr>
+<tr>
+<td><strong>Open folder → Imports</strong></td>
+<td>Try a published palette, Tile Set or sound in a separate starter project.</td>
+</tr>
+<tr>
+<td><strong>Course library</strong></td>
+<td>Share your publications between Practice and Imports. Choose <strong>Bundled library</strong> to explore the supplied assets. Return to <strong>Course library</strong> for the lessons.</td>
+</tr>
+<tr>
+<td><strong>Open folder → Recover a checkpoint</strong></td>
+<td>Choose a completed lesson and <strong>Open as new practice</strong>. SMS Engine opens a fresh copy, keeps your previous work and uses the new copy for the Practice shortcut. Your private publications stay separate.</td>
+</tr>
+<tr>
+<td><strong>Open folder → Save a project copy</strong></td>
+<td>Choose a new folder and save the whole project, including artwork, sounds and source. The original stays open. Choose <strong>Open folder → Recent projects</strong> to inspect the copy.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Coming back tomorrow?</strong> At startup, open your saved Practice project from <strong>Recent projects</strong>. If you skipped a lesson, use its recovery step. All six checkpoints come with SMS Engine. No extra files, account or Go installation are required.</p>
+<details class="recording"><summary>recording</summary><img alt="Open a fresh Lesson 1 copy and return to it with the Practice shortcut on the next launch." height="892" loading="lazy" src="images/00-getting-started/recover.gif" width="1160"/></details>
+<p>A recovered folder gets a name such as <strong>Practice 01</strong>. Throughout the course, <strong>Practice</strong> means the current shortcut, including a recovered copy. Check the name at the bottom left and the full path in the window title. When testing again, SMS Engine suggests a free name such as <strong>Map test (2)</strong>.</p>
+<h2 id="escape-from-cinder">Escape from Cinder</h2>
+<p>Open the <strong>complete-game</strong> project from <a href="#play-the-finished-game-first">Play first</a>. Choose <strong>Emulator → Build &amp; Play</strong>, then press and release <strong>Z</strong> at Earth. The six lights start counting down when you land. You can also use this route in your own game in Lessons 5–7.</p>
+<ol>
+<li>From the hatch, go <strong>right 4</strong> cells and <strong>up 5</strong> to the ration. Listen for the crunch. The red pack moves to the first cargo slot. <strong>GET AIR</strong> means you still need oxygen.</li>
+<li>Walk right through the gap. If the green alien is crossing your path, wait at the gap until it moves away. Keep going to the blue cylinder. Listen for the hiss and check for <strong>TO HATCH</strong>.</li>
+<li>From the cylinder go <strong>down 10</strong>, <strong>left 21</strong>, then <strong>up 5</strong>. This route takes you below the end of the ridge. Tap <strong>Z</strong> at <strong>1 LAUNCH</strong>.</li>
+<li>Watch Cinder break apart. On <strong>Shoal</strong> the cargo slots are empty again. Try the west bridge first. On <strong>Shard</strong>, look for gaps in the crystal walls. <a href="05-entities.html#cross-the-other-two-planets">Follow the routes</a> if you get stuck. Launch from Shard to return to Earth. At <strong>HOME</strong>, tap <strong>Z</strong> for a new game.</li>
+</ol>
+<p>A gamepad’s D-pad and Button 1 work too. <strong>CAUGHT</strong> or <strong>TOO LATE</strong> means you can release and press Button 1 to retry.</p>
+<p><strong>Look closely.</strong> The <a href="images/00-getting-started/walk.gif">visor turns left</a> on the return trip. It stays left as you walk up to the hatch. Watch the stars and the spiral show through the space around the rocket’s fins. In <strong>Tiles</strong>, compare the parked <strong>World → Rocket</strong> with <strong>Flight → Rocket</strong> and <strong>Flight → Exhaust</strong>. The moving pieces use <strong>Suit</strong> ink <strong>0</strong> for clear space and ink <strong>1</strong> for solid black outlines.</p>
+<h3 id="change-the-color-of-both-suns">Change the color of both suns</h3>
+<ol>
+<li>Pause the finished game. Choose <strong>Open folder → Save a project copy</strong>, name it <strong>Cyan suns</strong> and open that copy. In <strong>Palettes → Editor</strong>, choose <strong>Dusk</strong> and click ink <strong>A</strong> under the master colors.</li>
+<li>Choose bright cyan (red 0, green 3, blue 3). <strong>Save</strong>, then choose <strong>Open folder → Recent projects → Cyan suns</strong>.</li>
+<li>Choose <strong>Emulator → Build &amp; Play</strong> and tap <strong>Z</strong>. Look for cyan stripes on both suns and in the lava around Cinder. The astronaut keeps the same colors because he uses <strong>Suit</strong>.</li>
+<li>Pause, restore red (3, 0, 0) on <strong>A</strong> and save. <a href="#set-up-your-own-copies">Set up Practice</a> and make your own palettes.</li>
+</ol>
+<h2 id="recolor-four-tiles">Recolor four tiles</h2>
+<p>Try a selection before Lesson 1. With <strong>Practice</strong> open, choose <strong>Open folder → Save a project copy</strong> and call it <strong>Swatches</strong>. Open <strong>Swatches</strong>. You can experiment here without changing Practice.</p>
+<p>In <strong>Tiles</strong>, the <strong>Ink samples</strong> sheet contains a blank tile followed by sixteen solid swatches. The first swatch is black too. The first four blue tiles you will change are at columns 3–6, counting from zero.</p>
+<ol>
+<li>Under <strong>Painting</strong>, left-click the bright red ink <strong>D</strong>. Check that the primary swatch reads <strong>L D</strong>.</li>
+<li>Click <strong>Select pixels</strong> in the top toolbar. Hold <strong>Shift</strong> and drag the left mouse button from column 3 through column 6. Check the footer for <strong>4 × 1 tiles</strong>. Release the mouse, then Shift. If the width is wrong, press <strong>Esc</strong> and try again.</li>
+<li>Press <strong>Enter</strong> to fill, <strong>Esc</strong> to deselect and <strong>Ctrl+S</strong> to save. On macOS use Command in place of Ctrl.</li>
+<li>Close the window, reopen the same project and choose <strong>Emulator → Build &amp; Play</strong>. Look for four red squares together in the top strip. The two shorter rows below use the same tiles with the sprite palette. Ink 0 is transparent there.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="The cursor chooses ink D, uses Shift and a left drag for four tiles, then presses Enter, Esc and Ctrl+S." height="750" loading="lazy" src="images/00-getting-started/first-edit.gif" width="1160"/></details>
+<p><em>Watch the labels below the canvas. Shift stays lit until the mouse button is released. The four squares then turn red together.</em></p>
+<p>Choose <strong>Open folder → Practice</strong>. The blue swatches should be unchanged. Continue to <a href="01-palettes.html">Lesson 1 · Palettes</a>.</p>
+</div>
+<div class="links" id="paging"><a href="install.html">← Install SMS Engine</a><a class="button" href="01-palettes.html">1 · Palettes →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

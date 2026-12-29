@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 178" width="960" height="178" role="img" aria-labelledby="title desc">
+  <title id="title">Dusk and Suit in game slots 0 and 1</title>
+  <desc id="desc">Sixteen inks per row from 0 to F. Dusk runs from cool ground colors through the reds of the suns. Suit has a transparent first ink and a solid black second ink.</desc>
+  <defs>
+    <pattern id="clear" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="16" height="16" fill="#60748b"/>
+      <path d="M0 0h8v8H0zM8 8h8v8H8z" fill="#33435c"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="178" rx="12" fill="#111a2b"/>
+  <g font-family="sans-serif" font-weight="bold" font-size="21" fill="#f4f8ff">
+    <text x="24" y="34" fill="#93caff" font-size="18">INK</text>
+    <text x="24" y="82">0 · Dusk</text>
+    <text x="24" y="141">1 · Suit</text>
+    <g text-anchor="middle" font-family="monospace" fill="#ccdeee">
+      <text y="34" x="160 211 262 313 364 415 466 517 568 619 670 721 772 823 874 925">0123456789ABCDEF</text>
+    </g>
+  </g>
+  <g stroke="#354159" stroke-width="1">
+    <g transform="translate(137 51)">
+      <rect x="0" width="46" height="46" rx="5" fill="#000000"/>
+      <rect x="51" width="46" height="46" rx="5" fill="#000055"/>
+      <rect x="102" width="46" height="46" rx="5" fill="#550055"/>
+      <rect x="153" width="46" height="46" rx="5" fill="#5555aa"/>
+      <rect x="204" width="46" height="46" rx="5" fill="#aa55aa"/>
+      <rect x="255" width="46" height="46" rx="5" fill="#aaaaff"/>
+      <rect x="306" width="46" height="46" rx="5" fill="#ffaaaa"/>
+      <rect x="357" width="46" height="46" rx="5" fill="#ffffff"/>
+      <rect x="408" width="46" height="46" rx="5" fill="#550000"/>
+      <rect x="459" width="46" height="46" rx="5" fill="#aa0000"/>
+      <rect x="510" width="46" height="46" rx="5" fill="#ff0000"/>
+      <rect x="561" width="46" height="46" rx="5" fill="#ff5500"/>
+      <rect x="612" width="46" height="46" rx="5" fill="#ffaa00"/>
+      <rect x="663" width="46" height="46" rx="5" fill="#ffff55"/>
+      <rect x="714" width="46" height="46" rx="5" fill="#55ffff"/>
+      <rect x="765" width="46" height="46" rx="5" fill="#0055aa"/>
+    </g>
+    <g transform="translate(137 110)">
+      <rect x="0" width="46" height="46" rx="5" fill="url(#clear)"/>
+      <rect x="51" width="46" height="46" rx="5" fill="#000000"/>
+      <rect x="102" width="46" height="46" rx="5" fill="#000055"/>
+      <rect x="153" width="46" height="46" rx="5" fill="#0055aa"/>
+      <rect x="204" width="46" height="46" rx="5" fill="#00aaff"/>
+      <rect x="255" width="46" height="46" rx="5" fill="#55ffff"/>
+      <rect x="306" width="46" height="46" rx="5" fill="#ffffff"/>
+      <rect x="357" width="46" height="46" rx="5" fill="#aaaaff"/>
+      <rect x="408" width="46" height="46" rx="5" fill="#ffff00"/>
+      <rect x="459" width="46" height="46" rx="5" fill="#ff5500"/>
+      <rect x="510" width="46" height="46" rx="5" fill="#ff0000"/>
+      <rect x="561" width="46" height="46" rx="5" fill="#00ff00"/>
+      <rect x="612" width="46" height="46" rx="5" fill="#55ffaa"/>
+      <rect x="663" width="46" height="46" rx="5" fill="#00aa55"/>
+      <rect x="714" width="46" height="46" rx="5" fill="#ff00ff"/>
+      <rect x="765" width="46" height="46" rx="5" fill="#550055"/>
+    </g>
+  </g>
+</svg>
