@@ -13,7 +13,8 @@
 | Website | [omg.xyz.br](https://omg.xyz.br/) |
 | Source | [marciodojr/mastersystem-design](https://github.com/marciodojr/mastersystem-design) |
 | License | [MIT](../../LICENSE). Review the bundled library license and generated dependency notices with the application. |
-| Download page with SignPath credit | [https://omg.xyz.br/install.html#code-signing-policy](https://omg.xyz.br/install.html#code-signing-policy) |
+| Download page during review | [Windows ZIP and code signing policy](https://github.com/marciodojr/mastersystem-design/blob/v1.26.0/SECURITY.md) on the public PR branch |
+| After website publication | [Install page and code signing policy](https://omg.xyz.br/install.html#code-signing-policy) |
 | Current distribution | [v1.25.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0). Extract the Windows x64 ZIP to run the app. |
 | Signing request | Windows Authenticode with timestamp for `SMS Engine.exe`. One executable per approved desktop release. |
 | Team and privacy | [Code signing policy](../../SECURITY.md). Repository owner reviews external changes and manually approves each signing request. |
