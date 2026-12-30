@@ -65,6 +65,10 @@ figcaption { margin-top: 16px; color: var(--muted) }
 .maps, .packages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
 .maps img { image-rendering: pixelated }
 .notice { border-left: 4px solid var(--primary); background: var(--card); margin-top: 26px; padding: 15px }
+#code-signing-policy { margin-bottom: 26px; scroll-margin-top: 18px }
+#code-signing-policy h2 { margin-top: 0; font-size: 26px }
+#code-signing-policy p + p { margin-top: 12px }
+#code-signing-policy strong { color: var(--text) }
 .install-title { margin-top: 38px }
 .packages { margin: 26px 0; gap: 28px }
 .packages h2 { font-size: 28px }

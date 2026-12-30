@@ -16,6 +16,8 @@ def check_brand(doc, page):
         raise ValueError(f"{page.name}: expected one canonical URL at {url}")
     if not doc.select_one('header .brand img[src="icons/icon-32.png"]'):
         raise ValueError(f"{page.name}: missing SMS Engine mark")
+    if not doc.select_one('footer a[href="install.html#code-signing-policy"]'):
+        raise ValueError(f"{page.name}: missing code signing policy link")
 
     def contents(key):
         attr = "property" if key.startswith("og:") else "name"
@@ -45,6 +47,16 @@ def check_brand(doc, page):
         check_png(link["href"], (size, size))
     if not doc.head.select_one('link[rel="icon"][href="favicon.ico"]'):
         raise ValueError(f"{page.name}: missing favicon")
+
+
+def check_signing_policy(doc):
+    policy = doc.select_one("#install > #code-signing-policy")
+    if not policy or not policy.find("h2", string="Code signing policy"):
+        raise ValueError("The Install page needs a visible code signing policy")
+    for name, url in (("SignPath.io", "https://about.signpath.io/"),
+                      ("SignPath Foundation", "https://signpath.org/")):
+        if not policy.find("a", href=url, string=name):
+            raise ValueError(f"Missing {name} signing credit")
 
 
 def check_png(name, size):
@@ -88,6 +100,7 @@ if __name__ == "__main__":
         doc = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
         check_brand(doc, page)
     install = BeautifulSoup((OUTPUT / "install.html").read_text(encoding="utf-8"), "html.parser")
+    check_signing_policy(install)
     downloads = {a["href"] for a in install.select(".packages a, #play-first a[download]")}
     expected_links = {ARCHIVE}
     if PUBLIC:
