@@ -155,14 +155,14 @@ var ProjectIcons = [...]struct {
 	{"Emblems", [8]string{"Heart lock", "Infinity", "Yin yang", "Crosshair", "Badge", "Peace", "Sparkle", "Chevrons"}},
 }
 
-const ReleaseVersion = "v1.25.0"
-const ReleaseName = "Welcome screen"
+const ReleaseVersion = "v1.26.0"
+const ReleaseName = "Desktop downloads"
 const ReleaseDate = "December 29, 2026"
 
 var ReleaseHighlights = [...]ui.DialogPrompt{
-	{Title: "Start a project or pick up where you left off", Message: "Pick one of 256 project icons. In Recent projects, click a picture to change it or the name to open the game."},
-	{Title: "Learn with Escape the Red Suns", Message: "Select the astronaut for all seven lessons. Set up the course or open Practice. Use the menu beside it for Imports and checkpoints."},
-	{Title: "Try a short walkthrough", Message: "Draw a tile, animate a sprite or make a sound. Each card previews the steps and links to the full lesson."},
+	{Title: "Recognize SMS Engine", Message: "Look for the same three stripes in the app and on the website. Your project icons stay with your games."},
+	{Title: "Find the guide at omg.xyz.br", Message: "The website now uses the colors from Welcome. Choose Install for downloads or Tutorials for Escape the Red Suns."},
+	{Title: "Signed Linux downloads", Message: "Verify Linux with the signature bundle. Windows signing and Apple Developer ID signing for macOS are coming soon."},
 }
 var LessonPages = [...]string{
 	"01-palettes.html",

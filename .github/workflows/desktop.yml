@@ -4,10 +4,12 @@ on:
     paths:
       - 'internal/**'
       - 'cmd/smsengine/**'
+      - 'docs/site/icons/icon-512.png'
       - 'romkit/**'
       - 'go.*'
       - 'LICENSE'
       - '.github/workflows/desktop.yml'
+      - '.github/workflows/sign.yml'
   workflow_dispatch:
 
 permissions:
@@ -45,15 +47,29 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb xauth libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
       - name: Check embedded lessons and project storage
-        run: go test -count=1 ./romkit/library ./romkit/examples/redsuns ./internal/smsengine/gui/editor/project
+        run: go test -count=1 ./internal/brand ./romkit/library ./romkit/examples/redsuns ./internal/smsengine/gui/editor/project
+      - name: Test release verification without signing credentials
+        if: runner.os != 'macOS'
+        run: python -m unittest discover -s internal/release
       - name: Package and compare extracted catalog and game
         shell: bash
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
-            EGL_PLATFORM=x11 xvfb-run -a python internal/release/package.py
+            EGL_PLATFORM=x11 xvfb-run -a python internal/release/package.py --scan
           else
-            python internal/release/package.py
+            python internal/release/package.py --scan
           fi
+      - name: Ensure the publisher check rejects unsigned Windows candidates
+        if: runner.os == 'Windows'
+        run: |
+          Expand-Archive -Path romkit/build/release/*.zip -DestinationPath candidate
+          try {
+            ./internal/release/authenticode.ps1 -Executable 'candidate/SMS Engine/SMS Engine.exe'
+          } catch {
+            if ($_.Exception.Message -ne 'Invalid Authenticode signature (NotSigned)') { throw }
+            return
+          }
+          throw 'An unsigned PR executable passed the production check'
       - uses: actions/upload-artifact@v4
         with:
           name: sms-engine-${{ matrix.target }}

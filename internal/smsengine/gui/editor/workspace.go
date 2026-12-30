@@ -89,6 +89,7 @@ func Run(dir, libraryDir string) error {
 	} else if err := w.open(dir); err != nil {
 		return err
 	}
+	desktop.SetWindowIcon()
 	ebiten.SetWindowTitle("SMS Engine — Workspace")
 	ebiten.SetWindowSize(initialWidth, initialHeight)
 	ebiten.SetWindowSizeLimits(minWidth, minHeight, -1, -1)

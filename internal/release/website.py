@@ -10,9 +10,11 @@ import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
 
+from verify import verify_release
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "docs/site"))
-from downloads import ARCHIVE, PACKAGES, VERSION, checksums
+from downloads import ARCHIVE, VERSION
 
 REPO = "marciodojr/mastersystem-design"
 BRANCH = "gh-pages"
@@ -46,10 +48,13 @@ def publish(initialize):
     for file in SITE.rglob("*"):
         if file.is_file() and file.name != ARCHIVE:
             files[file.relative_to(SITE).as_posix()] = file.read_bytes()
+    # Publishing replaces the entire tree, including the domain file managed by Pages.
+    if not initialize and pages["cname"]:
+        files["CNAME"] = (pages["cname"] + "\n").encode("ascii")
     entries = []
     for path, data in sorted(files.items()):
         record = dict(path=path, mode="100644", type="blob")
-        if path.endswith((".html", ".css")) or path.startswith("."):
+        if path == "CNAME" or path.endswith((".html", ".css")) or path.startswith("."):
             record["content"] = data.decode("utf-8")
         else:
             # Media already exists in the release revision.
@@ -84,9 +89,7 @@ def main():
     with TemporaryDirectory() as tmp:
         release = Path(tmp)
         sp.run(["gh", "release", "download", VERSION, "--repo", REPO, "--dir", tmp], check=True)
-        verified = checksums(release)
-        if {p.name for p in release.iterdir()} & (PACKAGES | {ARCHIVE}) != set(verified):
-            raise ValueError("Every download needs a checksum")
+        verify_release(release, revision)
         if SITE.exists():
             raise ValueError("Use a fresh release checkout without a previous website build")
         env = dict(os.environ, SITE_RELEASE_DIR=tmp, SITE_REVISION=revision)

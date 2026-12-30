@@ -8,12 +8,12 @@ A Go emulator and development kit for the North American NTSC Sega Master System
 
 ## Try SMS Engine
 
-[Install SMS Engine](https://aprendihoje.com.br/mastersystem-design/install.html) for Windows, macOS or Linux. The [v1.25.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0) includes the editor, emulator, compiler and full asset library.
+[Install SMS Engine](https://omg.xyz.br/install.html) for Windows, macOS or Linux. The [v1.26.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.26.0) includes the editor, emulator, compiler and full asset library. [Verify the signed Linux download](docs/user-manual.md#verify-a-signed-download). Windows signing and macOS Developer ID signing and notarization are coming soon. The Windows executable is unsigned and both Mac apps have ad hoc signatures only.
 
-- **Build your own game.** Choose **Set up Red Suns**, pick a writable folder and follow the [seven lessons](https://aprendihoje.com.br/mastersystem-design/tutorials.html). Draw the astronaut, build three planets and edit the route home in VS Code or another plain-text editor.
-- **Play first.** Download the optional [complete Red Suns project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/red-suns-complete-game.zip) and extract it. On Welcome, choose **Open project**, select **complete-game** and confirm **Open project**. Choose **Emulator → Build & Play**. Tap **Z** to leave Earth.
+- **Build your own game.** Choose **Set up Red Suns**, pick a writable folder and follow the [seven lessons](https://omg.xyz.br/tutorials.html). Draw the astronaut, build three planets and edit the route home in VS Code or another plain-text editor.
+- **Play first.** Download the optional [complete Red Suns project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/red-suns-complete-game.zip) and extract it. On Welcome, choose **Open project**, select **complete-game** and confirm **Open project**. Choose **Emulator → Build & Play**. Tap **Z** to leave Earth.
 
-The [Welcome screen](docs/reviews/welcome/README.md) puts recent projects, illustrated walkthroughs and [release highlights](docs/releases/v1.25.0.md) in one place. Click the picture beside a project to choose from [256 icons](docs/reviews/welcome/project-icons.md).
+The [Welcome screen](docs/reviews/welcome/README.md) puts recent projects, illustrated walkthroughs and [release highlights](docs/releases/v1.26.0.md) in one place. Click the picture beside a project to choose from [256 icons](docs/reviews/welcome/project-icons.md).
 
 ## Use the tools
 
@@ -22,6 +22,8 @@ The [Welcome screen](docs/reviews/welcome/README.md) puts recent projects, illus
 - Follow the [Escape the Red Suns course](docs/guides/red-suns/README.md) to [create and share two palettes](docs/guides/red-suns/01-palettes.md), [draw and publish the game tiles](docs/guides/red-suns/02-tiles.md), [build three planet maps](docs/guides/red-suns/03-maps.md), [animate both walking directions](docs/guides/red-suns/04-sprites-and-animations.md), [place the crew](docs/guides/red-suns/05-entities.md) and [add sound effects](docs/guides/red-suns/06-sounds.md). Finish by [connecting your edits to Go](docs/guides/red-suns/from-editor-to-go.md). See the [complete example](romkit/examples/redsuns/README.md#escape-all-three-planets) for the source.
 - [Bernadete's Adventures](romkit/examples/bernadete/README.md) for a twelve-phase side-scroller with four playable rescue stories.
 - [ROM development kit reference](romkit/README.md) for command-line builds, assets, and the Go ROM API.
+
+[Code signing policy](SECURITY.md) · [v1.26.0 roadmap](docs/roadmaps/v1.26.0.md)
 
 ## Contribute
 

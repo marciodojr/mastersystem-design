@@ -114,7 +114,10 @@ func TestWelcomeKeyboardReleaseAndLaunch(t *testing.T) {
 	if got := welcomeURL("notes", 0); got != releaseNotesURL(shell.ReleaseVersion, shell.ReleaseDate) {
 		t.Fatal(got)
 	}
-	if got := welcomeURL("downloads", 0); got != "https://aprendihoje.com.br/mastersystem-design/install.html" {
+	if got := welcomeURL("docs", 0); got != "https://omg.xyz.br/" {
+		t.Fatal(got)
+	}
+	if got := welcomeURL("downloads", 0); got != "https://omg.xyz.br/install.html" {
 		t.Fatal(got)
 	}
 	if welcomeURL("lessonURL", -1) != "" || welcomeURL("lessonURL", 7) != "" || welcomeURL("file", 0) != "" {

@@ -6,7 +6,7 @@ The ROM kit uses Go for ROM source and the build tools. Kit contributions cover 
 
 ## Before You Begin
 
-Install [Git](https://git-scm.com/install/), [GitHub CLI](https://cli.github.com/) and [Go](https://go.dev/doc/install) 1.24 or newer. Use Git for local version control and Go to build and test the project. Check your installation in a terminal.
+Install [Git](https://git-scm.com/install/), [GitHub CLI](https://cli.github.com/) and [Go](https://go.dev/doc/install) 1.25 or newer. The project selects Go 1.27.5 for builds with automatic toolchain selection enabled. Use Git for local version control and Go to build and test the project. Check your installation in a terminal.
 
 ```sh
 git --version
@@ -144,9 +144,11 @@ Before an authorized publication, review the full candidate, confirm the intende
 
 ## Preview the course website
 
+The [application icon](internal/brand/icon-32.png) uses the three stripes from Welcome. Keep the [small icon](internal/brand/icon-16.png) legible at native size. After changing either master, the Welcome wordmark or the skyline, run `go generate ./internal/brand` and commit the regenerated [site icons and sharing cards](docs/site/icons/), [favicon](docs/site/favicon.ico) and [Windows icon](internal/brand/smsengine.ico). The site check verifies the public image URLs and dimensions for each page. Review the [wide](docs/site/icons/sms-engine.png) and [square](docs/site/icons/sms-engine-square.png) versions at thumbnail size.
+
 Edit the [Red Suns Markdown](docs/guides/red-suns/README.md) and its subject folders for both the repository guide and website. The first column of the **Course** table supplies the lesson order and labels. Keep other guide pages linked from a lesson. The [layout](docs/site/layout.html) owns the overview, installation information and navigation.
 
-The [published website](https://aprendihoje.com.br/mastersystem-design/) links to the [v1.25.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0). A PR preview includes the project ZIP and keeps the lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
+The [published website](https://omg.xyz.br/) links to the [v1.26.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.26.0). A PR preview includes the project ZIP and keeps the lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
 
 ```sh
 python3 -m venv romkit/build/site-env
@@ -159,6 +161,8 @@ Open **romkit/build/website/index.html**. Rerun the last two commands after edit
 
 ## Package and verify the desktop release
 
+The Windows package uses `go run github.com/akavel/rsrc@v0.10.2` at build time to embed the icon in the executable. macOS uses `iconutil` to build the standard and Retina sizes before signing the app. The Linux archive includes `smsengine.png` for launchers. Check the application icon in the shell and the running window on each supported desktop.
+
 Keep the version in [package.py](internal/release/package.py), [downloads.py](docs/site/downloads.py), the [website layout](docs/site/layout.html) and [Welcome](internal/smsengine/gui/editor/shell/ui/dialogs.yaml) aligned. Update the name and three highlights alongside the release notes. Leave `released` empty for previews so the app links to the notes on the version branch. Before building the approved release, set the publication date and remove preview labels from the notes. [Regenerate the UI](#generate-and-check-the-ui). Check **What’s new** offline at 848 × 620, then verify the versioned notes and download destinations. The editor uses the bundled summary without polling GitHub.
 
 Open the **Desktop candidates** check on the version PR. The [native packaging workflow](.github/workflows/desktop.yml) builds Windows x64, Linux x64 and both Mac architectures at the PR head. Each artifact contains the desktop archive, a SHA-256 file and the inventory of the installed library. Run [package.py](internal/release/package.py) on the target to reproduce this locally. Use Python 3.12 or newer, Go and the [desktop dependencies](docs/user-manual.md#prerequisites). On Linux use a graphical session or Xvfb.
@@ -170,13 +174,35 @@ romkit/build/site-env/bin/python -m unittest discover -s docs/site
 
 The package check extracts the app, installs the embedded catalog into a new directory, compares every file with the checkout and builds the complete reference game with an empty tool search path. The archive contains the project license, library license and dependency notices. The macOS app is ad hoc signed. Neither this signature nor a CI build proves platform trust or an interactive installation. Record clean desktop launch, sound and [course checks](docs/milestones/161-desktop-course.md) before approving a target.
 
+### Sign the Windows and Linux downloads
+
+The [code signing policy](SECURITY.md) covers v1.26.0 onward. Use the [version workflow](#version-roadmap-branches) and obtain approval for the exact merged commit before requesting production signatures. The [desktop checks](.github/workflows/desktop.yml) build unsigned Windows and Linux candidates on PRs and run `govulncheck` against each extracted executable. A binary scan can flag symbols without demonstrating that they are reachable. Review any findings before proceeding. Reproduce locally with `python3 internal/release/package.py --scan`. Run `python3 -m unittest discover -s internal/release` to test the release checks without secrets.
+
+The [signing workflow](.github/workflows/sign.yml) runs by manual dispatch on `main` only. It builds from source in that run. Keep the `smsengine-signing` environment restricted to the main branch with owner review and administrator bypass disabled. Review the source SHA before approving each job. The owner can approve a dispatch they started. The workflow never tags, creates a release or deploys Pages.
+
+Windows publisher signing and Apple Developer ID signing and notarization are planned for a later release. For v1.26.0, dispatch only the Linux signing job. Keep the Windows integration available for testing after enrollment. Before using it, complete the [SignPath enrollment checklist](docs/milestones/165-windows-signing.md). Configure a ZIP artifact with exactly one `SMS Engine.exe` at its root. The signing policy must require approval and a trusted timestamp. Set environment variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` and `SIGNPATH_SIGNING_POLICY_SLUG` to the provider's actual values. Store the submitter token only as an environment secret with `gh secret set SIGNPATH_API_TOKEN --env smsengine-signing`. Use the interactive prompt. Never include a token in a command line, issue or PR.
+
+```sh
+gh workflow run sign.yml --ref main -f target=linux-amd64
+gh run list --workflow sign.yml --json databaseId,headSha,status,conclusion
+```
+
+The Linux job works independently of SignPath. Windows submits the executable from the same run to SignPath, repacks the ZIP and tests the signed app on Windows. Confirm both the GitHub deployment and the SignPath request before approval. The final job uses the GitHub OIDC identity for public Sigstore signing. It inventories the executable with Syft, signs the archive and its per-platform checksum file, verifies both signatures and emits a provenance attestation. No persistent Cosign key is required.
+
 ### Separate release and Pages publication
 
-Use the [version workflow](#version-roadmap-branches) and obtain release authorization before publishing. For the approved merge revision, run **Desktop candidates** on that revision with GitHub CLI. Confirm the run’s head and download its artifacts with `gh run download`. Generate the [website](#preview-the-course-website) at that revision. Stage only the approved native archives and **red-suns-complete-game.zip** together in a clean directory. Check the native archives against their artifact checksums and compare the inventory files. Create **SHA256SUMS** using `sha256sum` with the exact archive filenames in that directory. Verify it with `sha256sum -c SHA256SUMS`. After checking the annotated tag, use `gh release create` with `--verify-tag`, the [release notes](docs/releases/v1.25.0.md), approved archives and **SHA256SUMS**.
+1. Run **Desktop candidates** for the approved main commit and check all four jobs. Use its Windows ZIP and both ad hoc Mac ZIPs. For Linux, require a successful **Sign desktop download** run at the same commit. Download `gh run download RUN_ID -n signed-linux-amd64 -D OUTPUT`. Check each archive's original checksum. Compare all `.library.txt` inventories outside the upload directory. Never substitute a candidate for the signed Linux archive.
+2. Stage the four desktop archives and the website's `red-suns-complete-game.zip`. For the Linux archive alone, include the four files ending in `.sigstore.json`, `.cdx.json`, `.sha256` and `.sha256.sigstore.json`. The signed checksum file covers the archive and its CycloneDX inventory. The combined `SHA256SUMS` covers all five downloads. Run the following from the clean reviewed checkout with Cosign 3 on PATH, setting `STAGE` to the staging directory.
 
-For a separate Pages review, use a clean checkout of the published tag with the site dependencies installed and no previous website output. Run `romkit/build/site-env/bin/python internal/release/website.py`. This [verification tool](internal/release/website.py) uses GitHub CLI to download the release, checks its tag and every checksum, compares the project ZIP and builds the website. Inspect **Install**. Only verified archives get links. Test invalid checksums with the site tests above.
+```sh
+(cd "$STAGE" && sha256sum *.zip *.tar.gz > SHA256SUMS && sha256sum -c SHA256SUMS)
+python3 internal/release/verify.py "$STAGE" "$(git rev-parse HEAD)"
+```
 
-After explicit Pages authorization, use another clean checkout and run the same tool with `--publish`. This repository already serves the root of **gh-pages**. Updates require the existing site marker and use a fast-forward. Reserve `--initialize` for a repository without a Pages branch. GitHub may enable Pages automatically when the branch is created. If it reports that Pages is already enabled, verify the source and deployed commit before retrying. Check deployment with `gh api repos/marciodojr/mastersystem-design/pages`, compare `gh api repos/marciodojr/mastersystem-design/pages/builds/latest` with the submitted commit, then verify the [public project path](https://aprendihoje.com.br/mastersystem-design/), all lesson links and release downloads. No PR check creates a release or deploys Pages.
+3. Complete the platform checks above. Keep the Windows and Mac signing limitations visible. After approval, create and verify the annotated tag for that commit, then use `gh release create` with `--verify-tag`, the reviewed release notes and all ten verified files. Keep the v1.25.0 downloads unchanged.
+4. For a separate Pages review, use a clean checkout of the published tag with the site dependencies, Cosign 3 and no previous website output. Run `romkit/build/site-env/bin/python internal/release/website.py`. This [verification tool](internal/release/website.py) downloads the release with GitHub CLI and repeats the [verification](internal/release/verify.py) against the tag commit before comparing the project ZIP and rendering. Check the Linux bundle link, Windows and Mac notices, downloads and lesson links.
+
+After explicit Pages authorization, use another clean checkout and run the same tool with `--publish`. This repository already serves the root of **gh-pages**. Updates require the existing site marker, keep the custom domain from the Pages settings in the root `CNAME` file and use a fast-forward. Reserve `--initialize` for a repository without a Pages branch. GitHub may enable Pages automatically when the branch is created. If it reports that Pages is already enabled, verify the source and deployed commit before retrying. Check deployment with `gh api repos/marciodojr/mastersystem-design/pages`, compare `gh api repos/marciodojr/mastersystem-design/pages/builds/latest` with the submitted commit, then verify the [public website](https://omg.xyz.br/), all lesson links and release downloads. No PR check creates a release or deploys Pages.
 
 ## Draw Grimoires artwork
 

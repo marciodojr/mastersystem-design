@@ -15,6 +15,7 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parents[1]
 GUIDE = ROOT / "docs/guides/red-suns"
 OUTPUT = ROOT / "romkit/build/website"
+WEBSITE = "https://omg.xyz.br/"
 GAME = ROOT / "romkit/examples/redsuns/complete-game"
 REVISION = os.environ.get("SITE_REVISION", VERSION)
 REPO = f"https://github.com/marciodojr/mastersystem-design/blob/{REVISION}/"
@@ -53,10 +54,10 @@ def read_guide(source):
         ids.add(anchor)
     for a in doc.select("a[href]"):
         # Keep the repository guide's public links usable in an offline preview.
-        if a["href"] == "https://aprendihoje.com.br/mastersystem-design/install.html":
+        if a["href"] == WEBSITE + "install.html":
             a["href"] = "install.html"
             continue
-        if a["href"] == "https://aprendihoje.com.br/mastersystem-design/install.html#play-first":
+        if a["href"] == WEBSITE + "install.html#play-first":
             a["href"] = GAME_LINK
             a["download"] = ARCHIVE
             continue
@@ -106,6 +107,8 @@ def format_lesson(doc):
 
 def template(layout, section):
     doc = BeautifulSoup(layout, "html.parser")
+    for link in doc.select('a[href^="https://github.com/marciodojr/mastersystem-design/blob/main/"]'):
+        link["href"] = REPO + link["href"].split("/blob/main/", 1)[1]
     for panel in doc.select("main > section"):
         if panel["id"] != section:
             panel.decompose()
@@ -148,6 +151,43 @@ def add_lesson(doc, lesson, name, course):
     doc.select_one("#lesson").append(lesson)
 
 
+def add_metadata(doc, name):
+    canonical = WEBSITE if name == "index.html" else WEBSITE + name
+    heading = doc.h1.get_text()
+    title = heading if "SMS Engine" in heading else heading + " · SMS Engine"
+    if name == "index.html":
+        title = "SMS Engine · " + heading.rstrip(".")
+    doc.title.string = title
+    doc.head.append(doc.new_tag("link", rel="canonical", href=canonical))
+    description = {
+        "index.html": "Draw, build and play Master System games in one desktop editor and emulator.",
+        "install.html": "Download SMS Engine for Windows, macOS or Linux and try the complete Escape the Red Suns game.",
+    }.get(name, "Build Escape the Red Suns in SMS Engine, from your first palette to a playable Master System game.")
+
+    def meta(key, value):
+        attr = "property" if key.startswith("og:") else "name"
+        doc.head.append(doc.new_tag("meta", attrs={attr: key, "content": str(value)}))
+
+    meta("description", description)
+    meta("og:site_name", "SMS Engine")
+    meta("og:type", "article" if doc.article else "website")
+    meta("og:url", canonical)
+    meta("og:title", title)
+    meta("og:description", description)
+    alt = "SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset."
+    for image, width in [("sms-engine.png", 1200), ("sms-engine-square.png", 630)]:
+        meta("og:image", WEBSITE + "icons/" + image)
+        meta("og:image:type", "image/png")
+        meta("og:image:width", width)
+        meta("og:image:height", 630)
+        meta("og:image:alt", alt)
+    meta("twitter:card", "summary_large_image")
+    meta("twitter:title", title)
+    meta("twitter:description", description)
+    meta("twitter:image", WEBSITE + "icons/sms-engine-wide.png")
+    meta("twitter:image:alt", alt)
+
+
 def check_links(pages):
     ids = {name: {tag["id"] for tag in doc.select("[id]")} for name, doc in pages.items()}
     for name, doc in pages.items():
@@ -187,12 +227,14 @@ def main():
     package_game()
     render_install(pages["install.html"], OUTPUT / ARCHIVE)
     shutil.copyfile(SITE / "website.css", OUTPUT / "website.css")
+    shutil.copyfile(SITE / "favicon.ico", OUTPUT / "favicon.ico")
+    shutil.copytree(SITE / "icons", OUTPUT / "icons", dirs_exist_ok=True)
     shutil.copyfile(ROOT / "docs/images/frontend/map-1160.png", OUTPUT / "map-1160.png")
     for folder in ("images", "audio"):
         shutil.copytree(GUIDE / folder, OUTPUT / folder, dirs_exist_ok=True)
     check_links(pages)
     for name, doc in pages.items():
-        doc.title.string = doc.h1.get_text() + " · SMS Engine"
+        add_metadata(doc, name)
         (OUTPUT / name).write_text(str(doc), encoding="utf-8")
     print(f"Built and checked {len(pages)} pages. Open {OUTPUT / 'index.html'}")
 

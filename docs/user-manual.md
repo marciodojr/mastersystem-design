@@ -1,6 +1,6 @@
 # Master System Emulator User Manual
 
-This manual covers [SMS Engine v1.25.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0) and the development checkout. See the [latest release](https://github.com/marciodojr/mastersystem-design/releases/latest) for newer versions.
+This manual covers [SMS Engine v1.26.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.26.0) and the development checkout. See the [latest release](https://github.com/marciodojr/mastersystem-design/releases/latest) for newer versions.
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
 
@@ -8,19 +8,21 @@ For the kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms
 
 ## Start SMS Engine from a desktop package
 
-Choose your system on the [Install page](https://aprendihoje.com.br/mastersystem-design/install.html) or use the v1.25.0 links below. Extract the whole archive before opening the app. On macOS, check **About This Mac** for your processor.
+Choose your system on the [Install page](https://omg.xyz.br/install.html) or use the v1.26.0 links below. Extract the whole archive before opening the app. On macOS, check **About This Mac** for your processor.
 
 | Download | How to launch |
 |---|---|
-| [Windows x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/smsengine-v1.25.0-windows-amd64.zip) | Choose **Extract All**, then open **SMS Engine.exe**. |
-| [Mac with Apple silicon](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/smsengine-v1.25.0-macos-arm64.zip) or [Intel Mac](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/smsengine-v1.25.0-macos-amd64.zip) | Move **SMS Engine** to Applications and open it. |
-| [Linux x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/smsengine-v1.25.0-linux-amd64.tar.gz) | Open **smsengine** in the extracted folder. |
+| [Windows x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/smsengine-v1.26.0-windows-amd64.zip) | Choose **Extract All**, then open **SMS Engine.exe**. |
+| [Mac with Apple silicon](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/smsengine-v1.26.0-macos-arm64.zip) or [Intel Mac](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/smsengine-v1.26.0-macos-amd64.zip) | Move **SMS Engine** to Applications and open it. |
+| [Linux x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/smsengine-v1.26.0-linux-amd64.tar.gz) | Open **smsengine** in the extracted folder. |
 
-The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/SHA256SUMS) cover all four packages and the optional game. Windows and Linux packages are unsigned. The Mac app has an ad hoc signature and no notarization. Keep platform security checks enabled. See the [verification record](milestones/162-welcome.md#verification) for testing limits.
+The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/SHA256SUMS) cover all four packages and the optional game. The [Linux download is signed](#verify-a-signed-download). The Windows executable is unsigned. Both Mac apps have ad hoc signatures only and no notarization. Windows and macOS signing are coming soon. Keep platform security checks enabled.
+
+SMS Engine v1.26.0 uses the [three-stripe application icon](../internal/brand/icon-32.png). On Linux, choose **smsengine.png** from the extracted package when creating a desktop shortcut. Changing a project's picture on Welcome only affects that project.
 
 Use a desktop session with graphics and audio. The app includes the compiler, emulator, full asset library and course resources.
 
-Launch SMS Engine without arguments. [Version 1.25.0](releases/v1.25.0.md) opens **Welcome**. The older v1.24.0 packages show **Choose a project** with the same project actions in a list. In those packages, use **Open folder** for **Open project** and choose **Practice**, **Imports** or **Recover a checkpoint** directly from the list.
+Launch SMS Engine without arguments. [Version 1.26.0](releases/v1.26.0.md) opens **Welcome**. The older v1.24.0 packages show **Choose a project** with the same project actions in a list. In those packages, use **Open folder** for **Open project** and choose **Practice**, **Imports** or **Recover a checkpoint** directly from the list.
 
 ![Welcome showing project actions, recent projects, the release summary link and walkthroughs.](reviews/welcome/images/implemented/welcome-1160.png)
 
@@ -42,7 +44,7 @@ On Welcome, press **Tab** or **Shift+Tab** to move between controls. Use the arr
 
 Older projects show a [temporary picture](reviews/welcome/images/icons/choose-848.png) until you save the first icon. Keep `smsengine.icon` beside `smsengine.json` when moving or sharing a project. **Save a project copy** lets you choose a different picture for the copy.
 
-Follow [Escape the Red Suns](https://aprendihoje.com.br/mastersystem-design/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open project** and select **complete-game**, confirm **Open project**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
+Follow [Escape the Red Suns](https://omg.xyz.br/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open project** and select **complete-game**, confirm **Open project**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
 
 Use **Open folder** at the top right to return to Welcome. **Return to** takes you back to your current project. A dot next to the name marks unsaved changes. Save before switching. If you’re asked to discard edits, **Cancel** keeps them. Press **Esc** to back out one step at a time. **Recover a checkpoint** creates a fresh copy of one of six lesson results. Choose **Open as new practice** to move the shortcut. Earlier work remains in **Recent projects**. **Save a project copy** includes saved assets, source and generated declarations. The original stays open. Share the entire new folder.
 
@@ -52,11 +54,33 @@ Use **Open folder** at the top right to return to Welcome. **Return to** takes y
 - **Create game copy** starts the [Go lesson](guides/red-suns/from-editor-to-go.md). With the copy open, pause playback and choose **Emulator → Red Suns → Open in VS Code**. SMS Engine opens the project in a separate [VS Code](https://code.visualstudio.com/download) window with **cmd/game.go** selected. A starter project opens **cmd/main.go**. Save in VS Code with **Ctrl+S** (**Command+S** on macOS), switch back to SMS Engine and choose **Build & Play**. Open **Log** for the file and line of a build error.
 - If VS Code is unavailable, open the file manually in any plain-text editor. The Red Suns menu shows the project path. Keep the **.go** extension and leave **manifest_assets.go** to SMS Engine. VS Code is optional and installed separately. You can complete the course without installing Go, extensions or extra build tools.
 
-The following build prerequisites are for contributors compiling the application from source.
+## Verify a signed download
+
+The Linux archive and its checksum file are signed with Sigstore. A valid signature identifies the signer and helps detect changes after signing. It cannot guarantee that software is safe.
+
+**Linux.** Download the archive and its **Signature bundle** into the same folder. The bundle has the archive's name followed by `.sigstore.json`. With [Cosign 3](https://docs.sigstore.dev/cosign/system_config/installation/) installed, open a terminal there. The commands below use GitHub CLI to look up the full commit from the annotated release tag.
+
+```sh
+repo=marciodojr/mastersystem-design
+tag=$(gh api "repos/$repo/git/ref/tags/v1.26.0" --jq .object.sha)
+REVISION=$(gh api "repos/$repo/git/tags/$tag" --jq .object.sha)
+file=smsengine-v1.26.0-linux-amd64.tar.gz
+cosign verify-blob --bundle "$file.sigstore.json" \
+  --certificate-identity 'https://github.com/marciodojr/mastersystem-design/.github/workflows/sign.yml@refs/heads/main' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-github-workflow-sha "${REVISION:?Set REVISION to the full release commit}" \
+  --certificate-github-workflow-trigger workflow_dispatch "$file"
+```
+
+Look for **Verified OK** before extracting. If verification fails, discard the download and see the [code signing policy](../SECURITY.md). The Linux checksum file covers both the archive and the CycloneDX dependency inventory. To verify that file as well, repeat the command with `file=smsengine-v1.26.0-linux-amd64.tar.gz.sha256` and its matching bundle.
+
+**Windows and macOS.** Check the SHA-256 value against the Install page. v1.26.0 has no Windows or Mac signature bundle. Windows signing and Apple Developer ID signing and notarization are coming soon. Keep operating system protections enabled if you receive a warning.
 
 ## Prerequisites
 
-- Go 1.24 or newer.
+These build prerequisites are for contributors compiling the application from source.
+
+- Go 1.25 or newer.
 - A desktop session with working graphics and audio services for interactive use.
   - On Linux, CGO enabled, a C compiler such as GCC or Clang, `pkg-config`, and X11/GLX and ALSA development headers. On Debian-like systems, the required development packages are:
 

@@ -3,22 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SMS Engine · v1.25.0</title>
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#101521">
+  <title>SMS Engine · v1.26.0</title>
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/icon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/icon-48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="website.css">
 </head>
 <body id="top">
 <header>
   <div class="wrap row">
-    <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span>SMS Engine</a>
+    <a class="brand" href="index.html"><img class="mark" src="icons/icon-32.png" width="32" height="32" alt="">SMS Engine</a>
     <nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a href="tutorials.html">Tutorials</a></nav>
-    <span class="badge">v1.25.0</span>
+    <span class="badge">v1.26.0</span>
   </div>
 </header>
 <main>
   <section id="index" class="wrap">
     <div class="hero">
       <div>
-        <p class="kicker">SMS Engine &nbsp; / &nbsp; v1.25.0</p>
+        <p class="kicker">SMS Engine &nbsp; / &nbsp; v1.26.0</p>
         <h1>Make a game for the <em>Master System.</em></h1>
         <p class="lead">SMS Engine is a desktop game editor and emulator. Draw a world or start with the asset library. Write the rules in VS Code, then build and play in SMS Engine.</p>
         <div class="links"><a class="button" href="install.html">Install SMS Engine →</a><a href="tutorials.html">Explore tutorials</a></div>
@@ -44,18 +53,32 @@
   <section id="install" class="wrap">
     <p class="kicker">Install &nbsp; / &nbsp; Desktop app</p>
     <h1>Get SMS Engine</h1>
-    <p class="lead">Use SMS Engine for all six workspace lessons. To fly the finished game before Lesson 1, add the optional project below.</p>
-    <div class="notice"><strong>Local preview.</strong> The game ZIP is included. Get the desktop app from the <a href="https://aprendihoje.com.br/mastersystem-design/install.html">published Install page</a>.</div>
+    <p class="lead">SMS Engine is a desktop game editor, compiler and emulator for the Sega Master System. To fly the finished game before Lesson 1, add the optional project below.</p>
+    <div class="notice"><strong>Local preview.</strong> The game ZIP is included. Get the desktop app from the <a href="https://omg.xyz.br/install.html">published Install page</a>.</div>
+    <details class="recording">
+      <summary>download verification steps</summary>
+      <p>Compare the SHA-256 checksum of your download with the value below it. For Linux, also download the signature bundle and follow the <a href="https://github.com/marciodojr/mastersystem-design/blob/main/docs/user-manual.md#verify-a-signed-download">verification guide</a> before extracting the archive. Stop if verification fails.</p>
+    </details>
     <h2 class="install-title">SMS Engine</h2>
     <p>Choose one package for your computer. Each includes the editor, emulator, Go compiler, full asset library, starter, six checkpoints and game templates.</p>
     <div class="packages">
-      <section><h2>Windows</h2><p>Open the x64 ZIP, choose <b>Extract All</b>, then open <b>SMS Engine.exe</b> in the extracted folder.</p>
-        <code>smsengine-v1.25.0-windows-amd64.zip</code></section>
-      <section><h2>macOS</h2><p>Check the chip in <b>About This Mac</b>. Unzip the Apple silicon (arm64) or Intel (amd64) archive. Move <b>SMS Engine</b> to Applications and open it.</p>
-        <code>smsengine-v1.25.0-macos-arm64.zip</code><code>smsengine-v1.25.0-macos-amd64.zip</code></section>
-      <section><h2>Linux</h2><p>Extract the x64 archive with your file manager. Open the <b>smsengine</b> executable inside the extracted folder.</p>
-        <code>smsengine-v1.25.0-linux-amd64.tar.gz</code></section>
+      <section><h2>Windows</h2><p><strong>Windows signing is coming soon.</strong> The v1.26.0 executable is unsigned and may trigger a Windows security warning.</p>
+        <p>Open the x64 ZIP, choose <b>Extract All</b>, then open <b>SMS Engine.exe</b> in the extracted folder.</p>
+        <code>smsengine-v1.26.0-windows-amd64.zip</code></section>
+      <section><h2>macOS</h2><p><strong>macOS signing and notarization are coming soon.</strong> Both v1.26.0 apps have only ad hoc signatures. Gatekeeper may block them.</p>
+        <p>Check the chip in <b>About This Mac</b>. Unzip the Apple silicon (arm64) or Intel (amd64) archive. Move <b>SMS Engine</b> to Applications and open it.</p>
+        <code>smsengine-v1.26.0-macos-arm64.zip</code><code>smsengine-v1.26.0-macos-amd64.zip</code></section>
+      <section><h2>Linux</h2><p><strong>Signed with Sigstore.</strong> The signature bundle lets you verify the x64 archive against the release workflow.</p>
+        <p>Extract the archive with your file manager. Open the <b>smsengine</b> executable inside the extracted folder.</p>
+        <code>smsengine-v1.26.0-linux-amd64.tar.gz</code></section>
     </div>
+    <section class="notice" id="code-signing-policy">
+      <h2>Code signing policy</h2>
+      <p>SMS Engine uses Sigstore for Linux. The Windows signing workflow uses SignPath. <strong>SignPath Foundation approval is pending.</strong> Apple Developer ID signing and notarization are planned for a future Mac release.</p>
+      <p><strong>Requested service</strong><br>Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.</p>
+      <p><strong>Review and approval</strong><br><a href="https://github.com/marciodojr">Marcio Dias</a> maintains the code, reviews contributions and approves each signing request.</p>
+      <p><strong>Privacy and removal</strong><br>SMS Engine stores projects and preferences locally. It sends no telemetry. Links you choose open in your browser. To uninstall, close the app and delete its extracted folder. Keep your project folders.</p>
+    </section>
     <p>Keep your system’s security checks enabled. Open SMS Engine and choose <b>New project</b> for a blank game or <b>Set up Red Suns</b> for the course. Choose <b>Browse</b> to select a writable parent folder. Check the destination before you create it. In Palettes, open <b>Library → Browse</b> and choose <b>Bundled library</b> in a course project to find the eight included palettes.</p>
     <div class="links"><a class="button" href="tutorials.html#set-up-your-own-copies">Start from scratch →</a></div>
     <h2 class="install-title">Lesson 7 · Edit the route in Go</h2>
@@ -92,7 +115,7 @@
   </section>
 </main>
 <footer class="wrap row">
-  <span>SMS Engine &nbsp; / &nbsp; v1.25.0</span><a href="#top">Back to top ↑</a>
+  <span>SMS Engine &nbsp; / &nbsp; v1.26.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')
