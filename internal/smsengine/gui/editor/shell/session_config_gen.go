@@ -157,12 +157,12 @@ var ProjectIcons = [...]struct {
 
 const ReleaseVersion = "v1.26.0"
 const ReleaseName = "Desktop downloads"
-const ReleaseDate = ""
+const ReleaseDate = "December 29, 2026"
 
 var ReleaseHighlights = [...]ui.DialogPrompt{
 	{Title: "Recognize SMS Engine", Message: "Look for the same three stripes in the app and on the website. Your project icons stay with your games."},
 	{Title: "Find the guide at omg.xyz.br", Message: "The website now uses the colors from Welcome. Choose Install for downloads or Tutorials for Escape the Red Suns."},
-	{Title: "Check a download", Message: "See the release notes for Windows and Linux verification steps. Keep your system’s security checks enabled."},
+	{Title: "Signed Linux downloads", Message: "Verify Linux with the signature bundle. Windows signing and Apple Developer ID signing for macOS are coming soon."},
 }
 var LessonPages = [...]string{
 	"01-palettes.html",

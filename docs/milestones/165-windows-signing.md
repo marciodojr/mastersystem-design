@@ -4,7 +4,7 @@
 
 ## SignPath Foundation application draft
 
-**Status.** Prepared for the [application form](https://signpath.org/apply). The owner needs to supply a private contact address, confirm team membership, multifactor authentication and the terms, then submit. No enrollment, certificate or approval is claimed.
+**Status.** Prepared for the [application form](https://signpath.org/apply). The owner filled out the form. Foundation approval, credentials and a verified signature remain outstanding.
 
 | Field | Proposed answer |
 |---|---|
@@ -14,8 +14,8 @@
 | Source | [marciodojr/mastersystem-design](https://github.com/marciodojr/mastersystem-design) |
 | License | [MIT](../../LICENSE). Review the bundled library license and generated dependency notices with the application. |
 | Download page during review | [Windows ZIP and code signing policy](https://github.com/marciodojr/mastersystem-design/blob/v1.26.0/SECURITY.md) on the public PR branch |
-| After website publication | [Install page and code signing policy](https://omg.xyz.br/install.html#code-signing-policy) |
-| Current distribution | [v1.25.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0). Extract the Windows x64 ZIP to run the app. |
+| Install page | [Install page and code signing policy](https://omg.xyz.br/install.html#code-signing-policy) |
+| Current distribution | [v1.26.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.26.0). Extract the Windows x64 ZIP to run the app. |
 | Signing request | Windows Authenticode with timestamp for `SMS Engine.exe`. One executable per approved desktop release. |
 | Team and privacy | [Code signing policy](../../SECURITY.md). Repository owner reviews external changes and manually approves each signing request. |
 
@@ -37,6 +37,6 @@ The [workflow](../../.github/workflows/sign.yml) submits a ZIP containing only t
 
 Using the [native Windows candidate](https://github.com/marciodojr/mastersystem-design/actions/runs/52637393531), osslsigncode 2.13 accepted a disposable Authenticode signature only with its test trust anchor. The unchanged unsigned build, modified file and untrusted signer failed. Repacking preserved every companion file. These local checks ran on Linux. The Windows candidate workflow separately requires rejection of the unsigned EXE under Windows.
 
-**Outstanding.** No SignPath application was submitted. A successful trusted timestamp, publisher name, provider approval, signature validation and launch on a clean Windows machine need production evidence.
+**Outstanding.** The release owner approved publishing v1.26.0 with an unsigned Windows executable while signing is pending. A successful trusted timestamp, publisher name, provider approval, signature validation and launch on a clean Windows machine need production evidence.
 
 After the dependency update a local Windows x64 cross-build also passed govulncheck in binary mode. The native runner checks the packaged executable again.

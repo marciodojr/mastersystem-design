@@ -6,7 +6,7 @@
 
 **Open the [complete-game folder](complete-game/) to play all three planets.** Your journey starts on Earth, takes you through the wormhole to Cinder, Shoal and Shard, and ends back home. All the artwork, nine actor placements, [five sound effects](../../../docs/guides/red-suns/audio/06-sounds/effects.wav) and Go files are included.
 
-[Install SMS Engine](https://omg.xyz.br/install.html), download the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/red-suns-complete-game.zip) and extract it to a writable folder. On Welcome, choose **Open project**, select the extracted **complete-game** folder containing **smsengine.json**, then confirm **Open project**.
+[Install SMS Engine](https://omg.xyz.br/install.html), download the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/red-suns-complete-game.zip) and extract it to a writable folder. On Welcome, choose **Open project**, select the extracted **complete-game** folder containing **smsengine.json**, then confirm **Open project**.
 
 If you already have a development checkout, you can open the same project from the repository root.
 

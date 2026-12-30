@@ -107,27 +107,27 @@ class TestPublication(unittest.TestCase):
             f.write_bytes(name.encode())
             hashes.append(f"{signing.digest(f)}  {name}\n")
         (self.folder / "SHA256SUMS").write_bytes("".join(hashes).encode())
-        for target in signing.TARGETS:
-            name = signing.archive_name(target)
-            for suffix in (".sha256", ".cdx.json", ".sigstore.json", ".sha256.sigstore.json"):
-                (self.folder / (name + suffix)).write_bytes(b"fixture")
+        name = signing.archive_name("linux-amd64")
+        for suffix in (".sha256", ".cdx.json", ".sigstore.json", ".sha256.sigstore.json"):
+            (self.folder / (name + suffix)).write_bytes(b"fixture")
 
     @patch("signing.verify")
-    def test_require_exactly_both_platforms(self, check):
+    def test_require_linux_signature_for_this_release(self, check):
         verify.verify_release(self.folder, self.revision)
-        self.assertEqual(check.call_count, 2)
-        for target in ("windows-amd64", "linux-amd64"):
-            check.assert_any_call(self.folder, target, self.revision)
+        check.assert_called_once_with(self.folder, "linux-amd64", self.revision)
 
     def test_reject_missing_bundle(self):
-        (self.folder / (signing.archive_name("windows-amd64") + ".sigstore.json")).unlink()
+        (self.folder / (signing.archive_name("linux-amd64") + ".sigstore.json")).unlink()
         with self.assertRaisesRegex(ValueError, "signing files"):
             verify.verify_release(self.folder, self.revision)
 
     def test_reject_tampered_archive(self):
-        (self.folder / signing.archive_name("linux-amd64")).write_bytes(b"changed")
-        with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
-            verify.verify_release(self.folder, self.revision)
+        for name in verify.PACKAGES | {verify.ARCHIVE}:
+            file = self.folder / name
+            file.write_bytes(b"changed")
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "Checksum mismatch"):
+                verify.verify_release(self.folder, self.revision)
+            file.write_bytes(name.encode())
 
     def test_reject_failed_signature_despite_matching_checksums(self):
         with patch("signing.verify", side_effect=sp.CalledProcessError(1, "cosign")):

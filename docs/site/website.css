@@ -78,6 +78,7 @@ article blockquote { margin: 1.25em 0; padding: 0 16px; border-left: 3px solid v
 article blockquote p { color: var(--muted) }
 .packages section { border-top: 2px solid var(--border); min-width: 0 }
 .packages p { margin-bottom: 13px }
+.packages strong { color: var(--text) }
 code { color: var(--course); font: 600 14px/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
 .packages code { display: block }
 .tutorial { display: grid; grid-template-columns: minmax(215px, 24%) minmax(0, 800px); gap: 6vw }

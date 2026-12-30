@@ -2,19 +2,19 @@
 
 SMS Engine is an open-source desktop editor, compiler and emulator for making Sega Master System games. The portable Windows ZIP includes the editor, development tools, asset library and Red Suns course.
 
-**[Download SMS Engine v1.25.0 for Windows x64 (unsigned ZIP)](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/smsengine-v1.25.0-windows-amd64.zip)** · [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/SHA256SUMS) · [Other platforms](https://omg.xyz.br/install.html)
+**[Download SMS Engine v1.26.0 for Windows x64 (unsigned ZIP)](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/smsengine-v1.26.0-windows-amd64.zip)** · [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/SHA256SUMS) · [Other platforms](https://omg.xyz.br/install.html)
 
 Choose **Extract All** before opening **SMS Engine.exe**. Keep Windows security checks enabled.
 
 ## Code signing policy
 
-The [Windows signing workflow](.github/workflows/sign.yml) uses SignPath. **SignPath Foundation approval is pending.** The v1.25.0 Windows and Linux downloads are unsigned. The Mac builds are ad hoc signed without notarization.
+The [Windows signing workflow](.github/workflows/sign.yml) uses SignPath. **SignPath Foundation approval is pending.** Windows signing and macOS Developer ID signing and notarization are coming soon. The v1.26.0 Windows executable is unsigned. The Mac builds are ad hoc signed without notarization.
 
 **Requested service for Windows**
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-The v1.26.0 workflow also uses Sigstore for the Linux archive and final Windows ZIP. See the [roadmap](docs/roadmaps/v1.26.0.md) for verification status.
+The v1.26.0 workflow uses Sigstore for the [Linux archive and its checksum file](docs/user-manual.md#verify-a-signed-download). See the [roadmap](docs/roadmaps/v1.26.0.md) for verification status.
 
 - [Marcio Dias (@marciodojr)](https://github.com/marciodojr) owns this repository and is the designated committer, reviewer of external contributions and signing approver. Contributors may propose changes by pull request. Team members must use multifactor authentication on GitHub and SignPath.
 - Review the source, dependencies, build recipe, automation and tested revision before authorizing signing. Only release builds from this repository's main branch qualify. Each signing request needs manual approval. Pull requests receive no signing credentials.

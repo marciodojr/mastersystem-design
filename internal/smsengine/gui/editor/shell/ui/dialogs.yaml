@@ -122,14 +122,14 @@ dialogs:
   welcome:
     version: v1.26.0
     name: Desktop downloads
-    released: ""
+    released: "December 29, 2026"
     highlights:
       - title: Recognize SMS Engine
         message: Look for the same three stripes in the app and on the website. Your project icons stay with your games.
       - title: Find the guide at omg.xyz.br
         message: The website now uses the colors from Welcome. Choose Install for downloads or Tutorials for Escape the Red Suns.
-      - title: Check a download
-        message: See the release notes for Windows and Linux verification steps. Keep your system’s security checks enabled.
+      - title: Signed Linux downloads
+        message: Verify Linux with the signature bundle. Windows signing and Apple Developer ID signing for macOS are coming soon.
     pages: [01-palettes, 02-tiles, 03-maps, 04-sprites-and-animations, 05-entities, 06-sounds, from-editor-to-go]
     # Rows and names match shell/welcome/project-icons.png from left to right.
     icons:

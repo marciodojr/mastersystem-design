@@ -148,7 +148,7 @@ The [application icon](internal/brand/icon-32.png) uses the three stripes from W
 
 Edit the [Red Suns Markdown](docs/guides/red-suns/README.md) and its subject folders for both the repository guide and website. The first column of the **Course** table supplies the lesson order and labels. Keep other guide pages linked from a lesson. The [layout](docs/site/layout.html) owns the overview, installation information and navigation.
 
-The [published website](https://omg.xyz.br/) links to the [v1.25.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0). A PR preview includes the project ZIP and keeps the lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
+The [published website](https://omg.xyz.br/) links to the [v1.26.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.26.0). A PR preview includes the project ZIP and keeps the lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
 
 ```sh
 python3 -m venv romkit/build/site-env
@@ -180,11 +180,10 @@ The [code signing policy](SECURITY.md) covers v1.26.0 onward. Use the [version w
 
 The [signing workflow](.github/workflows/sign.yml) runs by manual dispatch on `main` only. It builds from source in that run. Keep the `smsengine-signing` environment restricted to the main branch with owner review and administrator bypass disabled. Review the source SHA before approving each job. The owner can approve a dispatch they started. The workflow never tags, creates a release or deploys Pages.
 
-For Windows, complete the [SignPath enrollment checklist](docs/milestones/165-windows-signing.md). Configure a ZIP artifact with exactly one `SMS Engine.exe` at its root. The signing policy must require approval and a trusted timestamp. Set environment variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` and `SIGNPATH_SIGNING_POLICY_SLUG` to the provider's actual values. Store the submitter token only as an environment secret with `gh secret set SIGNPATH_API_TOKEN --env smsengine-signing`. Use the interactive prompt. Never include a token in a command line, issue or PR.
+Windows publisher signing and Apple Developer ID signing and notarization are planned for a later release. For v1.26.0, dispatch only the Linux signing job. Keep the Windows integration available for testing after enrollment. Before using it, complete the [SignPath enrollment checklist](docs/milestones/165-windows-signing.md). Configure a ZIP artifact with exactly one `SMS Engine.exe` at its root. The signing policy must require approval and a trusted timestamp. Set environment variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` and `SIGNPATH_SIGNING_POLICY_SLUG` to the provider's actual values. Store the submitter token only as an environment secret with `gh secret set SIGNPATH_API_TOKEN --env smsengine-signing`. Use the interactive prompt. Never include a token in a command line, issue or PR.
 
 ```sh
 gh workflow run sign.yml --ref main -f target=linux-amd64
-gh workflow run sign.yml --ref main -f target=windows-amd64
 gh run list --workflow sign.yml --json databaseId,headSha,status,conclusion
 ```
 
@@ -192,16 +191,16 @@ The Linux job works independently of SignPath. Windows submits the executable fr
 
 ### Separate release and Pages publication
 
-1. For the same reviewed commit, obtain the two Mac archives from **Desktop candidates**. Each signing run must show success for its target at that commit. Download only the `signed-linux-amd64` and `signed-windows-amd64` results from those runs with `gh run download RUN_ID -n signed-TARGET -D OUTPUT`. Keep all `.library.txt` inventories for comparison outside the upload directory.
-2. Stage the four desktop archives and the website's `red-suns-complete-game.zip`. For each signed archive also include the four files ending in `.sigstore.json`, `.cdx.json`, `.sha256` and `.sha256.sigstore.json`. The per-platform checksum file covers the archive and its CycloneDX inventory. The combined `SHA256SUMS` covers the five downloads. Run the following from the clean reviewed checkout with Cosign 3 on PATH, setting `STAGE` to the staging directory.
+1. Run **Desktop candidates** for the approved main commit and check all four jobs. Use its Windows ZIP and both ad hoc Mac ZIPs. For Linux, require a successful **Sign desktop download** run at the same commit. Download `gh run download RUN_ID -n signed-linux-amd64 -D OUTPUT`. Check each archive's original checksum. Compare all `.library.txt` inventories outside the upload directory. Never substitute a candidate for the signed Linux archive.
+2. Stage the four desktop archives and the website's `red-suns-complete-game.zip`. For the Linux archive alone, include the four files ending in `.sigstore.json`, `.cdx.json`, `.sha256` and `.sha256.sigstore.json`. The signed checksum file covers the archive and its CycloneDX inventory. The combined `SHA256SUMS` covers all five downloads. Run the following from the clean reviewed checkout with Cosign 3 on PATH, setting `STAGE` to the staging directory.
 
 ```sh
 (cd "$STAGE" && sha256sum *.zip *.tar.gz > SHA256SUMS && sha256sum -c SHA256SUMS)
 python3 internal/release/verify.py "$STAGE" "$(git rev-parse HEAD)"
 ```
 
-3. Verify the signed ZIP on Windows with `./internal/release/authenticode.ps1 -Executable 'SMS Engine/SMS Engine.exe'` against the extracted file. Complete the platform checks above. Stop on any failure. After approval, create and verify the annotated tag for that commit, then use `gh release create` with `--verify-tag`, the reviewed release notes and all 14 verified files. Keep the v1.25.0 downloads unchanged.
-4. For a separate Pages review, use a clean checkout of the published tag with the site dependencies, Cosign 3 and no previous website output. Run `romkit/build/site-env/bin/python internal/release/website.py`. This [verification tool](internal/release/website.py) downloads the release with GitHub CLI and repeats the [verification](internal/release/verify.py) against the tag commit before comparing the project ZIP and rendering. Check the Windows and Linux bundle links, Mac downloads and lesson links.
+3. Complete the platform checks above. Keep the Windows and Mac signing limitations visible. After approval, create and verify the annotated tag for that commit, then use `gh release create` with `--verify-tag`, the reviewed release notes and all ten verified files. Keep the v1.25.0 downloads unchanged.
+4. For a separate Pages review, use a clean checkout of the published tag with the site dependencies, Cosign 3 and no previous website output. Run `romkit/build/site-env/bin/python internal/release/website.py`. This [verification tool](internal/release/website.py) downloads the release with GitHub CLI and repeats the [verification](internal/release/verify.py) against the tag commit before comparing the project ZIP and rendering. Check the Linux bundle link, Windows and Mac notices, downloads and lesson links.
 
 After explicit Pages authorization, use another clean checkout and run the same tool with `--publish`. This repository already serves the root of **gh-pages**. Updates require the existing site marker, keep the custom domain from the Pages settings in the root `CNAME` file and use a fast-forward. Reserve `--initialize` for a repository without a Pages branch. GitHub may enable Pages automatically when the branch is created. If it reports that Pages is already enabled, verify the source and deployed commit before retrying. Check deployment with `gh api repos/marciodojr/mastersystem-design/pages`, compare `gh api repos/marciodojr/mastersystem-design/pages/builds/latest` with the submitted commit, then verify the [public website](https://omg.xyz.br/), all lesson links and release downloads. No PR check creates a release or deploys Pages.
 

@@ -7,7 +7,9 @@ VERSION = "v1.26.0"
 ARCHIVE = "red-suns-complete-game.zip"
 PLATFORMS = ("windows-amd64.zip", "macos-arm64.zip", "macos-amd64.zip", "linux-amd64.tar.gz")
 PACKAGES = {f"smsengine-{VERSION}-{platform}" for platform in PLATFORMS}
-SIGNED = {name for name in PACKAGES if "-macos-" not in name}
+# Published signing requirements are independent of the workflows we can run.
+SIGNED_TARGETS = {"linux-amd64": f"smsengine-{VERSION}-linux-amd64.tar.gz"}
+SIGNED = set(SIGNED_TARGETS.values())
 BASE = f"https://github.com/marciodojr/mastersystem-design/releases/download/{VERSION}/"
 PUBLIC = os.environ.get("SITE_RELEASE_DIR")
 GAME_LINK = BASE + ARCHIVE if PUBLIC else ARCHIVE
@@ -33,7 +35,11 @@ def render_install(doc, project):
         verified = checksums(Path(PUBLIC))
         if sha256(project.read_bytes()).hexdigest() != verified[ARCHIVE]:
             raise ValueError("Published game does not match the guide")
-        doc.select_one(".notice").string = f"SMS Engine {VERSION} · Download checksums and packages from GitHub Releases."
+        notice = doc.select_one(".notice")
+        notice.string = f"SMS Engine {VERSION} · "
+        link = doc.new_tag("a", href=BASE + "SHA256SUMS")
+        link.string = "SHA-256 checksums for all downloads"
+        notice.append(link)
         doc.select_one("#play-first a[download]")["href"] = BASE + ARCHIVE
         label = doc.new_tag("code")
         label.string = "SHA-256  " + verified[ARCHIVE]
