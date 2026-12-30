@@ -13,8 +13,7 @@
 | Website | [omg.xyz.br](https://omg.xyz.br/) |
 | Source | [marciodojr/mastersystem-design](https://github.com/marciodojr/mastersystem-design) |
 | License | [MIT](../../LICENSE). Review the bundled library license and generated dependency notices with the application. |
-| Download page during review | [Windows ZIP and code signing policy](https://github.com/marciodojr/mastersystem-design/blob/v1.26.0/SECURITY.md) on the public PR branch |
-| Install page | [Install page and code signing policy](https://omg.xyz.br/install.html#code-signing-policy) |
+| Download page | [Install page and code signing policy](https://omg.xyz.br/install.html#code-signing-policy) |
 | Current distribution | [v1.26.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.26.0). Extract the Windows x64 ZIP to run the app. |
 | Signing request | Windows Authenticode with timestamp for `SMS Engine.exe`. One executable per approved desktop release. |
 | Team and privacy | [Code signing policy](../../SECURITY.md). Repository owner reviews external changes and manually approves each signing request. |
@@ -27,7 +26,7 @@ We request signing for our Windows x64 desktop executable. We build from reviewe
 
 ## Enrollment checklist
 
-- Review the [Foundation conditions](https://signpath.org/terms) and privacy statement. Confirm the public website and download page link to the policy before claiming compliance. Provide the version branch link during review if the changes have not shipped yet.
+- Review the [Foundation conditions](https://signpath.org/terms) and privacy statement. Confirm the public website and download page link to the policy before claiming compliance. The [published Install page](https://omg.xyz.br/install.html) links the Windows download and credits SignPath.io and SignPath Foundation with approval pending.
 - After acceptance, authorize the [SignPath GitHub connector](https://docs.signpath.io/trusted-build-systems/github) for this repository only. Bind the project to the release workflow on main, permit a single executable in the GitHub artifact and require a human approver. Allow the CI account to submit requests only.
 - Record the first successful signing request, timestamped publisher, Windows verification and final archive check here. Enrollment and a trusted production test are still outstanding.
 
