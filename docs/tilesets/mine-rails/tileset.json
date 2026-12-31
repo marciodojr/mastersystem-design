@@ -1,0 +1,32 @@
+{
+  "id": "mine-rails",
+  "name": "Mine Rails",
+  "theme": "Underground",
+  "type": "Terrain",
+  "companion": "mine-carts",
+  "tags": ["cave", "cavern", "rock", "tunnel", "railway", "tracks", "trestle", "bridge", "gold", "ore", "water"],
+  "description": "Run a railway through a low tunnel and across a pool. Fit trestle supports under the rails and set seams of ore into the rock.",
+  "columns": 16,
+  "rows": 12,
+  "tileSize": 8,
+  "palette": {
+    "name": "Village daylight",
+    "slot": 0,
+    "colors": [16, 20, 24, 29, 46, 1, 6, 27, 47, 2, 7, 11, 37, 53, 62, 63]
+  },
+  "download": "mine-rails.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "Rails span an underground pool on a timber trestle between red rock walls flecked with gold and blue ore.",
+  "sheetAlt": "Rock walls, ceiling edges, mineral seams, rail sections, trestle posts and water reflections.",
+  "groups": [
+    {"id": 1, "name": "Rail bed", "x": 0, "y": 6, "width": 4, "height": 2, "places": [[0, 14]]},
+    {"id": 2, "name": "Bridge rail", "x": 14, "y": 6, "width": 2, "height": 2, "places": [[14, 14]]},
+    {"id": 3, "name": "Gold seam", "x": 8, "y": 0, "width": 2, "height": 2, "places": [[2, 16]]},
+    {"id": 4, "name": "Left support", "x": 0, "y": 10, "width": 2, "height": 2, "places": [[12, 16]]},
+    {"id": 5, "name": "Right support", "x": 2, "y": 10, "width": 2, "height": 2, "places": [[18, 16]]},
+    {"id": 6, "name": "Crossbeam", "x": 12, "y": 8, "width": 2, "height": 2, "places": [[14, 18]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

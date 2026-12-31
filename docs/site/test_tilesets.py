@@ -88,6 +88,53 @@ class TestTileSets(TestCase):
                 record.write_text(json.dumps(data | change), encoding="utf-8")
                 self.render()
 
+    def test_reject_duplicate_id(self):
+        shutil.copytree(self.source / "woodland-crossing", self.source / "woodland-crossing-copy")
+        with self.assertRaisesRegex(ValueError, "duplicate Tile Set ID"):
+            self.render()
+
+    def test_require_download_and_credits(self):
+        folder = self.source / "woodland-crossing"
+        record = folder / "tileset.json"
+        data = json.loads(record.read_text(encoding="utf-8"))
+        for field in ("creator", "license", "download"):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, f"missing {field}"):
+                incomplete = data.copy()
+                del incomplete[field]
+                record.write_text(json.dumps(incomplete), encoding="utf-8")
+                self.render()
+        record.write_text(json.dumps(data), encoding="utf-8")
+        (folder / data["download"]).unlink()
+        with self.assertRaisesRegex(ValueError, "missing or unreadable PNG"):
+            self.render()
+
+    def test_reject_unlisted_colors_in_sheet_and_scene(self):
+        folder = self.source / "woodland-crossing"
+        record = folder / "tileset.json"
+        data = json.loads(record.read_text(encoding="utf-8"))
+        original = record.read_bytes()
+        data["palette"]["colors"] = list(range(16))
+        record.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "woodland-crossing.png: pixel outside"):
+            self.render()
+        record.write_bytes(original)
+        shutil.copyfile(build.ROOT / "docs/tilesets/station-airlock/scene.png", folder / "scene.png")
+        with self.assertRaisesRegex(ValueError, "scene.png: pixel outside"):
+            self.render()
+
+    def test_art_and_record_alone_add_a_searchable_page(self):
+        source = build.ROOT / "docs/tilesets/station-airlock"
+        folder = self.source / source.name
+        folder.mkdir()
+        for name in ("tileset.json", "station-airlock.png", "scene.png"):
+            shutil.copyfile(source / name, folder / name)
+        self.add_sheet("snow-lane")
+        pages = self.render()
+        self.assertIn("tileset-station-airlock.html", pages)
+        cards = pages["tilesets.html"].select(".tile-card")
+        for query, themes in [("path", {"Woodland", "Snow village"}), ("airlock", {"Space station"})]:
+            self.assertEqual({c["data-theme"] for c in cards if query in c["data-search"].lower()}, themes)
+
     def test_public_build_links_native_file_without_inlining(self):
         with patch.object(tilesets, "PUBLIC", True), patch.object(check, "PUBLIC", True):
             pages = self.render()

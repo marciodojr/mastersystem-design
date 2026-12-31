@@ -149,6 +149,18 @@ func TestDesert(t *testing.T) {
 	verifyPair(t, loadSheet(t, "desert-canyon", "desert-oasis", 12), "canyon", "oasis", 12, 165, 321)
 }
 
+func TestSnowVillage(t *testing.T) {
+	verifyPair(t, loadSheet(t, "snow-lane", "snow-cabins", 12), "lane", "cabins", 12, 158, 318)
+}
+
+func TestUnderground(t *testing.T) {
+	verifyPair(t, loadSheet(t, "mine-rails", "mine-carts", 12), "rails", "carts", 12, 118, 220)
+}
+
+func TestSpaceStation(t *testing.T) {
+	verifyPair(t, loadSheet(t, "station-airlock", "station-cargo", 12), "airlock", "cargo", 12, 124, 284)
+}
+
 func outputDir() string {
 	if dir := os.Getenv("SMS_TILESET_OUTPUT"); dir != "" {
 		return dir

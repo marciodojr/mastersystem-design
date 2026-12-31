@@ -1,0 +1,32 @@
+{
+  "id": "station-airlock",
+  "name": "Station Airlock",
+  "theme": "Space station",
+  "type": "Terrain",
+  "companion": "station-cargo",
+  "tags": ["docking bay", "airlock", "space", "bulkhead", "deck", "hatch", "floor", "wall panels", "stars", "spaceport"],
+  "description": "Frame a sliding airlock with steel wall panels. Continue the blue guide lights over the deck and leave a view of the stars.",
+  "columns": 16,
+  "rows": 12,
+  "tileSize": 8,
+  "palette": {
+    "name": "Classic",
+    "slot": 0,
+    "colors": [0, 63, 3, 12, 48, 15, 51, 60, 21, 42, 7, 28, 49, 27, 45, 58]
+  },
+  "download": "station-airlock.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "A double door marked 07 opens onto a tiled docking bay under a star field. Bright arrows point to the door.",
+  "sheetAlt": "Stars, comets, deck plates, a large sliding airlock, lit wall panels, steel columns, grilles and guide lights.",
+  "groups": [
+    {"id": 1, "name": "Airlock 07", "x": 0, "y": 4, "width": 8, "height": 8, "places": [[12, 6]]},
+    {"id": 2, "name": "Deck plate", "x": 0, "y": 2, "width": 2, "height": 2, "places": [[4, 16]]},
+    {"id": 3, "name": "Guide light", "x": 6, "y": 2, "width": 2, "height": 2, "places": [[12, 14]]},
+    {"id": 4, "name": "Wall column", "x": 10, "y": 4, "width": 2, "height": 6, "places": [[10, 8]]},
+    {"id": 5, "name": "Window", "x": 12, "y": 6, "width": 2, "height": 2, "places": [[6, 10]]},
+    {"id": 6, "name": "Floor arrow", "x": 10, "y": 2, "width": 2, "height": 2, "places": [[14, 18]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

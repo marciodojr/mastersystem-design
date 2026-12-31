@@ -8,6 +8,7 @@ import shutil
 from struct import unpack
 
 from bs4 import BeautifulSoup
+from PIL import Image
 from downloads import PUBLIC
 
 SITE = Path(__file__).resolve().parent
@@ -17,15 +18,19 @@ def read_records(source):
     records = {}
     for path in sorted(source.glob("*/tileset.json")):
         sheet = json.loads(path.read_text(encoding="utf-8"))
-        key = sheet["id"]
-        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key) or key != path.parent.name:
+        key = sheet.get("id")
+        if not isinstance(key, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key):
+            raise ValueError(f"{path}: expected a lowercase Tile Set ID")
+        if key in records:
+            raise ValueError(f"{path}: duplicate Tile Set ID {key}")
+        if key != path.parent.name:
             raise ValueError(f"{path}: expected a unique lowercase ID matching the folder")
-        for field in ("name", "theme", "description", "creator", "sceneAlt", "sheetAlt"):
-            if not sheet[field].strip():
+        for field in ("name", "theme", "description", "creator", "license", "download", "scene", "sceneAlt", "sheetAlt"):
+            if not isinstance(sheet.get(field), str) or not sheet[field].strip():
                 raise ValueError(f"{key}: missing {field}")
         if sheet["type"] not in ("Terrain", "Objects") or sheet["license"] != "MIT":
             raise ValueError(f"{key}: unexpected sheet type or license")
-        if sheet["tileSize"] != 8 or min(sheet["rows"], sheet["columns"]) < 1:
+        if sheet["tileSize"] != 8 or any(type(sheet.get(k)) is not int or sheet[k] < 1 for k in ("rows", "columns")):
             raise ValueError(f"{key}: invalid tile grid")
         pal = sheet["palette"]
         if (not pal["name"] or pal["slot"] not in (0, 1) or len(pal["colors"]) != 16
@@ -41,14 +46,23 @@ def read_records(source):
     return records
 
 
-def copy_art(folder, output, filename, size):
+def swatch_rgb(value):
+    return tuple((value >> shift & 3) * 85 for shift in (0, 2, 4))
+
+
+def copy_art(folder, output, filename, size, palette):
     if not re.fullmatch(r"[a-z0-9-]+\.png", filename):
         raise ValueError(f"{folder}: expected a local PNG filename")
     path = folder / filename
-    with path.open("rb") as f:
-        header = f.read(24)
-    if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or unpack(">II", header[16:]) != size:
-        raise ValueError(f"{path}: expected a {size} PNG")
+    try:
+        with Image.open(path, formats=["PNG"]) as image:
+            if image.size != size or image.is_animated:
+                raise ValueError(f"{path}: expected a single {size} PNG")
+            colors = image.convert("RGBA").getcolors(maxcolors=len(palette))
+    except OSError as exc:
+        raise ValueError(f"{path}: missing or unreadable PNG") from exc
+    if colors is None or any(color not in palette for _, color in colors):
+        raise ValueError(f"{path}: pixel outside the advertised palette")
     target = Path("tilesets") / folder.name / filename
     (output / target).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(path, output / target)
@@ -63,11 +77,13 @@ def search_terms(sheet):
 def render_sheet(card, detail, sheet, companion, folder, output):
     cols, rows = sheet["columns"], sheet["rows"]
     width, height = cols * 8, rows * 8
-    native = copy_art(folder, output, sheet["download"], (width, height))
+    palette = sheet["palette"]
+    colors = {(*swatch_rgb(value), 255) for value in palette["colors"]}
+    native = copy_art(folder, output, sheet["download"], (width, height), colors)
     if not PUBLIC:
         # File URLs can open a local PNG in the tab even with a download attribute.
         encoded = b64encode((output / native).read_bytes()).decode("ascii")
-    scene = copy_art(folder, output, sheet["scene"], (256, 192))
+    scene = copy_art(folder, output, sheet["scene"], (256, 192), colors)
     card["data-theme"] = sheet["theme"]
     card["data-search"] = search_terms(sheet)
     card.select_one(".tile-link")["href"] = f'tileset-{sheet["id"]}.html'
@@ -99,10 +115,9 @@ def render_sheet(card, detail, sheet, companion, folder, output):
     else:
         detail.select_one(".pair").decompose()
 
-    palette = sheet["palette"]
     detail.select_one(".palette").string = f'{palette["name"]} palette · Slot {palette["slot"]}'
     for index, value in enumerate(palette["colors"]):
-        rgb = tuple((value >> shift & 3) * 85 for shift in (0, 2, 4))
+        rgb = swatch_rgb(value)
         label = f"Ink {index:X} · SMS {value:02X}"
         swatch = detail.new_tag("span", title=label, style=f"background:rgb{rgb}")
         swatch.string = label

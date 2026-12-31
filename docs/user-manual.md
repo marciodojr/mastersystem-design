@@ -459,7 +459,18 @@ To use the same groups in another project, [publish a copy to your library](tile
 
 Try [Woodland Crossing](tilesets/woodland-crossing/README.md) to download a sheet, match its colors with a bundled palette and place a timber bridge in a new map. Use [Woodland Pines](tilesets/woodland-pines/README.md) to plant pines and berry bushes, then place a fox on the bank. Both sheets use **Village daylight** in slot 0.
 
-Search for “seagull”, “rocks” or “boat” under **Seaside** to find [Seaside Pier](tilesets/seaside-pier/README.md). Place its jetty across the surf on [Seaside Shore](tilesets/seaside-shore/README.md). Both use **Design review** in slot 0. For an oasis, choose **Clear filters**, search for “pyramid”, “scorpion” or “palm” and pair [Desert Oasis](tilesets/desert-oasis/README.md) with [Desert Canyon](tilesets/desert-canyon/README.md). Keep **Village daylight** in slot 0 for both Desert sheets. Use a separate project for each palette to avoid recoloring a finished room.
+Use **Clear filters** before switching themes. Search for “path” to find both Woodland and Snow village. Select **Snow village** to narrow the results to Snow Lane. Open a result and follow **All Tile Sets** to return to the same search.
+
+| Theme | Try searching for | Terrain | Objects | Slot 0 |
+|---|---|---|---|---|
+| Woodland | path, bridge, fox | [Woodland Crossing](tilesets/woodland-crossing/README.md) | [Woodland Pines](tilesets/woodland-pines/README.md) | Village daylight |
+| Seaside | seagull, rocks, boat | [Seaside Shore](tilesets/seaside-shore/README.md) | [Seaside Pier](tilesets/seaside-pier/README.md) | Design review |
+| Desert | pyramid, scorpion, palm | [Desert Canyon](tilesets/desert-canyon/README.md) | [Desert Oasis](tilesets/desert-oasis/README.md) | Village daylight |
+| Snow village | path, lantern, snowman | [Snow Lane](tilesets/snow-lane/README.md) | [Snow Cabins](tilesets/snow-cabins/README.md) | Design review |
+| Underground | trestle, minecart, crystal | [Mine Rails](tilesets/mine-rails/README.md) | [Mine Carts](tilesets/mine-carts/README.md) | Village daylight |
+| Space station | airlock, robot, shuttle | [Station Airlock](tilesets/station-airlock/README.md) | [Station Cargo](tilesets/station-cargo/README.md) | Classic |
+
+Import the terrain first and follow its layout. Use the objects guide to place groups on the matching background. Use a separate project for each palette to avoid recoloring a finished room.
 
 In the importer, **Tab** and **Shift+Tab** move the blue border between enabled controls. Text fields put the caret at the end. Press **Enter** or **Space** to activate a focused button. While **Original** is active, Tab skips the read-only canvas. Focus **Indexed**, press **Space**, then press **Tab** to enter the grid. Use the arrow keys to move and **Space** to apply the current tool. In the palette, the arrow keys scroll the focused swatch into view.
 
