@@ -3,7 +3,7 @@ from hashlib import sha256
 import os
 from pathlib import Path
 
-VERSION = "v1.27.0"
+VERSION = "v1.28.0"
 RED_ARCHIVE = "red-suns-complete-game.zip"
 TIDE_ARCHIVE = "tidewatch-complete-game.zip"
 PROJECTS = {RED_ARCHIVE, TIDE_ARCHIVE}

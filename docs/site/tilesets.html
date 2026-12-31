@@ -1,0 +1,94 @@
+<div id="catalog">
+  <div class="catalog-head">
+    <div>
+      <h1>Tile Sets</h1>
+      <p class="lead">Download pixel art for your Master System maps.</p>
+    </div>
+    <a class="guide-link" href="#import">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6v15C9 18 5 18 2 18V3C6 3 9 3 12 6C15 3 18 3 22 3V18C18 18 15 18 12 21"/></svg>
+      How to import
+    </a>
+  </div>
+  <div id="filters" role="search" hidden>
+    <label class="tile-query">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+      <input type="search" id="query" aria-label="Search Tile Sets" placeholder="Search by name, object or tag" autocomplete="off">
+    </label>
+    <select id="theme" aria-label="Filter by theme"><option value="">All themes</option></select>
+  </div>
+  <div class="results-summary">
+    <span id="matches" role="status" aria-live="polite"></span>
+    <button type="button" id="clear" hidden>Clear filters</button>
+  </div>
+  <p id="no-matches" hidden>Try another object or choose a different theme.</p>
+  <div class="tile-grid">
+    <div class="tile-card">
+      <a class="tile-link"><img class="cover" alt="">
+        <div class="caption"><p class="kicker"></p><h2></h2><p class="dimensions"></p></div>
+      </a>
+      <a class="get-png" download>Download PNG</a>
+    </div>
+  </div>
+</div>
+
+<div id="sheet">
+  <a class="back" href="tilesets.html">← All Tile Sets</a>
+  <div class="sheet-hero">
+    <div class="sheet-info">
+      <div>
+        <p class="kicker"></p>
+        <h1></h1>
+        <p class="lead"></p>
+      </div>
+      <div>
+        <p class="dimensions"></p>
+        <div class="links">
+          <a class="get-png button" download>Download PNG</a>
+          <a href="#import">How to import</a>
+        </div>
+        <p class="credits"><span></span> · <a href="tilesets/LICENSE.txt"></a></p>
+      </div>
+    </div>
+    <figure>
+      <img class="scene" width="256" height="192" alt="">
+      <figcaption><span class="view-label">Sample map</span> <span class="pair">Pair with <a class="tile-link"></a></span></figcaption>
+    </figure>
+    <figure class="interior-view">
+      <img class="interior" width="256" height="192" alt="">
+      <figcaption>Interior</figcaption>
+    </figure>
+  </div>
+  <div class="sheet-layout">
+    <div>
+      <h2>Tile sheet <small>8 × 8 px tiles</small></h2>
+      <img class="native" alt="">
+      <p class="palette"></p>
+      <div class="swatches"></div>
+    </div>
+    <div class="groups">
+      <h2>Make a group</h2>
+      <p>In <strong>Tiles → Editor</strong>, press <strong>Shift+M</strong>. Select a rectangle below and choose <strong>Create group</strong>. Count from zero at the top left.</p>
+      <table>
+        <thead><tr><th>Group</th><th>Columns</th><th>Rows</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="placement"></p>
+    </div>
+  </div>
+</div>
+
+<section id="import">
+  <h2>How to import a Tile Set</h2>
+  <p>In <a href="install.html">SMS Engine</a>, open a project or choose <strong>New project</strong> on Welcome. Pick the instructions that match where your artwork is stored.</p>
+  <div class="import-paths">
+    <div>
+      <h3><a href="import-tilesets.html#from-a-png">From a PNG →</a></h3>
+      <p>For a website download, use <strong>Tiles → Import</strong>. Match the palette, choose <strong>Original size</strong> and create a group for your map.</p>
+    </div>
+    <div>
+      <h3><a href="import-tilesets.html#from-the-library">From the library →</a></h3>
+      <p>For a bundled or previously published sheet, use <strong>Tiles → Library → Browse</strong>. Import an editable copy with its saved groups and artwork palettes.</p>
+    </div>
+  </div>
+  <a href="import-tilesets.html#reuse-a-sheet-in-another-project">Save a downloaded sheet to the library →</a>
+</section>

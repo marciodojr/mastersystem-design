@@ -1,0 +1,39 @@
+{
+  "id": "furnace-descent",
+  "name": "Furnace Descent",
+  "theme": "Hell",
+  "type": "Terrain",
+  "companion": "furnace-gates",
+  "tags": ["cracked stone", "ash pit", "jagged stairs", "steps", "embers", "furnace", "brick wall", "molten", "flue"],
+  "description": "Follow fiery chevrons down broken steps between two ash pits. End the descent at a furnace wall.",
+  "columns": 16,
+  "rows": 12,
+  "tileSize": 8,
+  "palette": {
+    "name": "Village daylight",
+    "slot": 0,
+    "colors": [16, 20, 24, 29, 46, 1, 6, 27, 47, 2, 7, 11, 37, 53, 62, 63]
+  },
+  "download": "furnace-descent.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "Two molten channels flank a staircase marked with orange chevrons. The steps end at a brick wall.",
+  "sheetAlt": "Cracked basalt, ash, two flights of jagged steps, molten channels, scorched brick, grilles and embers.",
+  "groups": [
+    {"id": 1, "name": "Jagged stairs", "x": 0, "y": 2, "width": 8, "height": 2, "places": [[12, 2]]},
+    {"id": 2, "name": "Broken stairs", "x": 8, "y": 2, "width": 8, "height": 2, "places": [[12, 4]]},
+    {"id": 3, "name": "Ash pit", "x": 12, "y": 0, "width": 2, "height": 2, "places": [[2, 4]]},
+    {"id": 4, "name": "Cracked stone", "x": 2, "y": 0, "width": 2, "height": 2, "places": [[2, 0]]},
+    {"id": 5, "name": "Molten channel", "x": 4, "y": 4, "width": 4, "height": 2, "places": [[6, 4]]},
+    {"id": 6, "name": "Furnace wall", "x": 0, "y": 6, "width": 2, "height": 6, "places": [[10, 14]]},
+    {"id": 7, "name": "Wall pier", "x": 2, "y": 6, "width": 2, "height": 6, "places": [[8, 14]]},
+    {"id": 8, "name": "Grated flue", "x": 6, "y": 6, "width": 2, "height": 6, "places": [[4, 14]]},
+    {"id": 9, "name": "Embers", "x": 10, "y": 10, "width": 2, "height": 2, "places": [[10, 20]]},
+    {"id": 10, "name": "Threshold", "x": 8, "y": 8, "width": 2, "height": 2, "places": [[12, 12]]},
+    {"id": 11, "name": "Ember marker", "x": 14, "y": 8, "width": 2, "height": 2, "places": [[14, 12]]},
+    {"id": 12, "name": "West rim", "x": 8, "y": 4, "width": 2, "height": 2, "places": [[10, 6]]},
+    {"id": 13, "name": "East rim", "x": 10, "y": 4, "width": 2, "height": 2, "places": [[20, 6]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

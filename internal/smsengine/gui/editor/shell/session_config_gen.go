@@ -172,14 +172,14 @@ var ProjectIcons = [...]struct {
 	{"Emblems", [8]string{"Heart lock", "Infinity", "Yin yang", "Crosshair", "Badge", "Peace", "Sparkle", "Chevrons"}},
 }
 
-const ReleaseVersion = "v1.27.0"
-const ReleaseName = "Tidewatch"
+const ReleaseVersion = "v1.28.0"
+const ReleaseName = "Themed Tile Sets"
 const ReleaseDate = "December 31, 2026"
 
 var ReleaseHighlights = [...]ui.DialogPrompt{
-	{Title: "Defend Lantern Pier", Message: "Build six towers, try 24 upgrades and use 18 items to stop the fleet across 30 waves."},
-	{Title: "Choose your course", Message: "Switch between Red Suns and Tidewatch with the arrows on Welcome. Each course keeps its own Practice folder."},
-	{Title: "Play a fresh copy", Message: "Open the Tidewatch menu to launch the finished game. Listen for the beacon bell and try a Bolt at the bend."},
+	{Title: "Find a Tile Set", Message: "Search the website for a bridge or a fox. Choose from 36 sheets across 18 themes."},
+	{Title: "Bring it into Map", Message: "Follow the illustrated guide to import a PNG or copy a grouped Tile Set from the library."},
+	{Title: "Step inside", Message: "Explore both sides of the doors in Mansion, Asylum and Skyscraper. Each pair shares one palette."},
 }
 var LessonPages = [...]string{
 	"01-palettes.html",

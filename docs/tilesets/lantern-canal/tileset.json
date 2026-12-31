@@ -1,0 +1,36 @@
+{
+  "id": "lantern-canal",
+  "name": "Lantern Canal",
+  "theme": "Oriental village",
+  "type": "Terrain",
+  "companion": "lantern-garden",
+  "tags": ["garden path", "canal", "bank", "lotus", "arched bridge", "stone", "wall", "fence", "water"],
+  "description": "Cross a lotus canal on a red arched bridge. Lay a stone path through the garden and turn it along the wall.",
+  "columns": 16,
+  "rows": 12,
+  "tileSize": 8,
+  "palette": {
+    "name": "Design review",
+    "slot": 0,
+    "colors": [0, 16, 1, 6, 27, 47, 20, 24, 45, 36, 57, 18, 23, 43, 58, 63]
+  },
+  "download": "lantern-canal.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "A red bridge crosses a canal between two stone paths leading to a garden wall.",
+  "sheetAlt": "A tiled wall, garden paving, bamboo fences, lotus pads, canal banks and two halves of a red bridge.",
+  "groups": [
+    {"id": 1, "name": "Arched bridge", "x": 0, "y": 8, "width": 8, "height": 4, "places": [[12, 12]]},
+    {"id": 2, "name": "South span", "x": 8, "y": 8, "width": 8, "height": 4, "places": [[12, 16]]},
+    {"id": 3, "name": "Garden wall", "x": 0, "y": 0, "width": 2, "height": 8, "places": [[10, 0]]},
+    {"id": 4, "name": "Garden path", "x": 4, "y": 2, "width": 4, "height": 2, "places": [[14, 8]]},
+    {"id": 5, "name": "Paver", "x": 2, "y": 2, "width": 2, "height": 2, "places": []},
+    {"id": 6, "name": "North bank", "x": 8, "y": 4, "width": 4, "height": 2, "places": [[0, 12]]},
+    {"id": 7, "name": "South bank", "x": 12, "y": 4, "width": 4, "height": 2, "places": [[0, 18]]},
+    {"id": 8, "name": "Lotus", "x": 10, "y": 6, "width": 2, "height": 2, "places": [[6, 16]]},
+    {"id": 9, "name": "Fence", "x": 2, "y": 6, "width": 6, "height": 2, "places": [[8, 22]]},
+    {"id": 10, "name": "Lawn", "x": 8, "y": 0, "width": 2, "height": 2, "places": [[12, 8]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

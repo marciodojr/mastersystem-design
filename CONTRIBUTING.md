@@ -148,7 +148,7 @@ The [application icon](internal/brand/icon-32.png) uses the three stripes from W
 
 Edit the [Red Suns](docs/guides/red-suns/README.md) and [Tidewatch](docs/guides/tidewatch/README.md) Markdown and their subject folders for both the repository guides and website. Keep the existing Red Suns URLs. The [site builder](docs/site/build.py) gives Tidewatch its own page and media names. The first column of the **Course** table supplies the lesson order and labels. Keep other guide pages linked from a lesson. The [layout](docs/site/layout.html) owns the overview, installation information and navigation.
 
-The [published website](https://omg.xyz.br/) links to the [v1.27.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.27.0). A PR preview includes both project ZIPs and keeps lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
+The [published website](https://omg.xyz.br/) links to the [v1.28.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.28.0). A PR preview includes both project ZIPs and keeps lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
 
 ```sh
 python3 -m venv romkit/build/site-env
@@ -158,6 +158,42 @@ romkit/build/site-env/bin/python docs/site/check.py
 ```
 
 Open **romkit/build/website/index.html**. Rerun the last two commands after edits. Check links to sections in other lessons, wide tables, GIF controls, audio and the Go exercise. The [preview workflow](.github/workflows/website.yml) checks local links and compares rendered text, code, tables and media with the guide. The build also packages **red-suns-complete-game.zip** from the [complete project](romkit/examples/redsuns/complete-game/). It builds **tidewatch-complete-game.zip** from the [Tidewatch starter](romkit/examples/tidewatch/starter/) with the [Lesson 6 manifest and Lesson 7 opening](romkit/examples/tidewatch/checkpoints/). Compare each extracted project with its finished lesson and the installed package build. Include only each project’s manifest, declared Go sources, generated declarations and license. Keep shell commands and checkpoint files out of the reader steps. Generated files stay in the ignored build directory. Publishing to GitHub Pages is a separate release step.
+
+### Check the Tile Set catalog
+
+The [catalog generator](docs/site/tilesets.py) discovers each `docs/tilesets/<id>/tileset.json`. To add a card, detail page and sitemap entry, supply the record, native PNG and a sample map. The [catalog tests](docs/site/test_tilesets.py) exercise this with [Station Airlock](docs/tilesets/station-airlock/tileset.json).
+
+1. Choose a unique lowercase ID with letters, digits and hyphens. Create the matching folder under [docs/tilesets](docs/tilesets/). Use [Snow Lane](docs/tilesets/snow-lane/tileset.json) or [Snow Cabins](docs/tilesets/snow-cabins/tileset.json) as a template.
+2. Set `id`, `name`, `theme`, `type` (`Terrain` or `Objects`), a unique `description` and searchable `tags`. Include the creator and MIT license. Keep the license notice with the artwork. Supply `sheetAlt` for the sheet and `sceneAlt` for the assembled map.
+3. Save the native sheet as `<id>.png` and set `download` to that filename. Give its tile counts in `columns` and `rows`, with `tileSize` set to 8. Set `scene` to `scene.png` and include a 256 × 192 map. Use the same 16 SMS colors for both PNGs. Record the palette name, game slot and values in ink order. The build checks every pixel against the swatches, including opacity.
+4. Give each named group an ID and a rectangle in 8 × 8 tiles. Count columns and rows from zero. Set `places` to the top-left map positions of each stamp. An empty list leaves a spare off the map. When a pair is ready, link the two records with reciprocal `companion` IDs and match their theme and palette. A single sheet can omit `companion`.
+5. Run the [preview commands](#preview-the-course-website), including the dependency install for Pillow, and `romkit/build/site-env/bin/python -m unittest discover -s docs/site`. Find the new card by tag, check the group table and compare the downloaded bytes with the source. Confirm `tileset-<id>.html` appears once in the generated sitemap. The page list and search data come from the records.
+
+For two views, follow [Mansion Drive](docs/tilesets/mansion-drive/tileset.json). Keep the exterior in `scene`. Add `interior` with a separate 256 × 192 PNG and describe it in `interiorAlt`. Tag both sheets with “interior” and “exterior”. Check both views with scripting off, then enable it and try both searches under the same theme.
+
+In the extracted preview, open **Tile Sets** and search for “path”. Switch between **Woodland** and **Snow village**. Open a result and return to the catalog. Check that the filters persist. Choose **Clear filters**, search for “airlock” and try a theme with no matches. With JavaScript off, follow each card and save the PNG. See [milestone 183](docs/milestones/183-contrasting-themes.md) for the browser and import checks.
+
+Edit the [illustrated import tutorial](docs/tilesets/README.md) once for the repository and website. Under **How to import**, test both **From a PNG** and **From the library** in the extracted preview. The website renders the Markdown as `import-tilesets.html`, rewrites the sheet links and copies the referenced editor images. Include any additional source images in the [website workflow](.github/workflows/website.yml). See the [library round trip](docs/milestones/181-import-tile-sets.md#verification).
+
+### Rebuild the Tile Set examples
+
+The [Woodland Crossing download](docs/tilesets/woodland-crossing/README.md) uses the bundled **Village daylight** palette. Each digit in [sheet.txt](docs/tilesets/woodland-crossing/sheet.txt) is a hexadecimal ink index. Spaces divide 16-pixel blocks. Each pair of digits in [scene.txt](docs/tilesets/woodland-crossing/scene.txt) selects a block by row and column. Keep the [catalog record](docs/tilesets/woodland-crossing/tileset.json) and its ordered SMS color values in sync with the art.
+
+The [Woodland Pines record](docs/tilesets/woodland-pines/tileset.json) defines rectangular groups on its [objects sheet](docs/tilesets/woodland-pines/sheet.txt). Each entry in `places` gives a top-left column and row in 8 × 8 tiles on the crossing. An empty list keeps an alternate pose off the sample map.
+
+[Seaside](docs/tilesets/seaside-shore/README.md) uses **Design review**. [Desert](docs/tilesets/desert-canyon/README.md) uses **Village daylight**. Keep each terrain group on whole 2 × 2 blocks. Its example placements must agree with the layout. Place objects in whole 8 × 8 tiles. Check the opaque backgrounds against the terrain at each position.
+
+For [building pairs](docs/tilesets/buildings_test.go), add `interior.txt` alongside `scene.txt` on the terrain sheet. Use `interiorPlaces` for groups stamped inside. Keep the same doorway bounds and placement in both rooms. The generated two-room projects use **Up** to enter and **Down** to return.
+
+For the worked examples, keep the editable grids, enlarged preview and placement guide alongside the catalog images. [The Go tests](docs/tilesets/woodland_test.go) import both sheets independently, stamp the advertised groups and check the saved maps. Follow `TestSnowVillage` to add a replay for another pair.
+
+Run `CGO_ENABLED=0 go test -count=1 -v ./docs/tilesets` to check the native downloads, previews, saved sheets, bridge lengths and combined scenes. After editing the source grids, append `-redraw-tilesets` to regenerate all example PNGs or `-redraw-woodland` for Woodland alone. Review them at native size and rerun without the flag. See the [bridge](docs/milestones/179-woodland-crossing.md#repeat-the-checks), [outdoor](docs/milestones/182-outdoor-themes.md#repeat-the-checks) and [contrasting theme](docs/milestones/183-contrasting-themes.md#repeat-the-checks) replays before changing the recorded cartridge results.
+
+### Check the sitemap
+
+Add new public HTML pages to `pages` in the [site builder](docs/site/build.py). Each build writes `sitemap.xml` and `robots.txt` beside `index.html` in the preview. The sitemap uses each page’s canonical URL once, including `https://omg.xyz.br/` for the homepage. Downloads, media and search filters stay out of the page list. Keep source files outside the preview directory. Rebuilding removes retired SMS Engine pages from that directory.
+
+Run the build and [site check](docs/site/check.py) above. Check the reported page count and run `romkit/build/site-env/bin/python -m unittest discover -s docs/site` to test additions, renames and removals. After an [authorized deployment](#separate-release-and-pages-publication), verify that `/robots.txt` advertises `https://omg.xyz.br/sitemap.xml` and the public sitemap matches the reviewed build.
 
 ## Package and verify the desktop release
 
@@ -180,7 +216,7 @@ The [code signing policy](SECURITY.md) covers v1.26.0 onward. Use the [version w
 
 The [signing workflow](.github/workflows/sign.yml) runs by manual dispatch on `main` only. It builds from source in that run. Keep the `smsengine-signing` environment restricted to the main branch with owner review and administrator bypass disabled. Review the source SHA before approving each job. The owner can approve a dispatch they started. The workflow never tags, creates a release or deploys Pages.
 
-Windows publisher signing and Apple Developer ID signing and notarization are planned for a later release. For v1.27.0, dispatch only the Linux signing job. Keep the Windows integration available for testing after enrollment. Before using it, complete the [SignPath enrollment checklist](docs/milestones/165-windows-signing.md). Configure a ZIP artifact with exactly one `SMS Engine.exe` at its root. The signing policy must require approval and a trusted timestamp. Set environment variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` and `SIGNPATH_SIGNING_POLICY_SLUG` to the provider's actual values. Store the submitter token only as an environment secret with `gh secret set SIGNPATH_API_TOKEN --env smsengine-signing`. Use the interactive prompt. Never include a token in a command line, issue or PR.
+Windows publisher signing and Apple Developer ID signing and notarization are planned for a later release. For v1.28.0, dispatch only the Linux signing job. Keep the Windows integration available for testing after enrollment. Before using it, complete the [SignPath enrollment checklist](docs/milestones/165-windows-signing.md). Configure a ZIP artifact with exactly one `SMS Engine.exe` at its root. The signing policy must require approval and a trusted timestamp. Set environment variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` and `SIGNPATH_SIGNING_POLICY_SLUG` to the provider's actual values. Store the submitter token only as an environment secret with `gh secret set SIGNPATH_API_TOKEN --env smsengine-signing`. Use the interactive prompt. Never include a token in a command line, issue or PR.
 
 ```sh
 gh workflow run sign.yml --ref main -f target=linux-amd64

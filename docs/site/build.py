@@ -1,9 +1,10 @@
-"""Build the course website from each game’s Markdown guide."""
+"""Build the SMS Engine website from the game guides and Tile Set records."""
 from dataclasses import dataclass
 import json
 import os
 import re
 import shutil
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -11,6 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from bs4 import BeautifulSoup
 from downloads import RED_ARCHIVE, TIDE_ARCHIVE, VERSION, project_link, render_install
 from markdown_it import MarkdownIt
+import tilesets
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parents[1]
@@ -78,7 +80,7 @@ def package_game(game):
         archive.writestr(ZipInfo(f"{game.folder}/LICENSE"), (ROOT / "LICENSE").read_bytes(), ZIP_DEFLATED)
 
 
-def read_guide(game, source):
+def read_markdown(source):
     doc = BeautifulSoup(MARKDOWN.render(source.read_text(encoding="utf-8")), "html.parser")
     # Match the heading fragments already used by the guide on GitHub.
     ids = set()
@@ -91,6 +93,11 @@ def read_guide(game, source):
             anchor = f"{slug}-{n}"
         heading["id"] = anchor
         ids.add(anchor)
+    return doc
+
+
+def read_guide(game, source):
+    doc = read_markdown(source)
     for a in doc.select("a[href]"):
         # Keep the repository guide's public links usable in an offline preview.
         if a["href"] == WEBSITE + "install.html":
@@ -197,18 +204,22 @@ def add_lesson(doc, lesson, name, course, game):
     doc.select_one("#lesson").append(lesson)
 
 
-def add_metadata(doc, name, game):
-    canonical = WEBSITE if name == "index.html" else WEBSITE + name
+def page_url(name):
+    return WEBSITE if name == "index.html" else WEBSITE + quote(name)
+
+
+def add_metadata(doc, name, description):
+    canonical = page_url(name)
     heading = doc.h1.get_text()
     title = heading if "SMS Engine" in heading else heading + " · SMS Engine"
     if name == "index.html":
         title = "SMS Engine · " + heading.rstrip(".")
+    elif name == "tilesets.html":
+        title = "Master System Tile Sets · SMS Engine"
+    elif name.startswith("tileset-"):
+        title = heading + " Tile Set · SMS Engine"
     doc.title.string = title
     doc.head.append(doc.new_tag("link", rel="canonical", href=canonical))
-    description = {
-        "index.html": "Draw, build and play Master System games in one desktop editor and emulator.",
-        "install.html": "Download SMS Engine for Windows, macOS or Linux and try the complete Escape the Red Suns game.",
-    }.get(name, game.description)
 
     def meta(key, value):
         attr = "property" if key.startswith("og:") else "name"
@@ -232,6 +243,29 @@ def add_metadata(doc, name, game):
     meta("twitter:description", description)
     meta("twitter:image", WEBSITE + "icons/sms-engine-wide.png")
     meta("twitter:image:alt", alt)
+
+
+def write_pages(pages):
+    # Retire old generated pages when a lesson is renamed in a local preview.
+    for path in OUTPUT.rglob("*.html"):
+        name = path.relative_to(OUTPUT).as_posix()
+        if name not in pages:
+            old = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+            if (old.find("link", rel="canonical", href=page_url(name))
+                    and old.select_one('meta[property="og:site_name"][content="SMS Engine"]')):
+                path.unlink()
+
+    sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    for name in sorted(pages, key=page_url):
+        path = OUTPUT / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(pages[name]), encoding="utf-8")
+        entry = ET.SubElement(sitemap, "url")
+        ET.SubElement(entry, "loc").text = page_url(name)
+    ET.indent(sitemap)
+    ET.ElementTree(sitemap).write(OUTPUT / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+    (OUTPUT / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\n\nSitemap: {WEBSITE}sitemap.xml\n", encoding="utf-8", newline="\n")
 
 
 def check_links(pages):
@@ -269,7 +303,16 @@ def main():
     layout = (SITE / "layout.html").read_text(encoding="utf-8")
     pages = {f"{key}.html": template(layout, key) for key in ("index", "install")}
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    owners = {}
+    descriptions = {
+        "index.html": "Draw, build and play Master System games in one desktop editor and emulator.",
+        "install.html": "Download SMS Engine for Windows, macOS or Linux and try the complete Escape the Red Suns game.",
+        "import-tilesets.html": "Import a PNG or copy a Tile Set from the SMS Engine library. Check colors, place a named group in Map and reuse it in another project.",
+    }
+    guide = read_markdown(ROOT / "docs/tilesets/README.md")
+    pages["import-tilesets.html"] = tilesets.import_guide(template(layout, "tilesets"), guide, OUTPUT)
+    for name, doc, description in tilesets.pages(template(layout, "tilesets"), ROOT / "docs/tilesets", OUTPUT):
+        pages[name] = doc
+        descriptions[name] = description
     for game in COURSES:
         guides, course = read_course(game)
         if game == RED:
@@ -277,7 +320,7 @@ def main():
         for name, lesson in guides.items():
             if name in pages:
                 raise ValueError(f"Duplicate course URL: {name}")
-            owners[name] = game
+            descriptions[name] = game.description
             pages[name] = template(layout, "tutorials")
             add_lesson(pages[name], lesson, name, course, game)
         for folder in ("images", "audio"):
@@ -291,8 +334,8 @@ def main():
     shutil.copyfile(ROOT / "docs/images/frontend/map-1160.png", OUTPUT / "map-1160.png")
     check_links(pages)
     for name, doc in pages.items():
-        add_metadata(doc, name, owners.get(name, RED))
-        (OUTPUT / name).write_text(str(doc), encoding="utf-8")
+        add_metadata(doc, name, descriptions[name])
+    write_pages(pages)
     print(f"Built and checked {len(pages)} pages. Open {OUTPUT / 'index.html'}")
 
 

@@ -1,0 +1,36 @@
+{
+  "id": "metro-junction",
+  "name": "Metro Junction",
+  "theme": "Metropolis",
+  "type": "Terrain",
+  "companion": "metro-express",
+  "tags": ["railway", "elevated tracks", "street", "road", "sidewalk", "platform", "signal", "intersection", "crosswalk", "moon", "city", "skyline"],
+  "description": "Run elevated rails between two piers. Add crossings and turn the sidewalk around the corner of a busy junction.",
+  "columns": 16,
+  "rows": 12,
+  "tileSize": 8,
+  "palette": {
+    "name": "Design review",
+    "slot": 0,
+    "colors": [0, 16, 1, 6, 27, 47, 20, 24, 45, 36, 57, 18, 23, 43, 58, 63]
+  },
+  "download": "metro-junction.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "A railway crosses a four-way junction above striped crossings. Lights dot the skyline beneath a full moon.",
+  "sheetAlt": "A full moon, rooftops, steel spans, a station platform, support pier, sidewalk corners, lane markings and crossings.",
+  "groups": [
+    {"id": 1, "name": "Elevated track", "x": 0, "y": 6, "width": 2, "height": 2, "places": [[14, 10]]},
+    {"id": 2, "name": "Signal span", "x": 2, "y": 6, "width": 2, "height": 2, "places": [[10, 10]]},
+    {"id": 3, "name": "Platform", "x": 4, "y": 6, "width": 2, "height": 2, "places": [[26, 10]]},
+    {"id": 4, "name": "Pier", "x": 0, "y": 8, "width": 2, "height": 4, "places": [[10, 12], [20, 12]]},
+    {"id": 5, "name": "Sidewalk", "x": 2, "y": 8, "width": 2, "height": 2, "places": [[6, 14]]},
+    {"id": 6, "name": "Zebra crossing", "x": 6, "y": 10, "width": 2, "height": 2, "places": [[12, 14]]},
+    {"id": 7, "name": "Side crossing", "x": 8, "y": 10, "width": 2, "height": 2, "places": [[10, 16]]},
+    {"id": 8, "name": "Center line", "x": 2, "y": 10, "width": 2, "height": 2, "places": [[6, 18]]},
+    {"id": 9, "name": "Full moon", "x": 8, "y": 0, "width": 6, "height": 6, "places": [[14, 0]]},
+    {"id": 10, "name": "Distant blocks", "x": 0, "y": 2, "width": 8, "height": 4, "places": [[0, 6]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

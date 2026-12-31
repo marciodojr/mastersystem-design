@@ -1,0 +1,40 @@
+{
+  "id": "desert-oasis",
+  "name": "Desert Oasis",
+  "theme": "Desert",
+  "type": "Objects",
+  "companion": "desert-canyon",
+  "tags": ["palms", "date palm", "tent", "camp", "well", "camel", "caravan", "cactus", "rug", "pottery", "pyramids", "scorpions", "ruins"],
+  "description": "Set two pyramids on the canyon rim and pitch a striped tent beside the well. Place a red scorpion and a blue one on opposite banks.",
+  "columns": 16,
+  "rows": 12,
+  "tileSize": 8,
+  "palette": {
+    "name": "Village daylight",
+    "slot": 0,
+    "colors": [16, 20, 24, 29, 46, 1, 6, 27, 47, 2, 7, 11, 37, 53, 62, 63]
+  },
+  "download": "desert-oasis.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "Two pyramids look down on a palm-lined oasis with a striped tent and well. Red and blue scorpions stand on opposite banks near a pack camel.",
+  "sheetAlt": "Two palms, a tent, covered well, flowering cactus, rug, camel, pots, pennant, two pyramid sizes and two scorpions with raised tails.",
+  "groups": [
+    {"id": 1, "name": "Date palm", "x": 0, "y": 0, "width": 4, "height": 6, "places": [[4, 8], [24, 8]]},
+    {"id": 2, "name": "Young palm", "x": 9, "y": 4, "width": 3, "height": 4, "places": [[20, 6]]},
+    {"id": 3, "name": "Striped tent", "x": 4, "y": 0, "width": 6, "height": 4, "places": [[8, 6]]},
+    {"id": 4, "name": "Covered well", "x": 10, "y": 0, "width": 4, "height": 4, "places": [[16, 7]]},
+    {"id": 5, "name": "Flowering cactus", "x": 14, "y": 0, "width": 2, "height": 4, "places": [[4, 14], [28, 11]]},
+    {"id": 6, "name": "Woven rug", "x": 0, "y": 6, "width": 4, "height": 2, "places": [[9, 10]]},
+    {"id": 7, "name": "Pack camel", "x": 4, "y": 4, "width": 5, "height": 4, "places": [[24, 16]]},
+    {"id": 8, "name": "Water jar", "x": 12, "y": 4, "width": 2, "height": 2, "places": [[14, 8]]},
+    {"id": 9, "name": "Clay pot", "x": 12, "y": 6, "width": 2, "height": 2, "places": [[13, 10]]},
+    {"id": 10, "name": "Pennant", "x": 14, "y": 4, "width": 2, "height": 4, "places": [[2, 9]]},
+    {"id": 11, "name": "Great pyramid", "x": 0, "y": 8, "width": 7, "height": 4, "places": [[2, 0]]},
+    {"id": 12, "name": "Small pyramid", "x": 7, "y": 8, "width": 5, "height": 4, "places": [[25, 0]]},
+    {"id": 13, "name": "Red scorpion", "x": 12, "y": 8, "width": 4, "height": 2, "places": [[4, 18]]},
+    {"id": 14, "name": "Blue scorpion", "x": 12, "y": 10, "width": 4, "height": 2, "places": [[24, 14]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

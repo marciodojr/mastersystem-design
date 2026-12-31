@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'docs/site/**'
+      - 'docs/tilesets/**'
       - 'romkit/examples/redsuns/complete-game/**'
       - 'romkit/examples/tidewatch/starter/**'
       - 'romkit/examples/tidewatch/checkpoints/**'
@@ -10,6 +11,8 @@ on:
       - 'docs/guides/red-suns/**'
       - 'docs/guides/tidewatch/**'
       - 'docs/images/frontend/map-1160.png'
+      - 'docs/images/frontend/library-browse-848.png'
+      - 'docs/images/frontend/group-colors-848.png'
       - '.github/workflows/website.yml'
 
 permissions:

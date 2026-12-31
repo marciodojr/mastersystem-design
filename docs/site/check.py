@@ -1,21 +1,26 @@
-"""Check the generated course against the original Markdown and media."""
+"""Check the generated website against the original guides, downloads and media."""
+from base64 import b64decode
 from filecmp import cmp
 from pathlib import Path
 from struct import unpack
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 
-from build import COURSES, MARKDOWN, OUTPUT, ROOT, WEBSITE
+from build import COURSES, MARKDOWN, OUTPUT, ROOT, WEBSITE, page_url
 from downloads import BASE, PUBLIC, SIGNED, checksums
+from tilesets import read_records, search_terms
 
 
 def check_brand(doc, page):
-    url = WEBSITE + ("" if page.name == "index.html" else page.name)
+    url = page_url(page.relative_to(OUTPUT).as_posix())
     if [link.get("href") for link in doc.select('head link[rel="canonical"]')] != [url]:
         raise ValueError(f"{page.name}: expected one canonical URL at {url}")
     if not doc.select_one('header .brand img[src="icons/icon-32.png"]'):
         raise ValueError(f"{page.name}: missing SMS Engine mark")
+    if not doc.select_one('header nav a[href="tilesets.html"]'):
+        raise ValueError(f"{page.name}: missing Tile Sets navigation")
     if not doc.select_one('footer a[href="install.html#code-signing-policy"]'):
         raise ValueError(f"{page.name}: missing code signing policy link")
 
@@ -47,6 +52,28 @@ def check_brand(doc, page):
         check_png(link["href"], (size, size))
     if not doc.head.select_one('link[rel="icon"][href="favicon.ico"]'):
         raise ValueError(f"{page.name}: missing favicon")
+    return url
+
+
+def check_sitemap(urls):
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    root = ET.parse(OUTPUT / "sitemap.xml").getroot()
+    if root.tag != ns + "urlset":
+        raise ValueError("Expected a sitemap urlset")
+    found = set()
+    for entry in root:
+        locations = entry.findall(ns + "loc")
+        if entry.tag != ns + "url" or len(locations) != 1 or not locations[0].text:
+            raise ValueError("Expected one loc per sitemap URL")
+        url = locations[0].text
+        if url in found:
+            raise ValueError(f"Duplicate sitemap URL: {url}")
+        found.add(url)
+    if found != urls:
+        raise ValueError(f"Sitemap mismatch. Missing {sorted(urls - found)}, extra {sorted(found - urls)}")
+    robots = (OUTPUT / "robots.txt").read_text(encoding="utf-8").splitlines()
+    if robots != ["User-agent: *", "Allow: /", "", f"Sitemap: {WEBSITE}sitemap.xml"]:
+        raise ValueError("robots.txt must allow crawling and point to the public sitemap")
 
 
 def check_signing_policy(doc):
@@ -64,6 +91,93 @@ def check_png(name, size):
         header = file.read(24)
     if header[:8] != b"\x89PNG\r\n\x1a\n" or unpack(">II", header[16:]) != size:
         raise ValueError(f"{name}: expected a {size} PNG")
+
+
+def check_import_links(doc, name):
+    # A link to another valid section passes the general broken-link check.
+    routes = ("from-a-png", "from-the-library", "reuse-a-sheet-in-another-project")
+    for anchor in routes:
+        target = f"import-tilesets.html#{anchor}"
+        if not doc.select_one(f'#import a[href="{target}"]'):
+            raise ValueError(f"{name}: missing import guide link to {anchor}")
+
+
+def check_catalog(source):
+    records = read_records(source)
+    catalog = BeautifulSoup((OUTPUT / "tilesets.html").read_text(encoding="utf-8"), "html.parser")
+    cards = catalog.select(".tile-card")
+    expected = {f"tileset-{key}.html" for key in records}
+    links = [card.select_one("a.tile-link[href]") for card in cards]
+    if len(cards) != len(records) or {a["href"] for a in links if a} != expected:
+        raise ValueError("Catalog and Tile Set records differ")
+    check_import_links(catalog, "tilesets.html")
+    if not cmp(OUTPUT / "tilesets/LICENSE.txt", ROOT / "LICENSE", shallow=False):
+        raise ValueError("Missing or incorrect Tile Set license")
+    descriptions = {catalog.select_one('meta[name="description"]')["content"]}
+    for card, detail_link in zip(cards, links, strict=True):
+        name = detail_link["href"]
+        key = name.removeprefix("tileset-").removesuffix(".html")
+        record = records[key]
+        doc = BeautifulSoup((OUTPUT / name).read_text(encoding="utf-8"), "html.parser")
+        check_import_links(doc, name)
+        if (card.has_attr("hidden") or not detail_link.find("h2", string=record["name"])
+                or not doc.find("h1", string=record["name"])):
+            raise ValueError(f"{key}: hidden or mislabeled Tile Set")
+        companion = records.get(record.get("companion"))
+        pair = doc.select_one(".pair a")
+        if companion:
+            if (companion.get("companion") != key or not pair or pair.string != companion["name"]
+                    or pair.get("href") != f'tileset-{companion["id"]}.html'):
+                raise ValueError(f"{key}: incorrect companion link")
+        elif pair:
+            raise ValueError(f"{key}: unexpected companion link")
+        if card["data-theme"] != record["theme"] or card["data-search"] != search_terms(record):
+            raise ValueError(f"{key}: stale search data")
+        description = doc.select_one('meta[name="description"]')["content"]
+        if description != record["description"] or description in descriptions:
+            raise ValueError(f"{key}: expected a unique sheet description")
+        descriptions.add(description)
+        images = [(".native", "download", "sheetAlt"), (".scene", "scene", "sceneAlt")]
+        if "interior" in record:
+            images.append((".interior", "interior", "interiorAlt"))
+        if len(doc.select(".sheet-hero figure")) != len(images) - 1:
+            raise ValueError(f"{key}: unexpected sample map count")
+        for tag, field, alt in images:
+            img = doc.select_one(tag)
+            if (not img or img.get("alt") != record[alt]
+                    or not cmp(OUTPUT / img["src"], source / key / record[field], shallow=False)):
+                raise ValueError(f"{key}: missing description or changed {field} image")
+        cover = doc.select_one(".scene" if record["type"] == "Terrain" else ".native")
+        if not card.img or any(card.img.get(attr) != cover[attr] for attr in ("src", "alt")):
+            raise ValueError(f"{key}: incorrect catalog preview")
+        for panel in (card, doc):
+            link = panel.select_one("a[download]")
+            if (not link or link.get("href") != doc.select_one(".native")["src"]
+                    or link["download"] != record["download"]):
+                raise ValueError(f"{key}: download must use the native PNG")
+            if not PUBLIC and b64decode(link["data-local"], validate=True) != (OUTPUT / link["href"]).read_bytes():
+                raise ValueError(f"{key}: incorrect offline download")
+    return len(records)
+
+
+def check_import_guide():
+    source = ROOT / "docs/tilesets"
+    original = BeautifulSoup(MARKDOWN.render((source / "README.md").read_text(encoding="utf-8")), "html.parser")
+    page = BeautifulSoup((OUTPUT / "import-tilesets.html").read_text(encoding="utf-8"), "html.parser")
+    if list(page.article.stripped_strings) != list(original.stripped_strings):
+        raise ValueError("Tile Set import instructions differ from the guide")
+    expected = []
+    for link in original.select("a[href]"):
+        href = link["href"]
+        if href.endswith("/README.md"):
+            href = f"tileset-{Path(href).parent.name}.html"
+        expected.append(href)
+    if [link["href"] for link in page.article.select("a[href]")] != expected:
+        raise ValueError("Tile Set import links differ from the guide")
+    for before, after in zip(original.select("img"), page.article.select("img"), strict=True):
+        if (not after.get("alt") or before["alt"] != after["alt"]
+                or not cmp(source / before["src"], OUTPUT / after["src"], shallow=False)):
+            raise ValueError(f"Tile Set tutorial illustration changed: {before['src']}")
 
 
 def check_lesson(game, source):
@@ -97,9 +211,15 @@ def check_lesson(game, source):
 
 
 if __name__ == "__main__":
-    for page in OUTPUT.glob("*.html"):
+    urls = set()
+    for page in OUTPUT.rglob("*.html"):
         doc = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
-        check_brand(doc, page)
+        urls.add(check_brand(doc, page))
+    check_sitemap(urls)
+    print(f"Sitemap and robots.txt match {len(urls)} canonical pages.")
+    count = check_catalog(ROOT / "docs/tilesets")
+    check_import_guide()
+    print(f"Catalog, search data and {count} Tile Set downloads match the records.")
     install = BeautifulSoup((OUTPUT / "install.html").read_text(encoding="utf-8"), "html.parser")
     check_signing_policy(install)
     downloads = {a["href"] for a in install.select(".packages a, #play-first a[download]")}

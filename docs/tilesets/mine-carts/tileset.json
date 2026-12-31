@@ -1,0 +1,40 @@
+{
+  "id": "mine-carts",
+  "name": "Mine Carts",
+  "theme": "Underground",
+  "type": "Objects",
+  "companion": "mine-rails",
+  "tags": ["tunnel", "minecart", "carts", "timber arch", "pit props", "crystals", "bats", "chain", "lantern", "dynamite", "tools"],
+  "description": "Guide a cart of gold under a timber arch. Hang lamps from the ceiling and grow green crystals on either side of the track.",
+  "columns": 16,
+  "rows": 12,
+  "tileSize": 8,
+  "palette": {
+    "name": "Village daylight",
+    "slot": 0,
+    "colors": [16, 20, 24, 29, 46, 1, 6, 27, 47, 2, 7, 11, 37, 53, 62, 63]
+  },
+  "download": "mine-carts.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "A gold cart stands under a braced arch while two bats fly above the rails. Hanging lamps light the empty cart and crystal clusters.",
+  "sheetAlt": "Timber lintel and supports, gold and empty carts, crystals, lamp, chain, arrow board, pickaxe, dynamite, bat, gold and barrel.",
+  "groups": [
+    {"id": 1, "name": "Timber lintel", "x": 0, "y": 0, "width": 8, "height": 4, "places": [[12, 6]]},
+    {"id": 2, "name": "Left pit prop", "x": 0, "y": 4, "width": 2, "height": 4, "places": [[12, 10]]},
+    {"id": 3, "name": "Right pit prop", "x": 6, "y": 4, "width": 2, "height": 4, "places": [[18, 10]]},
+    {"id": 4, "name": "Gold cart", "x": 2, "y": 4, "width": 4, "height": 4, "places": [[14, 10]]},
+    {"id": 5, "name": "Empty cart", "x": 8, "y": 0, "width": 4, "height": 4, "places": [[3, 10]]},
+    {"id": 6, "name": "Crystal cluster", "x": 12, "y": 0, "width": 4, "height": 4, "places": [[8, 10], [26, 10]]},
+    {"id": 7, "name": "Pit lamp", "x": 8, "y": 4, "width": 2, "height": 4, "places": [[5, 6], [23, 6]]},
+    {"id": 8, "name": "Iron chain", "x": 10, "y": 4, "width": 2, "height": 4, "places": []},
+    {"id": 9, "name": "Arrow board", "x": 12, "y": 4, "width": 4, "height": 4, "places": [[21, 10]]},
+    {"id": 10, "name": "Pickaxe", "x": 0, "y": 8, "width": 4, "height": 4, "places": []},
+    {"id": 11, "name": "Dynamite crate", "x": 4, "y": 8, "width": 4, "height": 4, "places": []},
+    {"id": 12, "name": "Cave bat", "x": 8, "y": 8, "width": 4, "height": 2, "places": [[8, 7], [26, 7]]},
+    {"id": 13, "name": "Gold nuggets", "x": 8, "y": 10, "width": 4, "height": 2, "places": []},
+    {"id": 14, "name": "Supply barrel", "x": 12, "y": 8, "width": 4, "height": 4, "places": []}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

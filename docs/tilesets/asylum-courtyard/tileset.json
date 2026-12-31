@@ -1,0 +1,35 @@
+{
+  "id": "asylum-courtyard",
+  "name": "Asylum Courtyard",
+  "theme": "Asylum",
+  "type": "Terrain",
+  "companion": "asylum-reception",
+  "tags": ["interior", "exterior", "brick", "facade", "façade", "paving", "tiled floor", "corridor", "windows", "clinic", "hospital"],
+  "description": "Build a brick courtyard with barred windows. Carry the cross above the double doors into a tiled corridor.",
+  "columns": 16,
+  "rows": 16,
+  "tileSize": 8,
+  "palette": {
+    "name": "Village daylight",
+    "slot": 0,
+    "colors": [16, 20, 24, 29, 46, 1, 6, 27, 47, 2, 7, 11, 37, 53, 62, 63]
+  },
+  "download": "asylum-courtyard.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "Blue courtyard paving leads to green doors below a cross in the brick façade.",
+  "interior": "interior.png",
+  "interiorAlt": "Fluorescent lights and a green dado frame a doorway above a tiled floor.",
+  "sheetAlt": "Brickwork, barred window, green doors under a green cross, paving and corridor tiles.",
+  "groups": [
+    {"id": 1, "name": "Doorway", "x": 0, "y": 0, "width": 8, "height": 8, "places": [[12, 4]], "interiorPlaces": [[12, 4]]},
+    {"id": 2, "name": "Brick wall", "x": 8, "y": 0, "width": 2, "height": 2, "places": [[12, 2], [14, 2]]},
+    {"id": 3, "name": "Barred window", "x": 8, "y": 2, "width": 4, "height": 8, "places": [[2, 2], [8, 2], [20, 2], [26, 2]]},
+    {"id": 4, "name": "Courtyard paving", "x": 14, "y": 0, "width": 2, "height": 2, "places": [[8, 12]]},
+    {"id": 5, "name": "Corridor wall", "x": 0, "y": 8, "width": 2, "height": 8, "places": [], "interiorPlaces": [[0, 4], [2, 4]]},
+    {"id": 6, "name": "Tiled floor", "x": 8, "y": 10, "width": 2, "height": 2, "places": [], "interiorPlaces": [[0, 12], [2, 12]]},
+    {"id": 7, "name": "Ceiling light", "x": 4, "y": 8, "width": 4, "height": 2, "places": [], "interiorPlaces": [[4, 2], [14, 2], [24, 2]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

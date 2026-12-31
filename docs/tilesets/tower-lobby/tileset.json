@@ -1,0 +1,32 @@
+{
+  "id": "tower-lobby",
+  "name": "Skyscraper Lobby",
+  "theme": "Skyscraper",
+  "type": "Objects",
+  "companion": "tower-plaza",
+  "tags": ["interior", "exterior", "streetlights", "canopy", "turnstiles", "elevators", "lift", "office", "tower"],
+  "description": "Light the plaza with paired globes and shelter the entrance with a striped canopy. Set the turnstiles in front of the elevators.",
+  "columns": 16,
+  "rows": 16,
+  "tileSize": 8,
+  "palette": {
+    "name": "Design review",
+    "slot": 0,
+    "colors": [0, 16, 1, 6, 27, 47, 20, 24, 45, 36, 57, 18, 23, 43, 58, 63]
+  },
+  "download": "tower-lobby.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "Two globe lamps light the steps to a green canopy above glass doors.",
+  "interior": "interior.png",
+  "interiorAlt": "Gold turnstiles face the elevator doors on each side of the marble lobby.",
+  "sheetAlt": "Twin-globe streetlight, striped canopy, turnstile and stainless steel elevator doors.",
+  "groups": [
+    {"id": 1, "name": "Streetlight", "x": 0, "y": 0, "width": 4, "height": 8, "places": [[2, 16], [26, 16]]},
+    {"id": 2, "name": "Entrance canopy", "x": 4, "y": 0, "width": 12, "height": 4, "places": [[10, 0]]},
+    {"id": 3, "name": "Turnstile", "x": 4, "y": 4, "width": 6, "height": 4, "places": [], "interiorPlaces": [[2, 16], [24, 16]]},
+    {"id": 4, "name": "Elevator doors", "x": 0, "y": 8, "width": 6, "height": 8, "places": [], "interiorPlaces": [[2, 4], [24, 4]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

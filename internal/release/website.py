@@ -28,10 +28,31 @@ def api(path, method="GET", body=None):
     return json.loads(sp.check_output(args, input=json.dumps(body).encode() if body else None))
 
 
+def site_entries(cname):
+    files = {".nojekyll": b"", ".smsengine-site": VERSION.encode()}
+    for file in SITE.rglob("*"):
+        if file.is_file() and file.name not in PROJECTS:
+            files[file.relative_to(SITE).as_posix()] = file.read_bytes()
+    # Publishing replaces the entire tree, including the domain file managed by Pages.
+    if cname:
+        files["CNAME"] = (cname + "\n").encode("ascii")
+    entries = []
+    for path, data in sorted(files.items()):
+        record = dict(path=path, mode="100644", type="blob")
+        if path in {"CNAME", "sitemap.xml", "robots.txt"} or path.endswith((".html", ".css")) or path.startswith("."):
+            record["content"] = data.decode("utf-8")
+        else:
+            # Media already exists in the release revision.
+            record["sha"] = sp.check_output(["git", "hash-object", "--stdin"], input=data).decode().strip()
+        entries.append(record)
+    return entries
+
+
 def publish(initialize):
     # Never replace an unrelated Pages site or force an update.
     ref = f"heads/{BRANCH}"
     parent = None
+    cname = None
     if initialize:
         if api("git/matching-refs/" + ref):
             raise ValueError("A Pages branch already exists")
@@ -39,28 +60,13 @@ def publish(initialize):
         pages = api("pages")
         if pages["source"] != {"branch": BRANCH, "path": "/"}:
             raise ValueError("Expected Pages at the gh-pages branch root")
+        cname = pages["cname"]
         parent = api("git/ref/" + ref)["object"]["sha"]
         tree = api("git/commits/" + parent)["tree"]["sha"]
         previous = api("git/trees/" + tree)["tree"]
         if not any(item["path"] == ".smsengine-site" for item in previous):
             raise ValueError("This branch already contains a different site")
-    files = {".nojekyll": b"", ".smsengine-site": VERSION.encode()}
-    for file in SITE.rglob("*"):
-        if file.is_file() and file.name not in PROJECTS:
-            files[file.relative_to(SITE).as_posix()] = file.read_bytes()
-    # Publishing replaces the entire tree, including the domain file managed by Pages.
-    if not initialize and pages["cname"]:
-        files["CNAME"] = (pages["cname"] + "\n").encode("ascii")
-    entries = []
-    for path, data in sorted(files.items()):
-        record = dict(path=path, mode="100644", type="blob")
-        if path == "CNAME" or path.endswith((".html", ".css")) or path.startswith("."):
-            record["content"] = data.decode("utf-8")
-        else:
-            # Media already exists in the release revision.
-            record["sha"] = sp.check_output(["git", "hash-object", "--stdin"], input=data).decode().strip()
-        entries.append(record)
-    tree = api("git/trees", "POST", dict(tree=entries))["sha"]
+    tree = api("git/trees", "POST", dict(tree=site_entries(cname)))["sha"]
     commit = api("git/commits", "POST", dict(message=f"Publish SMS Engine {VERSION}",
                                             tree=tree, parents=[parent] if parent else []))["sha"]
     if initialize:

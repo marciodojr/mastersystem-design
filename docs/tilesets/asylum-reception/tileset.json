@@ -1,0 +1,34 @@
+{
+  "id": "asylum-reception",
+  "name": "Asylum Reception",
+  "theme": "Asylum",
+  "type": "Objects",
+  "companion": "asylum-courtyard",
+  "tags": ["interior", "exterior", "fence", "benches", "reception desk", "ward signs", "arrows", "clinic", "hospital"],
+  "description": "Join iron fence sections around the courtyard. Set a desk beneath the ward signs and leave a clear path to the doors.",
+  "columns": 16,
+  "rows": 16,
+  "tileSize": 8,
+  "palette": {
+    "name": "Village daylight",
+    "slot": 0,
+    "colors": [16, 20, 24, 29, 46, 1, 6, 27, 47, 2, 7, 11, 37, 53, 62, 63]
+  },
+  "download": "asylum-reception.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "Benches stand between the windows and iron railings with a gap opposite the doors.",
+  "interior": "interior.png",
+  "interiorAlt": "A bell and register sit on a reception desk beneath signs pointing to wards A and B.",
+  "sheetAlt": "Iron railings, slatted bench, reception counter with bell, waiting chairs and two direction signs.",
+  "groups": [
+    {"id": 1, "name": "Iron fence", "x": 0, "y": 0, "width": 4, "height": 6, "places": [[0, 18], [4, 18], [8, 18], [20, 18], [24, 18], [28, 18]]},
+    {"id": 2, "name": "Bench", "x": 4, "y": 0, "width": 6, "height": 4, "places": [[2, 12], [24, 12]]},
+    {"id": 3, "name": "Reception desk", "x": 0, "y": 8, "width": 10, "height": 6, "places": [], "interiorPlaces": [[0, 14]]},
+    {"id": 4, "name": "Ward A", "x": 10, "y": 0, "width": 6, "height": 4, "places": [], "interiorPlaces": [[4, 4]]},
+    {"id": 5, "name": "Ward B", "x": 10, "y": 4, "width": 6, "height": 4, "places": [], "interiorPlaces": [[22, 4]]},
+    {"id": 6, "name": "Waiting chairs", "x": 10, "y": 8, "width": 6, "height": 4, "places": [], "interiorPlaces": [[24, 16]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}
