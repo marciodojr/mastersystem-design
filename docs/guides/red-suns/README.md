@@ -17,7 +17,7 @@ A wormhole drops you into another galaxy. Two red suns are about to explode, and
 3. Choose **Open project** on Welcome or **Open folder** in v1.24.0. Select **complete-game**. On Welcome, keep the rocket or choose **Change icon → Use icon**, then confirm **Open project**. You should see Cinder, Shoal and Shard under **Map → Project maps**. If you see a blank project prompt, cancel and open the folder inside the extracted archive that contains **smsengine.json**.
 4. Choose **Emulator → Build & Play**. Tap **Z** at Earth. Walk with the **arrow keys**. Collect food and oxygen, return to the cyan hatch and tap **Z** to launch. Get caught or run out of time? Release **Z** and tap it again to retry that planet.
 
-**Seeing a list called Choose a project?** The recordings below show Welcome in v1.25.0. With the v1.24.0 download, choose **Practice** wherever a lesson says **Open Practice**. Choose **Imports** or **Recover a checkpoint** directly from the list and skip the **…** step.
+**Seeing a list called Choose a project?** The Welcome recordings show SMS Engine v1.26.0. With the v1.24.0 download, choose **Practice** wherever a lesson says **Open Practice**. Choose **Imports** or **Recover a checkpoint** directly from the list and skip the **…** step.
 
 The game includes all three worlds, the flight scenes, five sounds and editable Go source. Keep this project for comparison. Your lessons will use a separate project.
 
@@ -41,8 +41,8 @@ The game includes all three worlds, the flight scenes, five sounds and editable 
 
 ## Set up your own copies
 
-1. Start SMS Engine and choose **Set up Red Suns**. If the game is open, pause it and choose **Open folder → Set up Red Suns**. You can start here without the game download.
-2. Choose **Browse** to select a writable parent folder, check the proposed **Red Suns** location and choose **Create course**. If that folder already has a course, choose **Resume** to keep going or pick a new location to start over.
+1. Start SMS Engine and choose **Set up Red Suns**. If a game is open, pause it and choose **Open folder** to return to Welcome. Already see **Open Practice**? Choose it to continue, or choose **… → Set up Red Suns** for a separate course.
+2. Keep the rocket or choose **Change icon → Use icon**. Choose **Browse** to select a writable parent folder, check the proposed **Red Suns** location and choose **Create course**. If that folder already has a course, choose **Resume** to keep going or pick a new location to start over.
 3. Check that **Practice** is open. In **Tiles**, look for **Ink samples**. Choose **Emulator → Build & Play**. One long strip and two short rows of color mean you’re ready. Pause and [make your palettes](01-palettes.md).
 
 ![Set up Red Suns, choose the parent folder, create the course and run the starter in Practice.](images/00-getting-started/create-course.gif)
@@ -61,7 +61,7 @@ The game includes all three worlds, the flight scenes, five sounds and editable 
 
 ![Open a fresh Lesson 1 copy and return to it with the Practice shortcut on the next launch.](images/00-getting-started/recover.gif)
 
-A recovered folder gets a name such as **Practice 01**. Throughout the course, **Practice** means the current shortcut, including a recovered copy. Check the name at the bottom left and the full path in the window title. When testing again, SMS Engine suggests a free name such as **Map test (2)**.
+A recovered folder gets a name such as **Practice 01**. Throughout the course, **Practice** means the current shortcut, including a recovered copy. The bottom left shows the folder name when you open it and may show **Red Suns practice** after a save. Check the full path in the window title to tell copies apart. When testing again, SMS Engine suggests a free name such as **Map test (2)**.
 
 ## Escape from Cinder
 

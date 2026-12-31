@@ -174,7 +174,7 @@ The game remembers which way you last walked horizontally. Each eight-pixel step
 
 Poses share tile art, and animation frames share poses. Editing a source tile can change every pose that uses it. To adjust just one appearance, edit the frame’s duration or offset. The [shared library](../use-asset-library.md) publishes palettes, Tile Sets and sounds. Sprites and animations travel with the project.
 
-1. Save **Practice**, choose **Open folder → Save a project copy** and name it **Walk timing**. Choose **Open folder → Recent projects → Walk timing**. It includes the tile art, maps, poses and timelines.
+1. Save **Practice**, choose **Open folder → Save a project copy** and name it **Walk timing**. Keep the icon or choose **Change icon → Use icon**, then choose **Save a copy**. The original stays open. Choose **Open folder → Recent projects → Walk timing** to open the copy with its tile art, maps, poses and timelines.
 2. In the copy, open **Walk left**. Select only its second block. Change **Frame → Duration** from 8 to **12**. Confirm with Enter and save. Can you predict the length before looking at the header?
 3. Check for **20 ticks**. **Walk** should still take 16. Press **Ctrl+Z** once and save again to restore the eight-tick hold. Switch back to **Open folder → Open Practice** for the next lesson.
 

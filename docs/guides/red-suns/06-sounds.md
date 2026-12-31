@@ -16,6 +16,8 @@ Choose **Open folder → Open Practice**. Check for three actor cards and nine p
 
 Choose **Sound → Editor**. Look for **Effect 1** at the bottom and one blue block on **Tone 1**. Press **Space** once at a comfortable listening volume. The starter tone lasts about half a second. If you see several named effects, check the path you opened.
 
+The first editor recording uses **Practice 05**, a recovered copy of Lesson 5. The later previews use **Practice 06** with all five effects. Keep working in your own **Practice**. At the bottom right, check that **Course library** is selected before you publish or import sounds.
+
 ## Read the timeline
 
 The Master System’s **programmable sound generator** (PSG) combines four channels. **Tone 1**, **Tone 2** and **Tone 3** make square waves. **Noise** makes a repeating or irregular signal. We’ll pair one tone with white noise for the landing hazards and the engine. The other two tone channels can stay silent throughout.
@@ -182,7 +184,7 @@ The sound advances once per video frame, even when the game is waiting for a ret
 
 Choose **Emulator → Build & Play**. Press **Z** for **Button 1** at **START**, then release. The flight from Earth is quiet. On Cinder, tap **Z** at the empty hatch. The outlines blink without the launch sound.
 
-![Clicking Emulator and Build and Play builds the sound project. Button 1 or Z takes the rocket through the wormhole to Cinder.](images/06-sounds/build.gif)
+![In Sound test, choose Emulator and Build & Play. Press Z to leave Earth, then tap Z at the hatch on Cinder. The cargo slots blink and GET BOTH stays on screen.](images/06-sounds/build.gif)
 
 *Listen for silence here. Launch belongs to a successful departure from a planet with both supplies.*
 
