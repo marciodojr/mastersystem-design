@@ -1,0 +1,33 @@
+# Tidewatch · Lantern Pier
+
+![A Bolt facing the Harbor Crab and four chilled Skitters on the pier](../../../docs/guides/tidewatch/images/storm.png)
+
+Open a copy of [starter](starter) with SMS Engine and choose **Emulator → Build & Play**. The [first wave](../../../docs/milestones/168-lantern-pier.md) is a silent prototype. Its road and ranges are fixed in [game.go](starter/cmd/game.go). The editor holds the tiles, two palettes and map. Work on a copy so you can replay the original.
+
+| While planning | Keyboard | Controller |
+|---|---|---|
+| Choose the left pad, bend pad or Send wave | Left / Right | D-pad left / right |
+| Ask to build a Bolt, confirm the six-coin price or start the selected wave | Z | Button 1 |
+| Cancel the purchase or undo a placed tower for a full refund | X | Button 2 |
+| Switch between four Skitters and the Harbor Crab with four escorts | Up | D-pad up |
+| Toggle the spark and chilled colors | Down | D-pad down |
+| After a result, return to planning with six coins and two hearts | Z | Button 1 |
+
+Release each button between presses. Building selects **Send wave** automatically. Once the wave starts, watch the Bolt pick the leader and collect a coin per kill. Try three plans from the initial screen, pressing **Z** once to retry between experiments.
+
+- **Right, Right, Z** sends the wave unopposed. The second leak puts the light out.
+- **Z, Z, Z** guards the straight. One Skitter gets through.
+- **Right, Z, Z, Z** guards the bend. All four fall before reaching the light.
+
+Press **Up** before the last sequence to try the storm. The slowed column turns blue and the crab takes three hits. Retry keeps your wave and effects choices.
+
+## Check from a checkout
+
+```sh
+work=$(mktemp -d)
+cp -R romkit/examples/tidewatch/starter "$work/Practice"
+go run ./cmd/smsengine-cli rom build -o "$work/game.sms" "$work/Practice/smsengine.json"
+go test -count=1 -v ./internal/romkit/rombuild -run '^TestTidewatch$'
+```
+
+See the [replays and hardware budget](../../../docs/milestones/168-lantern-pier.md) and [campaign design](../../../docs/games/tidewatch/game-design.md).

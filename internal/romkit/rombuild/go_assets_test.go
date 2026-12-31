@@ -17,7 +17,7 @@ import (
 const tileAssetManifest = `{"version":3,"sources":["main.go"],"assets":[{"name":"Patterns","type":"tiles","path":"tiles.bin"},{"name":"Colors","type":"palette","path":"colors.bin"}]}`
 
 func TestExampleAssetDeclarationsAreCurrent(t *testing.T) {
-	for _, example := range []string{"bernadete", "goassetpilot", "goassets", "golibraryroom", "gopickup", "gopickuproom", "gotiles", "grimoires", "mode4", "psg", "redsuns/starter", "redsuns/complete-game"} {
+	for _, example := range []string{"bernadete", "goassetpilot", "goassets", "golibraryroom", "gopickup", "gopickuproom", "gotiles", "grimoires", "mode4", "psg", "redsuns/starter", "redsuns/complete-game", "tidewatch/starter"} {
 		t.Run(example, func(t *testing.T) {
 			dir := filepath.Join(mode4Example, "..", example)
 			generated, err := rombuild.GoAssetDeclarations(filepath.Join(dir, workspaceFilename))
