@@ -2,7 +2,7 @@
 
 [Roadmap](../roadmaps/v1.28.0.md#188-verify-the-collection) · [Import tutorial](../tilesets/README.md) · [All 18 pairs](../user-manual.md#import-artwork-into-tiles) · [Release notes](../releases/v1.28.0.md)
 
-**Preview verified. Public checks pending.** Milestones [181](181-import-tile-sets.md), [184](184-ocean-lava-metropolis.md), [185](185-villages.md), [186](186-three-gates.md) and [187](187-buildings.md) supplied the guide and final themes. The run used `255b9c86` with the additional website checks in this milestone. The checks did not change the rendered pages.
+**Complete.** Milestones [181](181-import-tile-sets.md), [184](184-ocean-lava-metropolis.md), [185](185-villages.md), [186](186-three-gates.md) and [187](187-buildings.md) supplied the guide and final themes. The run used `255b9c86` with the additional website checks in this milestone. The checks did not change the rendered pages.
 
 ## Reader report
 
@@ -54,10 +54,15 @@ Genesis Plus GX v1.7.4 20221128 ran each paired ROM as an NTSC-U Master System I
 
 The 59 canonical URLs in the preview matched the sitemap exactly. They comprise the 21 existing pages, the catalog, the illustrated guide and 36 detail pages. The root appears once. No search filters, fragments, media or ZIPs appear. The [publication helper](../../internal/release/website.py) assembled 308 entries locally. The domain stayed `omg.xyz.br`, all 243 referenced media and other file blobs were tracked, the generated sitemap and crawler instructions were unchanged and the two project ZIPs stayed outside the Pages tree.
 
-On 2026-12-31 GitHub reported the existing Pages build at `602da828` on `gh-pages`, with the v1.27.0 site marker and 21 HTML pages. The branch had no `tilesets.html`, `sitemap.xml` or `robots.txt`. This records the pre-release state. This check preceded publication.
+On 2026-12-31 the [v1.28.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.28.0) shipped from [the merge of PR #30](https://github.com/marciodojr/mastersystem-design/pull/30) at `d5a74d8a`. The [four desktop builds](https://github.com/marciodojr/mastersystem-design/actions/runs/53047465355) and the [signed Linux build](https://github.com/marciodojr/mastersystem-design/actions/runs/53048184344) had identical inventories of 215 library files. All 11 downloaded release files matched the staged bytes. Both Linux signatures and all six download checksums verified. The signed Linux app opened under Xvfb. Windows remains unsigned and both Mac apps use ad hoc signatures without notarization.
 
-- **After [authorized publication](../../CONTRIBUTING.md#separate-release-and-pages-publication)**, compare the deployed commit, domain, `robots.txt`, sitemap, canonical pages, catalog links and downloads with the approved release build. Test the two course archives through their release links.
-- **Search Console** has no recorded result for this preview. Record sitemap processing and URL inspection separately when available. A successful site build cannot establish whether Google has indexed a page.
+GitHub Pages deployed [`a41c2cc7`](https://github.com/marciodojr/mastersystem-design/commit/a41c2cc71444f1f4ea858f7e1b4b4dbcb0af7f372158fcb39e18d7cd1af5ffcf) over the 21-page v1.27.0 site at `602da828`. The branch matched all 308 expected files, including the custom domain and two site markers. HTTPS requests to [omg.xyz.br](https://omg.xyz.br/) returned all 305 public files byte for byte as reviewed, without query parameters.
+
+- [robots.txt](https://omg.xyz.br/robots.txt) points to the [sitemap](https://omg.xyz.br/sitemap.xml). Its 59 URLs matched the canonical pages exactly once.
+- All 14 lessons, the [catalog](https://omg.xyz.br/tilesets.html), [PNG and library guide](https://omg.xyz.br/import-tilesets.html), 36 detail pages and 36 PNG downloads matched. Internal links and section targets resolved.
+- [Install](https://omg.xyz.br/install.html) linked to the four desktop packages, signature bundle, checksums and two editable games. Both game ZIPs passed integrity checks and matched the rebuilt projects.
+
+**Search Console.** No sitemap processing or URL inspection results were available. These HTTP checks establish public availability. Google indexing remains unverified.
 
 ## Repeat the local checks
 
