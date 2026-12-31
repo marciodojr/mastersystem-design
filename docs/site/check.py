@@ -93,21 +93,44 @@ def check_png(name, size):
         raise ValueError(f"{name}: expected a {size} PNG")
 
 
+def check_import_links(doc, name):
+    # A link to another valid section passes the general broken-link check.
+    routes = ("from-a-png", "from-the-library", "reuse-a-sheet-in-another-project")
+    for anchor in routes:
+        target = f"import-tilesets.html#{anchor}"
+        if not doc.select_one(f'#import a[href="{target}"]'):
+            raise ValueError(f"{name}: missing import guide link to {anchor}")
+
+
 def check_catalog(source):
     records = read_records(source)
     catalog = BeautifulSoup((OUTPUT / "tilesets.html").read_text(encoding="utf-8"), "html.parser")
     cards = catalog.select(".tile-card")
     expected = {f"tileset-{key}.html" for key in records}
-    if len(cards) != len(records) or {c.select_one(".tile-link")["href"] for c in cards} != expected:
+    links = [card.select_one("a.tile-link[href]") for card in cards]
+    if len(cards) != len(records) or {a["href"] for a in links if a} != expected:
         raise ValueError("Catalog and Tile Set records differ")
+    check_import_links(catalog, "tilesets.html")
     if not cmp(OUTPUT / "tilesets/LICENSE.txt", ROOT / "LICENSE", shallow=False):
         raise ValueError("Missing or incorrect Tile Set license")
     descriptions = {catalog.select_one('meta[name="description"]')["content"]}
-    for card in cards:
-        name = card.select_one(".tile-link")["href"]
+    for card, detail_link in zip(cards, links, strict=True):
+        name = detail_link["href"]
         key = name.removeprefix("tileset-").removesuffix(".html")
         record = records[key]
         doc = BeautifulSoup((OUTPUT / name).read_text(encoding="utf-8"), "html.parser")
+        check_import_links(doc, name)
+        if (card.has_attr("hidden") or not detail_link.find("h2", string=record["name"])
+                or not doc.find("h1", string=record["name"])):
+            raise ValueError(f"{key}: hidden or mislabeled Tile Set")
+        companion = records.get(record.get("companion"))
+        pair = doc.select_one(".pair a")
+        if companion:
+            if (companion.get("companion") != key or not pair or pair.string != companion["name"]
+                    or pair.get("href") != f'tileset-{companion["id"]}.html'):
+                raise ValueError(f"{key}: incorrect companion link")
+        elif pair:
+            raise ValueError(f"{key}: unexpected companion link")
         if card["data-theme"] != record["theme"] or card["data-search"] != search_terms(record):
             raise ValueError(f"{key}: stale search data")
         description = doc.select_one('meta[name="description"]')["content"]
@@ -124,9 +147,13 @@ def check_catalog(source):
             if (not img or img.get("alt") != record[alt]
                     or not cmp(OUTPUT / img["src"], source / key / record[field], shallow=False)):
                 raise ValueError(f"{key}: missing description or changed {field} image")
+        cover = doc.select_one(".scene" if record["type"] == "Terrain" else ".native")
+        if not card.img or any(card.img.get(attr) != cover[attr] for attr in ("src", "alt")):
+            raise ValueError(f"{key}: incorrect catalog preview")
         for panel in (card, doc):
             link = panel.select_one("a[download]")
-            if link["href"] != doc.select_one(".native")["src"] or link["download"] != record["download"]:
+            if (not link or link.get("href") != doc.select_one(".native")["src"]
+                    or link["download"] != record["download"]):
                 raise ValueError(f"{key}: download must use the native PNG")
             if not PUBLIC and b64decode(link["data-local"], validate=True) != (OUTPUT / link["href"]).read_bytes():
                 raise ValueError(f"{key}: incorrect offline download")
@@ -139,6 +166,14 @@ def check_import_guide():
     page = BeautifulSoup((OUTPUT / "import-tilesets.html").read_text(encoding="utf-8"), "html.parser")
     if list(page.article.stripped_strings) != list(original.stripped_strings):
         raise ValueError("Tile Set import instructions differ from the guide")
+    expected = []
+    for link in original.select("a[href]"):
+        href = link["href"]
+        if href.endswith("/README.md"):
+            href = f"tileset-{Path(href).parent.name}.html"
+        expected.append(href)
+    if [link["href"] for link in page.article.select("a[href]")] != expected:
+        raise ValueError("Tile Set import links differ from the guide")
     for before, after in zip(original.select("img"), page.article.select("img"), strict=True):
         if (not after.get("alt") or before["alt"] != after["alt"]
                 or not cmp(source / before["src"], OUTPUT / after["src"], shallow=False)):

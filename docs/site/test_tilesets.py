@@ -1,3 +1,4 @@
+from copy import deepcopy
 import json
 from pathlib import Path
 import shutil
@@ -223,13 +224,17 @@ class TestTileSets(TestCase):
                 self.assertNotIn("data-local", link.attrs)
                 self.assertEqual(link["href"], "tilesets/woodland-crossing/woodland-crossing.png")
 
-    def test_import_guide_links_both_routes_and_preserves_offline_images(self):
-        self.add_sheet("woodland-pines")
-        pages = self.render()
+    def render_guide(self):
         layout = (build.SITE / "layout.html").read_text(encoding="utf-8")
         guide = build.read_markdown(build.ROOT / "docs/tilesets/README.md")
         doc = tilesets.import_guide(build.template(layout, "tilesets"), guide, self.site)
         (self.site / "import-tilesets.html").write_text(str(doc), encoding="utf-8")
+        return doc
+
+    def test_import_guide_links_both_routes_and_preserves_offline_images(self):
+        self.add_sheet("woodland-pines")
+        pages = self.render()
+        doc = self.render_guide()
         check.check_import_guide()
         for anchor in ("from-a-png", "from-the-library", "reuse-a-sheet-in-another-project"):
             self.assertIsNotNone(doc.article.find(id=anchor))
@@ -245,8 +250,38 @@ class TestTileSets(TestCase):
         with self.assertRaisesRegex(ValueError, "illustration changed"):
             check.check_import_guide()
 
+    def test_reject_wrong_sheet_in_illustrated_guide(self):
+        self.add_sheet("woodland-pines")
+        self.render()
+        doc = self.render_guide()
+        doc.article.find("a", href="tileset-woodland-crossing.html")["href"] = "tileset-woodland-pines.html"
+        (self.site / "import-tilesets.html").write_text(str(doc), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "import links differ"):
+            check.check_import_guide()
+
     def test_reject_changed_download(self):
         self.render()
         (self.site / "tilesets/woodland-crossing/woodland-crossing.png").write_bytes(b"wrong PNG")
         with self.assertRaisesRegex(ValueError, "changed download"):
             check.check_catalog(self.source)
+
+    def test_reject_misdirected_catalog_and_detail_links(self):
+        self.add_sheet("woodland-pines")
+        pages = self.render()
+        for name, selector, attr, wrong, error in (
+            ("tilesets.html", ".tile-card", "hidden", "", "hidden or mislabeled"),
+            ("tilesets.html", ".tile-card img", "src", "tilesets/woodland-pines/scene.png", "catalog preview"),
+            ("tilesets.html", ".tile-card a[download]", "href", "tilesets/woodland-crossing/scene.png", "native PNG"),
+            ("tileset-woodland-pines.html", ".pair a", "href", "tileset-woodland-pines.html", "companion"),
+            ("tileset-woodland-crossing.html", "#import .import-paths a", "href",
+             "import-tilesets.html#from-the-library", "guide link"),
+        ):
+            with self.subTest(selector=selector):
+                path = self.site / name
+                original = path.read_bytes()
+                page = deepcopy(pages[name])
+                page.select_one(selector)[attr] = wrong
+                path.write_text(str(page), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check.check_catalog(self.source)
+                path.write_bytes(original)
