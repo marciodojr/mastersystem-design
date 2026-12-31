@@ -1,6 +1,6 @@
 # Master System Emulator User Manual
 
-This manual covers [SMS Engine v1.27.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.27.0) and the development checkout. See the [latest release](https://github.com/marciodojr/mastersystem-design/releases/latest) for newer versions.
+This manual covers [SMS Engine v1.28.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.28.0) and the development checkout. See the [latest release](https://github.com/marciodojr/mastersystem-design/releases/latest) for newer versions.
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
 
@@ -8,21 +8,21 @@ For the kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms
 
 ## Start SMS Engine from a desktop package
 
-Choose your system on the [Install page](https://omg.xyz.br/install.html) or use the v1.27.0 links below. Extract the whole archive before opening the app. On macOS, check **About This Mac** for your processor.
+Choose your system on the [Install page](https://omg.xyz.br/install.html) or use the v1.28.0 links below. Extract the whole archive before opening the app. On macOS, check **About This Mac** for your processor.
 
 | Download | How to launch |
 |---|---|
-| [Windows x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-windows-amd64.zip) | Choose **Extract All**, then open **SMS Engine.exe**. |
-| [Mac with Apple silicon](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-macos-arm64.zip) or [Intel Mac](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-macos-amd64.zip) | Move **SMS Engine** to Applications and open it. |
-| [Linux x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-linux-amd64.tar.gz) | Open **smsengine** in the extracted folder. |
+| [Windows x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/smsengine-v1.28.0-windows-amd64.zip) | Choose **Extract All**, then open **SMS Engine.exe**. |
+| [Mac with Apple silicon](https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/smsengine-v1.28.0-macos-arm64.zip) or [Intel Mac](https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/smsengine-v1.28.0-macos-amd64.zip) | Move **SMS Engine** to Applications and open it. |
+| [Linux x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/smsengine-v1.28.0-linux-amd64.tar.gz) | Open **smsengine** in the extracted folder. |
 
-The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/SHA256SUMS) cover all four packages and both game projects. The [Linux download is signed](#verify-a-signed-download). The Windows executable is unsigned. Both Mac apps have ad hoc signatures only and no notarization. Windows and macOS signing are coming soon. Keep platform security checks enabled.
+The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/SHA256SUMS) cover all four packages and both game projects. The [Linux download is signed](#verify-a-signed-download). The Windows executable is unsigned. Both Mac apps have ad hoc signatures only and no notarization. Windows and macOS signing are coming soon. Keep platform security checks enabled.
 
-SMS Engine v1.27.0 uses the [three-stripe application icon](../internal/brand/icon-32.png). On Linux, choose **smsengine.png** from the extracted package when creating a desktop shortcut. Changing a project's picture on Welcome only affects that project.
+SMS Engine v1.28.0 uses the [three-stripe application icon](../internal/brand/icon-32.png). On Linux, choose **smsengine.png** from the extracted package when creating a desktop shortcut. Changing a project's picture on Welcome only affects that project.
 
 Use a desktop session with graphics and audio. The app includes the compiler, emulator, full asset library and course resources.
 
-Launch SMS Engine without arguments. [Version 1.27.0](releases/v1.27.0.md) opens **Welcome**. The older v1.24.0 packages show **Choose a project** with the same project actions in a list. In those packages, use **Open folder** for **Open project** and choose **Practice**, **Imports** or **Recover a checkpoint** directly from the list.
+Launch SMS Engine without arguments. [Version 1.28.0](releases/v1.28.0.md) opens **Welcome**. The older v1.24.0 packages show **Choose a project** with the same project actions in a list. In those packages, use **Open folder** for **Open project** and choose **Practice**, **Imports** or **Recover a checkpoint** directly from the list.
 
 ![Welcome showing project actions, recent projects, the release summary link and walkthroughs.](reviews/welcome/images/carousel-tide.png)
 
@@ -47,9 +47,9 @@ On Welcome, press **Tab** or **Shift+Tab** to move between controls. Use the arr
 
 Older projects show a [temporary picture](reviews/welcome/images/icons/choose-848.png) until you save the first icon. Keep `smsengine.icon` beside `smsengine.json` when moving or sharing a project. **Save a project copy** lets you choose a different picture for the copy.
 
-Follow [Escape the Red Suns](https://omg.xyz.br/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open project** and select **complete-game**, confirm **Open project**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
+Follow [Escape the Red Suns](https://omg.xyz.br/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open project** and select **complete-game**, confirm **Open project**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
 
-Follow [Tidewatch](https://omg.xyz.br/tidewatch.html) to build a tower defense game. To start with the [complete Tidewatch project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/tidewatch-complete-game.zip), extract the ZIP, open **Tidewatch-complete** and choose **Emulator → Build & Play**. Tap **X** on the empty left pad to start the campaign.
+Follow [Tidewatch](https://omg.xyz.br/tidewatch.html) to build a tower defense game. To start with the [complete Tidewatch project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/tidewatch-complete-game.zip), extract the ZIP, open **Tidewatch-complete** and choose **Emulator → Build & Play**. Tap **X** on the empty left pad to start the campaign.
 
 Use **Open folder** at the top right to return to Welcome. **Return to** takes you back to your current project. A dot next to the name marks unsaved changes. Save before switching. If you’re asked to discard edits, **Cancel** keeps them. Press **Esc** to back out one step at a time. **Recover a checkpoint** creates a fresh copy of one of six Red Suns lesson results. **Recover Tidewatch** offers seven lessons. Choose **Open as new practice** to move the shortcut. Earlier work remains in **Recent projects**. **Save a project copy** includes saved assets, source and generated declarations. The original stays open. Share the entire new folder.
 
@@ -67,9 +67,9 @@ The Linux archive and its checksum file are signed with Sigstore. A valid signat
 
 ```sh
 repo=marciodojr/mastersystem-design
-tag=$(gh api "repos/$repo/git/ref/tags/v1.27.0" --jq .object.sha)
+tag=$(gh api "repos/$repo/git/ref/tags/v1.28.0" --jq .object.sha)
 REVISION=$(gh api "repos/$repo/git/tags/$tag" --jq .object.sha)
-file=smsengine-v1.27.0-linux-amd64.tar.gz
+file=smsengine-v1.28.0-linux-amd64.tar.gz
 cosign verify-blob --bundle "$file.sigstore.json" \
   --certificate-identity 'https://github.com/marciodojr/mastersystem-design/.github/workflows/sign.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -77,9 +77,9 @@ cosign verify-blob --bundle "$file.sigstore.json" \
   --certificate-github-workflow-trigger workflow_dispatch "$file"
 ```
 
-Look for **Verified OK** before extracting. If verification fails, discard the download and see the [code signing policy](../SECURITY.md). The Linux checksum file covers both the archive and the CycloneDX dependency inventory. To verify that file as well, repeat the command with `file=smsengine-v1.27.0-linux-amd64.tar.gz.sha256` and its matching bundle.
+Look for **Verified OK** before extracting. If verification fails, discard the download and see the [code signing policy](../SECURITY.md). The Linux checksum file covers both the archive and the CycloneDX dependency inventory. To verify that file as well, repeat the command with `file=smsengine-v1.28.0-linux-amd64.tar.gz.sha256` and its matching bundle.
 
-**Windows and macOS.** Check the SHA-256 value against the Install page. v1.27.0 has no Windows or Mac signature bundle. Windows signing and Apple Developer ID signing and notarization are coming soon. Keep operating system protections enabled if you receive a warning.
+**Windows and macOS.** Check the SHA-256 value against the Install page. v1.28.0 has no Windows or Mac signature bundle. Windows signing and Apple Developer ID signing and notarization are coming soon. Keep operating system protections enabled if you receive a warning.
 
 ## Prerequisites
 
@@ -453,7 +453,7 @@ In **Log**, open the dropdown on the right of the secondary toolbar and check an
 The [illustrated Tile Set tutorial](tilesets/README.md) covers two starting points.
 
 - **[From the library](tilesets/README.md#from-the-library)**. In **Tiles → Library → Browse**, select a bundled or previously published sheet, preview its colors and choose **Import set and open in Editor**. The editable copy includes any saved groups. Import leaves your game palette slots and map unchanged.
-- **[From a PNG](tilesets/README.md#from-a-png)**. In the website preview, choose **Tile Sets** and search for “bridge” or “fox”. Open a result to check its grid, palette and group coordinates. **Download PNG** saves the original sheet. If your browser opens the image, save it at its original size. Choose **Tiles → Import** in SMS Engine.
+- **[From a PNG](tilesets/README.md#from-a-png)**. On the website, choose [Tile Sets](https://omg.xyz.br/tilesets.html) and search for “bridge” or “fox”. Open a result to check its grid, palette and group coordinates. **Download PNG** saves the original sheet. If your browser opens the image, save it at its original size. Choose **Tiles → Import** in SMS Engine.
 
 To use the same groups in another project, [publish a copy to your library](tilesets/README.md#reuse-a-sheet-in-another-project). Downloading the PNG alone leaves your library unchanged.
 

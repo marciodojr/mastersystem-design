@@ -1,6 +1,6 @@
 # 188 · Verify the Tile Set collection
 
-[Roadmap](../roadmaps/v1.28.0.md#188-verify-the-collection) · [Import tutorial](../tilesets/README.md) · [All 18 pairs](../user-manual.md#import-artwork-into-tiles) · [Preview notes](../releases/v1.28.0.md)
+[Roadmap](../roadmaps/v1.28.0.md#188-verify-the-collection) · [Import tutorial](../tilesets/README.md) · [All 18 pairs](../user-manual.md#import-artwork-into-tiles) · [Release notes](../releases/v1.28.0.md)
 
 **Preview verified. Public checks pending.** Milestones [181](181-import-tile-sets.md), [184](184-ocean-lava-metropolis.md), [185](185-villages.md), [186](186-three-gates.md) and [187](187-buildings.md) supplied the guide and final themes. The run used `255b9c86` with the additional website checks in this milestone. The checks did not change the rendered pages.
 
@@ -54,7 +54,7 @@ Genesis Plus GX v1.7.4 20221128 ran each paired ROM as an NTSC-U Master System I
 
 The 59 canonical URLs in the preview matched the sitemap exactly. They comprise the 21 existing pages, the catalog, the illustrated guide and 36 detail pages. The root appears once. No search filters, fragments, media or ZIPs appear. The [publication helper](../../internal/release/website.py) assembled 308 entries locally. The domain stayed `omg.xyz.br`, all 243 referenced media and other file blobs were tracked, the generated sitemap and crawler instructions were unchanged and the two project ZIPs stayed outside the Pages tree.
 
-On 2026-12-31 GitHub reported the existing Pages build at `602da828` on `gh-pages`, with the v1.27.0 site marker and 21 HTML pages. The branch had no `tilesets.html`, `sitemap.xml` or `robots.txt`. This records the pre-release state. The preview has not been deployed.
+On 2026-12-31 GitHub reported the existing Pages build at `602da828` on `gh-pages`, with the v1.27.0 site marker and 21 HTML pages. The branch had no `tilesets.html`, `sitemap.xml` or `robots.txt`. This records the pre-release state. This check preceded publication.
 
 - **After [authorized publication](../../CONTRIBUTING.md#separate-release-and-pages-publication)**, compare the deployed commit, domain, `robots.txt`, sitemap, canonical pages, catalog links and downloads with the approved release build. Test the two course archives through their release links.
 - **Search Console** has no recorded result for this preview. Record sitemap processing and URL inspection separately when available. A successful site build cannot establish whether Google has indexed a page.

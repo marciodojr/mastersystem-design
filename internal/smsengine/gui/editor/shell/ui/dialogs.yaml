@@ -137,16 +137,16 @@ dialogs:
     notes: {title: Full release notes}
     downloads: {title: Downloads}
   welcome:
-    version: v1.27.0
-    name: Tidewatch
+    version: v1.28.0
+    name: Themed Tile Sets
     released: "December 31, 2026"
     highlights:
-      - title: Defend Lantern Pier
-        message: Build six towers, try 24 upgrades and use 18 items to stop the fleet across 30 waves.
-      - title: Choose your course
-        message: Switch between Red Suns and Tidewatch with the arrows on Welcome. Each course keeps its own Practice folder.
-      - title: Play a fresh copy
-        message: Open the Tidewatch menu to launch the finished game. Listen for the beacon bell and try a Bolt at the bend.
+      - title: Find a Tile Set
+        message: Search the website for a bridge or a fox. Choose from 36 sheets across 18 themes.
+      - title: Bring it into Map
+        message: Follow the illustrated guide to import a PNG or copy a grouped Tile Set from the library.
+      - title: Step inside
+        message: Explore both sides of the doors in Mansion, Asylum and Skyscraper. Each pair shares one palette.
     tide_pages: [tidewatch-01-pier, tidewatch-02-towers, tidewatch-03-enemies, tidewatch-04-upgrades, tidewatch-05-items, tidewatch-06-fleet, tidewatch-07-opening]
     pages: [01-palettes, 02-tiles, 03-maps, 04-sprites-and-animations, 05-entities, 06-sounds, from-editor-to-go]
     # Rows and names match shell/welcome/project-icons.png from left to right.
