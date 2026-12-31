@@ -411,6 +411,18 @@ func TestCourseIsolation(t *testing.T) {
 				if isTide {
 					home()
 					tools(true)
+					clickWelcome(t, w, "recover", 2)
+					if title := w.hub.lessonTitle(1); title != "2 · Choose a tower" {
+						t.Fatal("wrong tower lesson", title)
+					}
+					clickWelcome(t, w, "lesson", 1)
+					click("create")
+					if w.hub != nil || w.project.Root != filepath.Join(filepath.Dir(tide), "Practice 02") {
+						t.Fatal("wrong tower checkpoint", w.project.Root)
+					}
+					save()
+					home()
+					tools(true)
 					clickWelcome(t, w, "tidePlay", 4)
 					if w.Tab != shell.PlayTab || w.project.Root != filepath.Join(filepath.Dir(dir), "Lantern Pier") {
 						t.Fatal("wrong play copy")
@@ -420,7 +432,11 @@ func TestCourseIsolation(t *testing.T) {
 			relaunch()
 			for _, dir := range []string{red, tide} {
 				root := filepath.Dir(dir)
-				if w.desktop.Practice[root] != filepath.Join(root, "Practice 01") {
+				want := "Practice 01"
+				if dir == tide {
+					want = "Practice 02"
+				}
+				if w.desktop.Practice[root] != filepath.Join(root, want) {
 					t.Fatal("recovery shortcut lost")
 				}
 				data, err := os.ReadFile(filepath.Join(w.desktop.Catalog(dir), "private"))

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -68,6 +69,34 @@ func TestPierCheckpoint(t *testing.T) {
 	if pair[0][3] != 0x35 {
 		t.Fatal("missing dusk sky")
 	}
+	towers := filepath.Join(root, "Practice 02")
+	if err := Practice(towers, 2); err != nil {
+		t.Fatal(err)
+	}
+	next := read(towers)
+	painted, inks, err := next.Graphics()
+	if err != nil || inks != pair || !reflect.DeepEqual(next.Environment, m.Environment) {
+		t.Fatal("tower checkpoint lost the pier edits", err)
+	}
+	// Lesson 2 draws the Mortar barrel and band on the top four tiles
+	// of Towers and colors the center of the last star on Tide pool.
+	want := slices.Clone(art.Tiles)
+	for x := 9; x <= 11; x++ {
+		want[303][3*8+x-8] = 7
+		want[303][4*8+x-8] = 8
+	}
+	for x := 3; x <= 12; x++ {
+		want[304+x/8][4*8+x%8] = 8
+		if x >= 6 && x <= 9 {
+			want[304+x/8][4*8+x%8] = 7
+		}
+	}
+	for _, i := range []int{27, 28, 35, 36} {
+		want[49][i] = 10
+	}
+	if !slices.Equal(painted.Tiles, want) {
+		t.Fatal("unexpected changes to the tower or range marker")
+	}
 	lib := assetlibrary.Library{Dir: filepath.Join(root, "Course library")}
 	if err = lib.PublishPalette("Dusk coast", pair[0]); err != nil {
 		t.Fatal(err)
@@ -83,7 +112,7 @@ func TestPierCheckpoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(drawing.Catalog.Sheets[0].Groups) != 3 || !slices.Equal(drawing.Tiles, art.Tiles[283:]) {
+	if len(drawing.Catalog.Sheets[0].Groups) != 3 || !slices.Equal(drawing.Tiles, art.Tiles[286:302]) {
 		t.Fatal("changed sheet or groups")
 	}
 	imports, _, err := read(filepath.Join(root, "Imports")).Graphics()
@@ -95,7 +124,7 @@ func TestPierCheckpoint(t *testing.T) {
 	}
 	drawing.Tiles[0][0] ^= 1
 	again, err := lib.LoadTileSet(browse[0])
-	if err != nil || !slices.Equal(again.Tiles, art.Tiles[283:]) {
+	if err != nil || !slices.Equal(again.Tiles, art.Tiles[286:302]) {
 		t.Fatal("editing a copy changed the published patterns", err)
 	}
 	first, err := os.ReadFile(filepath.Join(root, "Practice", "build", "game.sms"))

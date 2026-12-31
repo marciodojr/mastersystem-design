@@ -48,8 +48,9 @@ dialogs:
     tidewatch: {title: Tidewatch · Tower defense, message: Defend Lantern Pier with one Bolt.}
     tideSetup: {title: Set up Tidewatch, message: Create a playable Practice project and Imports with a private Course library., confirm: Create course}
     tideTools: {title: Tidewatch projects}
-    tideRecover: {title: Recover Tidewatch, message: Keep your work and open a fresh copy of Lantern Pier., confirm: Open as new practice}
+    tideRecover: {title: Recover Tidewatch, message: Choose a lesson and keep your previous work., confirm: Open as new practice}
     tideLesson1: {title: Lantern Pier · First wave}
+    tideLesson2: {title: 2 · Choose a tower}
     tidePlay: {title: Play a fresh copy}
     otherCourse: {title: Choose the folder for this course.}
     setup: {title: Set up Red Suns, message: Create Practice and Imports with a private Course library., confirm: Create course}

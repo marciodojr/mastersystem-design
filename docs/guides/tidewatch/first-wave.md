@@ -4,7 +4,7 @@ Can you keep both hearts? Try the same wave three times. Each attempt starts wit
 
 ## Try the straight
 
-Open [Practice](README.md#set-up-practice) and choose **Emulator → Build & Play**. The yellow arrow points to the first pad. Tap **Z** once. At **CONFIRM?**, press **X** to cancel. Check that you still have six coins.
+Open [Practice](README.md#set-up-practice) and choose **Emulator → Build & Play**. The yellow arrow points to the first pad. Tap **Z** once. At **BOLT?**, press **X** to cancel. Check that you still have six coins.
 
 Tap **Z** twice to buy the Bolt. The arrow moves to **SEND WAVE**. Tap **Z** again. Watch the last Skitter run beyond the tower. **LEAK** means one made it to the door. Press **Z** to retry.
 

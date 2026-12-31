@@ -189,7 +189,7 @@ func (w *workspace) welcomePanel() welcomeLayout {
 		if h.lesson == 0 {
 			height = 417
 			if h.tide {
-				height = 178
+				height = 227
 			}
 		}
 	case "missing", "leave", "open":
@@ -254,7 +254,7 @@ func (w *workspace) welcomePanel() welcomeLayout {
 		if h.page == "recover" && h.lesson == 0 {
 			count := 6
 			if h.tide {
-				count = 1
+				count = 2
 			}
 			for i := range count {
 				list("lesson", i)
@@ -295,6 +295,8 @@ func (h *projectHub) courseLabel(key string) string {
 			return "tideRecover"
 		case "lesson1":
 			return "tideLesson1"
+		case "lesson2":
+			return "tideLesson2"
 		}
 	}
 	return key

@@ -6,7 +6,7 @@ Four Skitters are racing along Lantern Pier. You have six coins, enough for one 
 
 ## Play first
 
-This preview includes one playable wave, a storm challenge and the first map lesson. Use the development build of SMS Engine for course setup. The published v1.26.0 desktop can open the standalone project.
+This preview includes two lessons, six towers and three practice waves. Use the development build of SMS Engine for course setup. The published v1.26.0 desktop can open the standalone project.
 
 1. Get the [Tidewatch preview project](../../../romkit/examples/tidewatch/README.md) and extract the ZIP from the website preview. In the repository, use a copy of the **starter** folder.
 2. On Welcome choose **Open project**, select the extracted **Tidewatch-preview** folder and confirm **Open project**.
@@ -25,3 +25,4 @@ After setup, use **Open folder → Tidewatch · Tower defense → Practice** to 
 | Exercise | What to watch |
 |---|---|
 | 1 · [Draw a route and defend it](01-pier.md) | Edit the coast, move the turn, repair a gap and win on your own map. |
+| 2 · [Choose a tower](02-towers.md) | Draw a Mortar and its range marker, try six towers and save both hearts with a Drum. |

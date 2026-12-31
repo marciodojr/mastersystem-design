@@ -43,28 +43,21 @@ func choose(k uint8) {
 		return
 	}
 	if buying {
-		if k != accept && k != back {
-			return
-		}
-		if k == accept {
-			coins = coins - price
-			tower = focus
-			focus = send
-		}
-		buying = false
+		shop(k)
 		return
 	}
 	if k == accept {
 		if focus == send {
 			start()
-		} else if coins >= price {
-			buying = true
+		} else {
+			openShop()
 		}
 	} else if k == back {
-		if tower != noTower {
-			focus = tower
-			tower = noTower
-			coins = price
+		if focus == send {
+			focus = lastPad
+		}
+		if occupied() {
+			refund()
 		} else {
 			focus = straight
 		}
@@ -73,7 +66,14 @@ func choose(k uint8) {
 	} else if k == left && focus > straight {
 		focus--
 	} else if k == wave {
-		storm = !storm
+		if storm {
+			storm = false
+			mist = true
+		} else if mist {
+			mist = false
+		} else {
+			storm = true
+		}
 	} else if k == effects {
 		quiet = !quiet
 	}

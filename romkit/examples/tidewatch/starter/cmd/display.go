@@ -16,7 +16,7 @@ const (
 var px, py, pose [8]uint8
 var shownCoins, shownHealth uint8
 
-// The Bolt hits immediately. Only the spark travels, so dropping its
+// Each shot hits immediately. Only the spark travels, so dropping its
 // sprite cannot delay the next shot or change which enemy takes damage.
 func approach(from, to uint8) uint8 {
 	if from+6 < to {
@@ -35,14 +35,23 @@ func prepare() {
 			continue
 		}
 		d := distance[i]
-		px[i] = pathX[d]
-		py[i] = pathY[d]
+		px[i] = enemyX(i, d)
+		py[i] = enemyY(i, d)
 		pose[i] = skitter
-		if chilled && !quiet {
+		if (chilled || cold[i] != 0) && !quiet {
 			pose[i] = skitter + 2
 		}
 		if d&4 != 0 {
 			pose[i]++
+		}
+		if mist {
+			pose[i] = 58
+			if i == 1 {
+				pose[i] = 59
+				if weapon == flare && tower != noTower && inRange(d) {
+					pose[i] = 60
+				}
+			}
 		}
 	}
 	pose[5] = 0
@@ -92,10 +101,62 @@ func drawFight() {
 	counters()
 }
 
+// Six 2x2 tower drawings in Bolt and Towers. Keep the signpost and
+// battlefield in the background, leaving the sprites for range corners.
+var base = [6]uint16{bolt, 302, 306, 310, 314, 318}
+
+func previewShop() {
+	sms.WaitVBlank()
+	sms.RestoreMapTile(20, 14, Pier)
+	sms.SetBackgroundTile(20, 15, 1+uint16(cost[offer]))
+	if selling {
+		prompt(sell)
+		label(20, 20, refundSign)
+		return
+	}
+	x := uint8(36)
+	if focus == bend {
+		x = 140
+	}
+	sms.WaitVBlank()
+	drawPad(straight, 8)
+	drawPad(bend, 21)
+	if offer != drum {
+		sms.SetSprite(1, x, 52, 49)
+		sms.SetSprite(2, x+64, 52, 49)
+		sms.SetSprite(3, x, 116, 49)
+		sms.SetSprite(4, x+64, 116, 49)
+		sms.SetSpriteCount(5)
+	} else {
+		// A Drum serves the opposite pad, however far away it is.
+		if focus == bend {
+			x = 68
+		} else {
+			x = 172
+		}
+		sms.SetSprite(1, x, 70, pointer)
+		sms.SetSpriteCount(2)
+	}
+	if !available() {
+		if coins < cost[offer] {
+			label(20, 20, empty)
+		} else {
+			label(20, 20, occupiedSign)
+		}
+	} else {
+		label(20, 20, chooseSign)
+	}
+	prompt(names[offer])
+}
+
 func drawPad(which, col uint8) {
 	t := uint16(pad)
-	if tower == which {
-		t = bolt
+	if buying && focus == which {
+		t = base[offer]
+	} else if tower == which {
+		t = base[weapon]
+	} else if support == which {
+		t = base[drum]
 	}
 	sms.SetBackgroundTile(10, col, t)
 	sms.SetBackgroundTile(10, col+1, t+1)
@@ -118,7 +179,11 @@ func plan() {
 	}
 	counters()
 	if !finished {
-		if tower == noTower && focus != send {
+		if buying {
+			previewShop()
+			return
+		}
+		if !occupied() && focus != send && tower == noTower && support == noTower {
 			sms.RestoreMapTile(20, 14, Pier)
 			sms.RestoreMapTile(20, 15, Pier)
 		} else {
@@ -132,7 +197,9 @@ func plan() {
 		} else {
 			sms.SetBackgroundTile(22, 28, 49)
 		}
-		if storm {
+		if mist {
+			label(1, 18, mistSign)
+		} else if storm {
 			label(1, 18, boss)
 		} else {
 			label(1, 18, normal)
@@ -153,14 +220,12 @@ func plan() {
 		prompt(leak)
 	} else if finished {
 		prompt(win)
-	} else if buying {
-		prompt(confirm)
 	} else if focus == send {
 		prompt(launch)
-	} else if tower == focus {
+	} else if occupied() {
 		prompt(built)
-	} else if coins < price {
-		prompt(empty)
+	} else if tower != noTower || support != noTower {
+		prompt(shopSign)
 	} else {
 		prompt(build)
 	}
@@ -171,45 +236,57 @@ func clearCost() {
 	sms.SetBackgroundTile(20, 15, 0)
 }
 
-func prompt(offset uint8) { label(20, 3, offset) }
+func prompt(offset uint16) { label(20, 3, offset) }
 
-func label(row, column, offset uint8) {
+func label(row, column uint8, offset uint16) {
 	for i := uint8(0); i < 10; i++ {
 		if i == 0 || i == 5 {
 			sms.WaitVBlank()
 		}
-		sms.SetBackgroundTile(row, column+i, uint16(signs[offset+i]))
+		sms.SetBackgroundTile(row, column+i, uint16(signs[offset+uint16(i)]))
 	}
 }
 
-// Ten tiles per sign, in the order of the Pier signs sheet.
+// Ten tiles per sign in the Pier signs sheet.
 const (
-	normal    = 0
-	boss      = 10
-	build     = 20
-	confirm   = 30
-	launch    = 40
-	built     = 50
-	empty     = 60
-	attack    = 70
-	lost      = 80
-	win       = 90
-	leak      = 100
-	ready     = 110
-	watch     = 120
-	lit       = 130
-	dark      = 140
-	paintLane = 150
-	eraseLane = 160
+	normal       = 0
+	boss         = 10
+	build        = 20
+	confirm      = 30
+	launch       = 40
+	built        = 50
+	empty        = 60
+	attack       = 70
+	lost         = 80
+	win          = 90
+	leak         = 100
+	ready        = 110
+	watch        = 120
+	lit          = 130
+	dark         = 140
+	paintLane    = 150
+	eraseLane    = 160
+	mortarSign   = 170
+	frostSign    = 180
+	coilSign     = 190
+	flareSign    = 200
+	drumSign     = 210
+	sell         = 220
+	refundSign   = 230
+	occupiedSign = 240
+	chooseSign   = 250
+	mistSign     = 260
+	shopSign     = 270
 )
 
-var signs = [170]uint8{
+var names = [6]uint16{confirm, mortarSign, frostSign, coilSign, flareSign, drumSign}
+var signs = [280]uint8{
 	5, 0, 29, 21, 19, 30, 30, 15, 28, 29, // 4 SKITTERS
 	13, 28, 11, 12, 0, 11, 24, 14, 0, 5, // CRAB AND 4
 	12, 31, 19, 22, 14, 0, 12, 25, 22, 30, // BUILD BOLT
-	13, 25, 24, 16, 19, 28, 23, 37, 0, 0, // CONFIRM?
+	12, 25, 22, 30, 37, 0, 0, 0, 0, 0, // BOLT?
 	29, 30, 11, 28, 30, 0, 0, 0, 0, 0, // START
-	12, 25, 22, 30, 0, 28, 15, 11, 14, 35, // BOLT READY
+	29, 15, 22, 22, 0, 30, 25, 33, 15, 28, // SELL TOWER
 	24, 25, 0, 13, 25, 19, 24, 29, 0, 0, // NO COINS
 	14, 15, 16, 15, 24, 14, 19, 24, 17, 0, // DEFENDING
 	25, 31, 30, 0, 0, 28, 15, 30, 28, 35, // OUT  RETRY
@@ -221,4 +298,15 @@ var signs = [170]uint8{
 	22, 19, 17, 18, 30, 0, 25, 31, 30, 0, // LIGHT OUT
 	26, 11, 19, 24, 30, 0, 13, 15, 22, 22, // PAINT CELL
 	15, 28, 11, 29, 15, 0, 13, 15, 22, 22, // ERASE CELL
+	23, 25, 28, 30, 11, 28, 37, 0, 0, 0, // MORTAR?
+	16, 28, 25, 29, 30, 37, 0, 0, 0, 0, // FROST?
+	13, 25, 19, 22, 37, 0, 0, 0, 0, 0, // COIL?
+	16, 22, 11, 28, 15, 37, 0, 0, 0, 0, // FLARE?
+	14, 28, 31, 23, 37, 0, 0, 0, 0, 0, // DRUM?
+	29, 15, 22, 22, 37, 0, 0, 0, 0, 0, // SELL?
+	28, 15, 16, 31, 24, 14, 0, 0, 0, 0, // REFUND
+	25, 24, 15, 0, 25, 24, 22, 35, 0, 0, // ONE ONLY
+	22, 28, 0, 13, 18, 25, 25, 29, 15, 0, // LR CHOOSE
+	28, 11, 35, 0, 0, 0, 19, 24, 21, 0, // RAY   INK
+	26, 19, 13, 21, 0, 30, 25, 33, 15, 28, // PICK TOWER
 }

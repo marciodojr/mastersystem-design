@@ -97,4 +97,4 @@ The library stores reusable palettes and Tile Sets. To keep the map and game rul
 
 Choose **Open folder → Tidewatch · Tower defense → Recover Tidewatch → Lantern Pier · First wave**. Choose **Open as new practice**. The new folder contains the edited sky, flower, beacon, arrow and bend. Your previous folder remains available through **Open project**.
 
-[Return to Tidewatch](README.md). The next lesson will use these two pads to compare towers.
+[Choose a tower](02-towers.md) · [Return to Tidewatch](README.md)

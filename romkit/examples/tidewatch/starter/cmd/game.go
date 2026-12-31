@@ -7,8 +7,7 @@ const (
 	bend     = 1
 	send     = 2
 	noTower  = 3
-	price    = 6
-	reload   = 40
+	budget   = 6
 	spacing  = 20 // pixels, including room for the two-part crab
 	limit    = 5
 )
@@ -21,7 +20,10 @@ var sparkX, sparkY uint8
 var chilled bool
 
 func retry() {
-	coins = price
+	coins = budget
+	support = noTower
+	weapon = boltGun
+	lastPad = straight
 	health = 2
 	tower = noTower
 	focus = straight
@@ -37,6 +39,7 @@ func retry() {
 	for i := uint8(0); i < limit; i++ {
 		distance[i] = 0
 		life[i] = 0
+		cold[i] = 0
 	}
 }
 
@@ -52,6 +55,8 @@ func start() {
 	count = 4
 	if storm {
 		count = limit
+	} else if mist {
+		count = 2
 	}
 	remaining = count
 	spawn()
@@ -62,41 +67,55 @@ func walk() {
 	// The storm slows the whole column together. No escort can catch the
 	// crab, even if the leader is killed on a slow step.
 	clock++
+	if weapon == frost {
+		for i := uint8(0); i < spawned; i++ {
+			if cold[i] != 0 {
+				cold[i]--
+			}
+		}
+	}
 	if storm && spawned == limit {
 		chilled = distance[limit-1] >= 10 && distance[limit-1] < 70
 	}
 	if clock&1 != 0 || (chilled && clock&2 != 0) {
 		return
 	}
-	for i := uint8(0); i < spawned; i++ {
-		if distance[i] < finish {
-			distance[i]++
-		}
-		if distance[i] == finish && life[i] != 0 {
-			life[i] = 0
-			health--
-			remaining--
-			if health == 0 {
-				return
-			}
-		}
-	}
-	if spawned < count && distance[spawned-1] == spacing {
+	moveColumn()
+	// The previous spawn may be dead. Release the next walker as soon
+	// as it has gone or cleared the entry.
+	if spawned < count && (life[spawned-1] == 0 || distance[spawned-1] >= spacing) {
 		spawn()
 	}
+}
+
+// The Ray leaves the planks for a diagonal flight to the beacon.
+const shortcut = 136
+
+func enemyX(i, d uint8) uint8 {
+	if mist && i == 0 && d >= shortcut {
+		return 16 + d
+	}
+	return pathX[d]
+}
+
+func enemyY(i, d uint8) uint8 {
+	if mist && i == 0 && d >= shortcut {
+		return 112 - (d - shortcut)
+	}
+	return pathY[d]
 }
 
 func inRange(d uint8) bool {
 	// A 32-pixel square radius around each tower, measured center to center.
 	// The far pad covers the turn and the vertical run to the door.
 	if tower == straight {
-		return pathX[d] >= 32 && pathX[d] <= 96
+		return pathX[d] >= 36 && pathX[d] <= 100
 	}
 	return pathX[d] >= 140
 }
 
 func fire() {
-	if tower == noTower {
+	if tower == noTower || (mist && weapon != flare) {
 		return
 	}
 	if cooldown != 0 {
@@ -111,19 +130,13 @@ func fire() {
 		if life[i] == 0 || !inRange(d) {
 			continue
 		}
-		cooldown = reload
-		life[i]--
-		if life[i] == 0 {
-			coins++
-			remaining--
-		}
+		shoot(i)
 		flash = 14
-		sparkX = pathX[d] + 8
-		sparkY = pathY[d]
+		sparkX = enemyX(i, d) + 8
+		sparkY = enemyY(i, d)
 		if storm && i == 0 {
 			sparkX = sparkX + 8
 		}
-
 		return
 	}
 }

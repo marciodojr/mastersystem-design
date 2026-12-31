@@ -117,6 +117,7 @@ func TestTidewatch(t *testing.T) {
 			}
 			if tc.name == "storm" || tc.name == "quiet" {
 				tap(input.ButtonUp)
+				tap(input.ButtonUp)
 			}
 			if !bytes.Equal(first, m.CompletedFrame().Pixels) {
 				t.Fatal("retry did not restore the board")
@@ -133,35 +134,50 @@ func TestTidewatch(t *testing.T) {
 		})
 	}
 	t.Run("budget", func(t *testing.T) {
-		loud := tidewatchTrace(t, rom, false)
-		quiet := tidewatchTrace(t, rom, true)
+		loud := tidewatchTrace(t, rom, "-URZZZ")
+		quiet := tidewatchTrace(t, rom, "DURZZZ")
+		hits := 0
+		for n, state := range loud[1:] {
+			for i, life := range state.life {
+				if life < loud[n].life[i] {
+					hits++
+				}
+			}
+		}
+		last := loud[len(loud)-1]
+		if hits != 11 || last.coins != 5 || last.health != 2 || last.life != [5]byte{} {
+			t.Fatalf("incomplete storm: %d hits, final %+v", hits, last)
+		}
 		if !slices.Equal(loud, quiet) {
 			t.Fatal("hiding effects changed hit timing, targets or rewards")
 		}
 	})
 }
 
-// Run the linked program with one ready VBlank per update to measure work,
-// excluding idle polling. Machine tests above use the real NTSC clock.
-func tidewatchTrace(t *testing.T, rom []byte, quiet bool) [][7]byte {
-	b := &trackBus{controls: bytes.Repeat([]byte{0xff}, 1000)}
-	press := func(start int, key byte) {
-		for i := range 8 {
-			b.controls[start+i] = key
+type pierFrame struct {
+	coins, health, tower, buying, finished byte
+	life                                   [5]byte
+}
+
+// Each letter is a press and release. A ready VBlank per update measures
+// work without idle polling. The machine tests use the real NTSC clock.
+func tidewatchTrace(t *testing.T, rom []byte, keys string) []pierFrame {
+	t.Helper()
+	b := &trackBus{controls: bytes.Repeat([]byte{0xff}, 1200)}
+	buttons := map[rune]byte{'-': 0xff, 'D': 0xfd, 'L': 0xfb, 'R': 0xf7, 'U': 0xfe, 'Z': 0xef, 'X': 0xdf}
+	for k, c := range keys {
+		button, ok := buttons[c]
+		if !ok {
+			t.Fatalf("unknown key %q", c)
 		}
-	}
-	if quiet {
-		press(50, 0xdf)
-	}
-	press(70, 0xfe)
-	press(90, 0xf7)
-	for _, n := range []int{110, 130, 150} {
-		press(n, 0xef)
+		for i := range 8 {
+			b.controls[50+k*20+i] = button
+		}
 	}
 	cpu := b.machine(t, rom)
 	var start, peak, last, peakWrite uint64
-	var writes, hits int
-	var trace [][7]byte
+	var writes int
+	var trace []pierFrame
 	// Fixed ROM globals in game.go declaration order, two bytes each. Compare coins,
 	// beacon and all five life counters on every frame.
 	for steps := 0; steps < 5000000; steps++ {
@@ -180,27 +196,22 @@ func tidewatchTrace(t *testing.T, rom []byte, quiet bool) [][7]byte {
 			if ticks-start >= 59736 || last >= 15960 {
 				t.Fatalf("update %d: %d T-states, final video write %d (%d bytes)", frame, ticks-start, last, before)
 			}
-		}
-		if frame >= 150 {
-			state := [7]byte{cpu.Memory.Read(0xc000), cpu.Memory.Read(0xc002)}
-			for i := range 5 {
-				state[2+i] = cpu.Memory.Read(0xc01c + 2*uint16(i))
-				if len(trace) > 0 && state[2+i] < trace[len(trace)-1][2+i] {
-					hits++
-				}
+			state := pierFrame{
+				coins: cpu.Memory.Read(0xc000), health: cpu.Memory.Read(0xc002),
+				tower: cpu.Memory.Read(0xc004), buying: cpu.Memory.Read(0xc00c), finished: cpu.Memory.Read(0xc010),
+			}
+			for i := range state.life {
+				state.life[i] = cpu.Memory.Read(0xc01c + 2*uint16(i))
 			}
 			trace = append(trace, state)
 		}
 		start, last = ticks, 0
-		if frame == 950 {
-			t.Logf("quiet=%v, peak %d T-states, %d data writes, last at %d, hits %d, final %v", quiet, peak, writes, peakWrite, hits, trace[len(trace)-1])
-			if hits != 11 || trace[len(trace)-1] != [7]byte{5, 2} {
-				t.Fatal("incomplete storm")
-			}
+		if frame == 1150 {
+			t.Logf("%s, peak %d T-states, %d data writes, last at %d, final %+v", keys, peak, writes, peakWrite, trace[len(trace)-1])
 			return trace
 		}
 	}
-	t.Fatal("storm trace timed out")
+	t.Fatal("pier trace timed out")
 	return nil
 }
 

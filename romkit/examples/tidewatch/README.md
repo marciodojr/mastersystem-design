@@ -2,14 +2,14 @@
 
 ![A Bolt facing the Harbor Crab and four chilled Skitters on the pier](../../../docs/guides/tidewatch/images/storm.png)
 
-Open a copy of [starter](starter) with SMS Engine and choose **Emulator → Build & Play**. The [first wave](../../../docs/milestones/168-lantern-pier.md) is a silent prototype. Its [route reader](starter/cmd/route.go) follows Solid planks. The two tower ranges live in [game.go](starter/cmd/game.go). The editor holds the tiles, two palettes and map. Work on a copy so you can replay the original.
+Open a copy of [starter](starter) with SMS Engine and choose **Emulator → Build & Play**. The [first wave](../../../docs/milestones/168-lantern-pier.md) is a silent prototype. Its [route reader](starter/cmd/route.go) follows Solid planks. The two pad ranges live in [game.go](starter/cmd/game.go). [The shop](starter/cmd/towers.go) sets the price and cooldown for each tower. The editor holds the tiles, two palettes and map. Work on a copy so you can replay the original.
 
 | While planning | Keyboard | Controller |
 |---|---|---|
-| Choose the left pad, bend pad or Send wave | Left / Right | D-pad left / right |
-| Ask to build a Bolt, confirm the six-coin price or start the selected wave | Z | Button 1 |
+| Select a pad or Send wave. In the shop, cycle through towers | Left / Right | D-pad left / right |
+| Open the shop, confirm a purchase or sale, or start the selected wave | Z | Button 1 |
 | Cancel the purchase or undo a placed tower for a full refund | X | Button 2 |
-| Switch between four Skitters and the Harbor Crab with four escorts | Up | D-pad up |
+| Cycle through four Skitters, the Harbor Crab with four escorts, and a Ray with an Inkling | Up | D-pad up |
 | Toggle the spark and chilled colors | Down | D-pad down |
 | After a result, return to planning with six coins and two hearts | Z | Button 1 |
 
@@ -24,6 +24,10 @@ Press **Up** before the last sequence to try the storm. The slowed column turns 
 ## Move the bend
 
 [Lesson 1](../../../docs/guides/tidewatch/01-pier.md) edits the coast and moves the bend through the Map workspace. To check the finished lesson from a checkout, copy [the checkpoint](checkpoints/01-pier.json) over the manifest in a **copy** of starter. The [lesson replay](../../../docs/milestones/170-draw-the-pier.md) includes the new image hashes and repair cases.
+
+## Choose a tower
+
+[Lesson 2](../../../docs/guides/tidewatch/02-towers.md) draws the Mortar and its range marker. Try **Z, Left, Z** to buy a Drum. Press **Left, Z** to open the bend shop. Four coins remain, so the six-coin Bolt is too expensive. Tap **Right, Right, Z** for Frost and **Z** to begin. Find the saved art in [the second checkpoint](checkpoints/02-towers.json).
 
 ## Check from a checkout
 
