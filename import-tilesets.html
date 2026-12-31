@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="dark" name="color-scheme"/>
+<meta content="#101521" name="theme-color"/>
+<title>Import a Tile Set · SMS Engine</title>
+<link href="favicon.ico" rel="icon" sizes="16x16 32x32 48x48"/>
+<link href="icons/icon-16.png" rel="icon" sizes="16x16" type="image/png"/>
+<link href="icons/icon-32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="icons/icon-48.png" rel="icon" sizes="48x48" type="image/png"/>
+<link href="icons/icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
+<link href="icons/icon-512.png" rel="icon" sizes="512x512" type="image/png"/>
+<link href="icons/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180"/>
+<link href="website.css" rel="stylesheet"/>
+<link href="https://omg.xyz.br/import-tilesets.html" rel="canonical"/><meta content="Import a PNG or copy a Tile Set from the SMS Engine library. Check colors, place a named group in Map and reuse it in another project." name="description"/><meta content="SMS Engine" property="og:site_name"/><meta content="article" property="og:type"/><meta content="https://omg.xyz.br/import-tilesets.html" property="og:url"/><meta content="Import a Tile Set · SMS Engine" property="og:title"/><meta content="Import a PNG or copy a Tile Set from the SMS Engine library. Check colors, place a named group in Map and reuse it in another project." property="og:description"/><meta content="https://omg.xyz.br/icons/sms-engine.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="https://omg.xyz.br/icons/sms-engine-square.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="630" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="summary_large_image" name="twitter:card"/><meta content="Import a Tile Set · SMS Engine" name="twitter:title"/><meta content="Import a PNG or copy a Tile Set from the SMS Engine library. Check colors, place a named group in Map and reuse it in another project." name="twitter:description"/><meta content="https://omg.xyz.br/icons/sms-engine-wide.png" name="twitter:image"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." name="twitter:image:alt"/></head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a href="tutorials.html">Tutorials</a><a aria-current="page" href="tilesets.html">Tile Sets</a></nav>
+<span class="badge">v1.28.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap import-guide" id="tilesets"><nav aria-label="Import guide"><a href="tilesets.html">← All Tile Sets</a><a href="#from-a-png">From a PNG</a><a href="#from-the-library">From the library</a><a href="#place-and-save">Place and save</a><a href="#reuse-a-sheet-in-another-project">Reuse a sheet in another project</a></nav><article><h1 id="import-a-tile-set">Import a Tile Set</h1>
+<p><img alt="A timber bridge carries a woodland path across a winding stream." height="192" loading="lazy" src="tilesets/woodland-crossing/scene.png" width="256"/></p>
+<p>Choose <a href="#from-a-png">From a PNG</a> to build this bridge with a website download. Choose <a href="#from-the-library">From the library</a> to copy artwork already in SMS Engine, including any saved groups. Both routes end with an editable copy in your project.</p>
+<p>On <strong>Welcome</strong>, choose <strong>New project</strong>, enter a name and choose <strong>Create project</strong>. Use a fresh project for practice so palette changes leave your other maps alone.</p>
+<h2 id="from-a-png">From a PNG</h2>
+<ol>
+<li>Open <a href="tileset-woodland-crossing.html">Woodland Crossing</a> and choose <strong>Download PNG</strong>. On GitHub, open the PNG and choose <strong>Download raw file</strong>. If the image opens in a tab, save it at its original size. Find <code>woodland-crossing.png</code> in <strong>Downloads</strong>. The native sheet is <strong>128 × 128 pixels</strong>. The map above and the enlarged preview serve as references.</li>
+<li>In <strong>Palettes → Library → Browse</strong>, find <strong>Village daylight</strong> and choose <strong>Copy to project</strong>. Confirm the copy’s name. In <strong>Palettes → Editor</strong>, select the copy and choose <strong>Assign here</strong> beside game <strong>Slot 0</strong>. Check the preview before confirming. In an existing project, cancel if the change recolors artwork you want to keep.</li>
+<li>In <strong>Tiles → Import</strong>, open the downloaded file. Choose <strong>Original size</strong>, slot <strong>0</strong> and <strong>Set only</strong>. Check for <strong>16 columns × 16 rows</strong>, or 256 tiles. If the grid is larger, cancel and open the native download. If <strong>Indexed</strong> looks different from <strong>Original</strong>, check the palette and slot before continuing.</li>
+<li>Choose <strong>Apply</strong> and <strong>Save</strong>. A PNG carries pixels. Give the bridge a name so you can paint it as one piece.</li>
+</ol>
+<p><img alt="Woodland Crossing sheet with the bridge on the left below the midpoint, above the bottom row of shrubs." height="128" loading="lazy" src="tilesets/woodland-crossing/woodland-crossing.png" width="128"/></p>
+<p>In <strong>Tiles → Editor</strong>, press <strong>Shift+M</strong>. Count from zero at the upper left. Select columns <strong>0–11</strong> and rows <strong>8–13</strong> for a <strong>12 × 6</strong> rectangle. Choose <strong>Create group</strong>, type <strong>Timber bridge</strong> and press <strong>Enter</strong>. <a href="#place-and-save">Place the bridge in Map</a>.</p>
+<h2 id="from-the-library">From the library</h2>
+<p>Try <strong>Review · Furniture</strong>, a bundled sheet with six named groups. You can follow this route without downloading a PNG. To use the bridge this way, first <a href="#reuse-a-sheet-in-another-project">save your Woodland sheet to the library</a>.</p>
+<ol>
+<li>Open <strong>Tiles → Library</strong>. Under <strong>Source</strong>, choose <strong>Browse</strong>. In a course project, switch to <strong>Bundled library</strong> at the bottom right to find the example.</li>
+<li>In <strong>Library tile sets</strong>, search for <code>Furniture</code> and select <strong>Review · Furniture</strong>. Check the preview for <strong>24 × 16 tiles</strong> and <strong>6 groups</strong>.</li>
+</ol>
+<p><img alt="The Furniture card selected in Library, with Browse under Source and the Import to project panel on the right." height="620" loading="lazy" src="images/frontend/library-browse-848.png" width="848"/></p>
+<ol start="3">
+<li>Expand <strong>Preview colors</strong> if needed. Compare <strong>Artwork</strong> with <strong>Game 0</strong> or <strong>Game 1</strong> to see how your project’s colors affect the tiles. Previewing leaves the drawing unchanged.</li>
+<li>Under <strong>Import to project</strong>, keep the suggested name or enter a unique one. Choose <strong>Import set and open in Editor</strong>, then <strong>Save</strong>. The sheet keeps its artwork palettes and named groups. Your game slots, existing map and library original stay unchanged.</li>
+</ol>
+<p>The <strong>Chest</strong> group is ready to use. If your own library entry has no groups, select a rectangle of whole tiles in <strong>Editor</strong> with <strong>Shift+M</strong> and choose <strong>Create group</strong>.</p>
+<h2 id="place-and-save">Place and save</h2>
+<ol>
+<li>Open <strong>Map</strong>. If you have no room, choose <strong>+</strong> under <strong>Create a 32 × 24 background</strong> and confirm the map name with <strong>✓</strong>. In <strong>Visual → Brush</strong>, search for <strong>Timber bridge</strong> or <strong>Chest</strong> and click its picture.</li>
+<li>If the brush says <strong>Colors differ</strong>, click the group preview. The bottom <strong>✓</strong> keeps the game colors. To match the original, choose <strong>Assign artwork palettes</strong> on the left and compare <strong>Before</strong> and <strong>After</strong>. <strong>Use palettes</strong> changes the colors for all rooms and sprites. Choose <strong>Cancel</strong> if you want to keep your current slots.</li>
+</ol>
+<p><img alt="The Chest preview compares the original artwork with the game colors and an adapted copy." height="620" loading="lazy" src="images/frontend/group-colors-848.png" width="848"/></p>
+<ol start="3">
+<li>Return to <strong>Map</strong> and stamp the group on <strong>Base</strong>. For the bridge, line up the top left of the brush with column <strong>10</strong>, row <strong>10</strong>. The other scenery in the example is built separately. To move a fresh stamp, undo the stroke and click a new location.</li>
+<li><strong>Save</strong>, close the project and reopen it. Check that the group is still visible in Map and that you can select it again by name.</li>
+</ol>
+<p>For a second download, try <a href="tileset-woodland-pines.html">Woodland Pines</a>. Keep <strong>Village daylight</strong> in slot 0. Expect <strong>16 × 8 tiles</strong>. Select columns <strong>8–11</strong> and rows <strong>0–3</strong> for the sitting fox.</p>
+<h2 id="reuse-a-sheet-in-another-project">Reuse a sheet in another project</h2>
+<p>After creating the bridge group, open <strong>Tiles → Library → Source → Publish</strong>. Select your sheet in <strong>Project tile sets</strong>. In a course project, switch back to <strong>Course library</strong> before publishing.</p>
+<p>Under <strong>Publish to library</strong>, give the copy a unique name such as <strong>My Woodland Crossing</strong>. Choose <strong>Review publication</strong>, check the sheet and its groups, then <strong>Confirm publication</strong>. This saves a snapshot in the selected library. Undoing changes in the project leaves that copy in place.</p>
+<p>In another project using the same library, follow <a href="#from-the-library">From the library</a> and search for the name you chose. Select <strong>Timber bridge</strong> in Map without redrawing its rectangle.</p>
+</article></section>
+
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.28.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

@@ -20,8 +20,8 @@
 <header>
 <div class="wrap row">
 <a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
-<nav aria-label="Main"><a href="index.html">Overview</a><a aria-current="page" href="install.html">Install</a><a href="tutorials.html">Tutorials</a></nav>
-<span class="badge">v1.27.0</span>
+<nav aria-label="Main"><a href="index.html">Overview</a><a aria-current="page" href="install.html">Install</a><a href="tutorials.html">Tutorials</a><a href="tilesets.html">Tile Sets</a></nav>
+<span class="badge">v1.28.0</span>
 </div>
 </header>
 <main>
@@ -30,23 +30,23 @@
 <p class="kicker">Install   /   Desktop app</p>
 <h1>Get SMS Engine</h1>
 <p class="lead">SMS Engine is a desktop game editor, compiler and emulator for the Sega Master System. Play <a href="#play-first">Escape the Red Suns</a> or <a href="tidewatch.html#play-first">Tidewatch</a> before starting a lesson.</p>
-<div class="notice">SMS Engine v1.27.0 · <a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/SHA256SUMS">SHA-256 checksums for release files</a></div>
+<div class="notice">SMS Engine v1.28.0 · <a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/SHA256SUMS">SHA-256 checksums for release files</a></div>
 <details class="recording">
 <summary>download verification steps</summary>
-<p>Compare the SHA-256 checksum of your download with the value below it. For Linux, also download the signature bundle and follow the <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/user-manual.md#verify-a-signed-download">verification guide</a> before extracting the archive. Stop if verification fails.</p>
+<p>Compare the SHA-256 checksum of your download with the value below it. For Linux, also download the signature bundle and follow the <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/user-manual.md#verify-a-signed-download">verification guide</a> before extracting the archive. Stop if verification fails.</p>
 </details>
 <h2 class="install-title">SMS Engine</h2>
 <p>Choose one package for your computer. Each includes the editor, emulator, Go compiler, full asset library, starter, six checkpoints and game templates.</p>
 <div class="packages">
-<section><h2>Windows</h2><p><strong>Windows signing is coming soon.</strong> The v1.27.0 executable is unsigned and may trigger a Windows security warning.</p>
+<section><h2>Windows</h2><p><strong>Windows signing is coming soon.</strong> The v1.28.0 executable is unsigned and may trigger a Windows security warning.</p>
 <p>Open the x64 ZIP, choose <b>Extract All</b>, then open <b>SMS Engine.exe</b> in the extracted folder.</p>
-<a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-windows-amd64.zip">Download smsengine-v1.27.0-windows-amd64.zip</a><code>SHA-256  99583e1ff87aeaf5b8712a4ffa96a3c9ba7373f8281d397e9d64cd6311ef852c</code></section>
-<section><h2>macOS</h2><p><strong>macOS signing and notarization are coming soon.</strong> Both v1.27.0 apps have only ad hoc signatures. Gatekeeper may block them.</p>
+<a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/smsengine-v1.28.0-windows-amd64.zip">Download smsengine-v1.28.0-windows-amd64.zip</a><code>SHA-256  0e48c23e01c1618e679fb22baa082480b238bf34d48d759970900c46cbc3f335</code></section>
+<section><h2>macOS</h2><p><strong>macOS signing and notarization are coming soon.</strong> Both v1.28.0 apps have only ad hoc signatures. Gatekeeper may block them.</p>
 <p>Check the chip in <b>About This Mac</b>. Unzip the Apple silicon (arm64) or Intel (amd64) archive. Move <b>SMS Engine</b> to Applications and open it.</p>
-<a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-macos-arm64.zip">Download smsengine-v1.27.0-macos-arm64.zip</a><code>SHA-256  9ab2690bd4d3718332d11db76dc11ec4b3f85ece8fb5f5df1608753f79b9ef29</code><a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-macos-amd64.zip">Download smsengine-v1.27.0-macos-amd64.zip</a><code>SHA-256  48995c7c310e6f9279e57fd26e4924569f226a4cb1a747a59ca0925857e5749f</code></section>
+<a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/smsengine-v1.28.0-macos-arm64.zip">Download smsengine-v1.28.0-macos-arm64.zip</a><code>SHA-256  a1e50c82353f1b3da94ee0d1ec93af302788732fb3798c762ed7201ca4f474a6</code><a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/smsengine-v1.28.0-macos-amd64.zip">Download smsengine-v1.28.0-macos-amd64.zip</a><code>SHA-256  47193c54c37263d9a9b6e41ad021ee6d1388a63d52cae7787bc9e95875211977</code></section>
 <section><h2>Linux</h2><p><strong>Signed with Sigstore.</strong> The signature bundle lets you verify the x64 archive against the release workflow.</p>
 <p>Extract the archive with your file manager. Open the <b>smsengine</b> executable inside the extracted folder.</p>
-<a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-linux-amd64.tar.gz">Download smsengine-v1.27.0-linux-amd64.tar.gz</a><a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-linux-amd64.tar.gz.sigstore.json">Signature bundle</a><code>SHA-256  4beae1bc595976d3b0f744e20a60584aba9400326e856567f692d09d708d7c04</code></section>
+<a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/smsengine-v1.28.0-linux-amd64.tar.gz">Download smsengine-v1.28.0-linux-amd64.tar.gz</a><a href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/smsengine-v1.28.0-linux-amd64.tar.gz.sigstore.json">Signature bundle</a><code>SHA-256  8cb1034f9afd7335ea3f3baa8a131729143131749c451ce96420305bd858ccfb</code></section>
 </div>
 <section class="notice" id="code-signing-policy">
 <h2>Code signing policy</h2>
@@ -57,25 +57,24 @@
 </section>
 <p>Keep your system’s security checks enabled. Open SMS Engine and choose <b>New project</b> for a blank game or choose <b>Red Suns</b> or <b>Tidewatch</b> beside <b>Walkthroughs</b> before setup. Choose <b>Browse</b> to select a writable parent folder. Check the destination before you create it. In Palettes, open <b>Library → Browse</b> and choose <b>Bundled library</b> in a course project to find the eight included palettes.</p>
 <div class="links"><a class="button" href="tutorials.html#set-up-your-own-copies">Start from scratch →</a></div>
-<h2 class="install-title">Lesson 7 · Edit the route in Go</h2>
-<p>Choose <b>Open in VS Code</b> in the Red Suns menu to open your game’s code. <a href="https://code.visualstudio.com/download">VS Code</a> is a separate app. You can also open the file in a plain-text editor you already have. SMS Engine handles the build.</p>
 <div class="play-first" id="play-first">
 <img alt="Cinder, the first of three landings" src="images/03-maps/cinder.png"/>
 <div>
 <p class="kicker">Optional project · All platforms</p>
 <h2>Play first</h2>
 <p>Try the full journey from Earth to Cinder, Shoal and Shard. Extract the ZIP. On Welcome, choose <b>Open project</b>, select <b>complete-game</b> and confirm <b>Open project</b>. Choose <b>Emulator → Build &amp; Play</b>.</p>
-<div class="links"><a class="button" download="" href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/red-suns-complete-game.zip">Get the Red Suns project ↓</a><a href="tutorials.html#play-the-finished-game-first">Watch the flight →</a></div><code>SHA-256  16eeb3b504b6be092c339cc25f76e7d50e483e4539b6618b8ecdbc1931510f69</code>
+<div class="links"><a class="button" download="" href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/red-suns-complete-game.zip">Get the Red Suns project ↓</a><a href="tutorials.html#play-the-finished-game-first">Watch the flight →</a></div><code>SHA-256  16eeb3b504b6be092c339cc25f76e7d50e483e4539b6618b8ecdbc1931510f69</code>
 <h2>Tidewatch</h2>
 <p>Defend three shores over 30 waves. Extract the project, open <b>Tidewatch-complete</b> and choose <b>Emulator → Build &amp; Play</b>. Tap <b>X</b> to start the campaign.</p>
-<div class="links"><a class="button" download="" href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/tidewatch-complete-game.zip">Get the Tidewatch project ↓</a><a href="tidewatch.html#play-first">Learn the controls →</a></div><code>SHA-256  324bd865ef5a586d6609e7e817d71938cd60dcadd67d4d63006c263e7f737094</code>
+<div class="links"><a class="button" download="" href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.28.0/tidewatch-complete-game.zip">Get the Tidewatch project ↓</a><a href="tidewatch.html#play-first">Learn the controls →</a></div><code>SHA-256  324bd865ef5a586d6609e7e817d71938cd60dcadd67d4d63006c263e7f737094</code>
 </div>
 </div>
 </section>
 
+
 </main>
 <footer class="wrap row">
-<span>SMS Engine   /   v1.27.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+<span>SMS Engine   /   v1.28.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')

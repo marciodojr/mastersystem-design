@@ -20,11 +20,12 @@
 <header>
 <div class="wrap row">
 <a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
-<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
-<span class="badge">v1.27.0</span>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a><a href="tilesets.html">Tile Sets</a></nav>
+<span class="badge">v1.28.0</span>
 </div>
 </header>
 <main>
+
 
 
 <section class="wrap tutorial" id="tutorials">
@@ -43,7 +44,7 @@
 <article>
 <p class="kicker" id="step">Lesson 3 of 7</p>
 <div id="lesson"><h1 id="3-make-a-bridge-safe-to-cross">3. Make a bridge safe to cross</h1>
-<p><a href="tutorials.html">Course</a> · <a href="02-tiles.html">2. Tiles</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/smsengine-workspace.md#work-with-map-layers">Map controls</a> · <a href="#recover-the-finished-maps">Finished checkpoint</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="02-tiles.html">2. Tiles</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/guides/smsengine-workspace.md#work-with-map-layers">Map controls</a> · <a href="#recover-the-finished-maps">Finished checkpoint</a></p>
 <p>Two gold bridges span the water on Shoal. From the south bank they look identical. What happens if you leave one square of water solid under the planks? You can step onto the bridge, but you’ll stop halfway across.</p>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
@@ -354,7 +355,7 @@
 <p><strong>Watch the rocket enter the wormhole.</strong> The spiral stays visible beside the nose. <strong>Test maps</strong> makes a <strong>Flight</strong> sheet from your <strong>Rocket</strong> and <strong>Exhaust</strong> drawings. It turns the blue pad color into transparent <strong>Suit</strong> ink <strong>0</strong> and keeps the black window rim in ink <strong>1</strong>. Your parked rockets still use <strong>World</strong>. Only the playable copy gets the extra sheet.</p>
 <p><strong>How does the game know where to go?</strong> Each landing loads the next room’s artwork, both palettes and its <strong>Env.</strong> layer. At each step the game looks up the destination at <code>row × 32 + column</code>. The art can show planks while a single Solid flag still blocks your boots. Switching tabs in Map changes your view. The Go code chooses the order of the landings.</p>
 <h2 id="share-a-working-copy">Share a working copy</h2>
-<p>Palettes, Tile Sets and sounds can go into the <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/use-asset-library.md">shared library</a>. Rooms travel with their project. The three rockets reuse one group. Editing its tiles can affect all three planets, while changing one bridge’s Solid flag affects just its room.</p>
+<p>Palettes, Tile Sets and sounds can go into the <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/guides/use-asset-library.md">shared library</a>. Rooms travel with their project. The three rockets reuse one group. Editing its tiles can affect all three planets, while changing one bridge’s Solid flag affects just its room.</p>
 <ol>
 <li>
 <p>Pause <strong>Map test</strong>. Choose <strong>Open folder → Save a project copy</strong>. Name it <strong>Bridge flight</strong>, choose a new destination and save. Open <strong>Bridge flight</strong> from <strong>Open folder</strong>.</p>
@@ -366,14 +367,14 @@
 <h2 id="recover-the-finished-maps">Recover the finished maps</h2>
 <p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → … → Recover a checkpoint → 3 · Maps → Open as new practice</strong>. Check for three map cards. Start at the <a href="#reopen-and-test-one-bridge">bridge check</a> or <a href="#fly-your-maps">fly the finished routes</a>.</p>
 <p>In <a href="04-sprites-and-animations.html">Lesson 4</a> you’ll center the astronaut’s boots on that white square. Keep <strong>Crew</strong> in <strong>Practice</strong> so you can build both walking directions from the original poses.</p>
-<p><a href="tutorials.html">Course</a> · <a href="02-tiles.html">2. Tiles</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms">Room exports</a> · <a href="04-sprites-and-animations.html">4. Sprites and animations</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="02-tiles.html">2. Tiles</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms">Room exports</a> · <a href="04-sprites-and-animations.html">4. Sprites and animations</a></p>
 </div>
 <div class="links" id="paging"><a href="02-tiles.html">← 2 · Tiles</a><a class="button" href="04-sprites-and-animations.html">4 · Sprites and animations →</a></div>
 </article>
 </section>
 </main>
 <footer class="wrap row">
-<span>SMS Engine   /   v1.27.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+<span>SMS Engine   /   v1.28.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')
