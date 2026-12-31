@@ -14,7 +14,7 @@ from verify import verify_release
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "docs/site"))
-from downloads import ARCHIVE, VERSION
+from downloads import PROJECTS, VERSION
 
 REPO = "marciodojr/mastersystem-design"
 BRANCH = "gh-pages"
@@ -46,7 +46,7 @@ def publish(initialize):
             raise ValueError("This branch already contains a different site")
     files = {".nojekyll": b"", ".smsengine-site": VERSION.encode()}
     for file in SITE.rglob("*"):
-        if file.is_file() and file.name != ARCHIVE:
+        if file.is_file() and file.name not in PROJECTS:
             files[file.relative_to(SITE).as_posix()] = file.read_bytes()
     # Publishing replaces the entire tree, including the domain file managed by Pages.
     if not initialize and pages["cname"]:

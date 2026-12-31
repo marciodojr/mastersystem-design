@@ -6,7 +6,7 @@
 
 The orange Skitters have a new walk. You'll build it from two poses, give it to the whole group and try twelve short fights. Watch for a pod that splits in two. Which tower can hit both hatchlings before they reach the light?
 
-Open **Practice** after [Lesson 2](02-towers.md). Look for **Skitter A** and **Skitter B** in **Sprites**. If you have an older preview without those cards, [recover the towers](02-towers.md#recover-the-towers) in the current development build. Your older project stays in its folder.
+Open **Practice** after [Lesson 2](02-towers.md). Look for **Skitter A** and **Skitter B** in **Sprites**. If you have an older preview without those cards, [recover the towers](02-towers.md#recover-the-towers) in SMS Engine v1.27.0 or later. Your older project stays in its folder.
 
 ## Make two poses
 

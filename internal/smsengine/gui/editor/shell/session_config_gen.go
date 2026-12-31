@@ -172,14 +172,14 @@ var ProjectIcons = [...]struct {
 	{"Emblems", [8]string{"Heart lock", "Infinity", "Yin yang", "Crosshair", "Badge", "Peace", "Sparkle", "Chevrons"}},
 }
 
-const ReleaseVersion = "v1.26.0"
-const ReleaseName = "Desktop downloads"
-const ReleaseDate = "December 29, 2026"
+const ReleaseVersion = "v1.27.0"
+const ReleaseName = "Tidewatch"
+const ReleaseDate = "December 31, 2026"
 
 var ReleaseHighlights = [...]ui.DialogPrompt{
-	{Title: "Recognize SMS Engine", Message: "Look for the same three stripes in the app and on the website. Your project icons stay with your games."},
-	{Title: "Find the guide at omg.xyz.br", Message: "The website now uses the colors from Welcome. Choose Install for downloads or Tutorials for Escape the Red Suns."},
-	{Title: "Signed Linux downloads", Message: "Verify Linux with the signature bundle. Windows signing and Apple Developer ID signing for macOS are coming soon."},
+	{Title: "Defend Lantern Pier", Message: "Build six towers, try 24 upgrades and use 18 items to stop the fleet across 30 waves."},
+	{Title: "Choose your course", Message: "Switch between Red Suns and Tidewatch with the arrows on Welcome. Each course keeps its own Practice folder."},
+	{Title: "Play a fresh copy", Message: "Open the Tidewatch menu to launch the finished game. Listen for the beacon bell and try a Bolt at the bend."},
 }
 var LessonPages = [...]string{
 	"01-palettes.html",

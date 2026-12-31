@@ -9,7 +9,7 @@ from urllib.parse import quote, unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from bs4 import BeautifulSoup
-from downloads import ARCHIVE, GAME_LINK, VERSION, render_install
+from downloads import RED_ARCHIVE, TIDE_ARCHIVE, VERSION, project_link, render_install
 from markdown_it import MarkdownIt
 
 SITE = Path(__file__).resolve().parent
@@ -48,16 +48,16 @@ class Course:
 
     @property
     def download(self):
-        return GAME_LINK if self.archive == ARCHIVE else self.archive
+        return project_link(self.archive)
 
 
 RED = Course("Escape the Red Suns", ROOT / "docs/guides/red-suns",
-             ROOT / "romkit/examples/redsuns/complete-game", ARCHIVE, "complete-game",
+             ROOT / "romkit/examples/redsuns/complete-game", RED_ARCHIVE, "complete-game",
              WEBSITE + "install.html#play-first", "tutorials.html",
              "Build Escape the Red Suns in SMS Engine, from your first palette to a playable Master System game.")
 TIDE_CHECKPOINTS = ROOT / "romkit/examples/tidewatch/checkpoints"
 TIDE = Course("Tidewatch", ROOT / "docs/guides/tidewatch",
-              ROOT / "romkit/examples/tidewatch/starter", "tidewatch-complete-game.zip", "Tidewatch-complete",
+              ROOT / "romkit/examples/tidewatch/starter", TIDE_ARCHIVE, "Tidewatch-complete",
               "../../../romkit/examples/tidewatch/README.md", "tidewatch.html",
               "Defend three shores through 30 waves with six towers, 24 upgrades and 18 items.", "tidewatch-",
               (("smsengine.json", TIDE_CHECKPOINTS / "06-fleet.json"),
@@ -164,7 +164,7 @@ def add_lesson(doc, lesson, name, course, game):
 
     doc.select_one(".syllabus > summary").string = game.title
     if game == TIDE:
-        doc.select_one(".source-note").string = "Seven lessons and a 30-wave campaign. Course setup requires the development build of SMS Engine."
+        doc.select_one(".source-note").string = "Seven lessons and a 30-wave campaign. Choose Tidewatch on Welcome to set up your own Practice project."
     for other in COURSES:
         if other != game:
             doc.select_one("aside").insert(0, link("Switch to " + other.title + " →", other.home))
@@ -284,7 +284,7 @@ def main():
             if (game.guide / folder).is_dir():
                 shutil.copytree(game.guide / folder, OUTPUT / game.media(folder), dirs_exist_ok=True)
         package_game(game)
-    render_install(pages["install.html"], OUTPUT / ARCHIVE)
+    render_install(pages["install.html"], OUTPUT)
     shutil.copyfile(SITE / "website.css", OUTPUT / "website.css")
     shutil.copyfile(SITE / "favicon.ico", OUTPUT / "favicon.ico")
     shutil.copytree(SITE / "icons", OUTPUT / "icons", dirs_exist_ok=True)

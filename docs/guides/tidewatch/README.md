@@ -6,7 +6,7 @@ Four Skitters are racing along Lantern Pier. You have six coins, enough for one 
 
 ## Play first
 
-The finished game includes seven lessons, six towers, 24 upgrades, 18 items, twelve scouting encounters and a 30-wave campaign with three bosses. Use the development build of SMS Engine for course setup. The published v1.26.0 desktop can open the standalone project.
+The finished game includes seven lessons, six towers, 24 upgrades, 18 items, twelve scouting encounters and a 30-wave campaign with three bosses. Use [SMS Engine v1.27.0](https://omg.xyz.br/install.html) or later for course setup.
 
 1. Download the [complete Tidewatch project](../../../romkit/examples/tidewatch/README.md) from the course website. Extract **tidewatch-complete-game.zip** into a writable folder. It includes the pennant, Patter walk and the [Lesson 7 rules](07-opening.md).
 2. On Welcome choose **Open project**, select the extracted **Tidewatch-complete** folder and confirm **Open project**.

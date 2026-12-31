@@ -17,7 +17,7 @@ A wormhole drops you into another galaxy. Two red suns are about to explode, and
 3. Choose **Open project** on Welcome or **Open folder** in v1.24.0. Select **complete-game**. On Welcome, keep the rocket or choose **Change icon → Use icon**, then confirm **Open project**. You should see Cinder, Shoal and Shard under **Map → Project maps**. If you see a blank project prompt, cancel and open the folder inside the extracted archive that contains **smsengine.json**.
 4. Choose **Emulator → Build & Play**. Tap **Z** at Earth. Walk with the **arrow keys**. Collect food and oxygen, return to the cyan hatch and tap **Z** to launch. Get caught or run out of time? Release **Z** and tap it again to retry that planet.
 
-**Seeing a list called Choose a project?** The recordings show the development build with a two-game selector. In v1.26.0, Red Suns is already selected. With the v1.24.0 download, choose **Practice** wherever a lesson says **Open Practice**. Choose **Imports** or **Recover a checkpoint** directly from the list and skip the **…** step.
+**Seeing a list called Choose a project?** The two-game selector is available from v1.27.0. In v1.26.0, Red Suns is already selected. With the v1.24.0 download, choose **Practice** wherever a lesson says **Open Practice**. Choose **Imports** or **Recover a checkpoint** directly from the list and skip the **…** step.
 
 The game includes all three worlds, the flight scenes, five sounds and editable Go source. Keep this project for comparison. Your lessons will use a separate project.
 

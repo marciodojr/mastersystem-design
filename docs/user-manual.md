@@ -1,6 +1,6 @@
 # Master System Emulator User Manual
 
-This manual covers [SMS Engine v1.26.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.26.0) and the development checkout. See the [latest release](https://github.com/marciodojr/mastersystem-design/releases/latest) for newer versions.
+This manual covers [SMS Engine v1.27.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.27.0) and the development checkout. See the [latest release](https://github.com/marciodojr/mastersystem-design/releases/latest) for newer versions.
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
 
@@ -8,25 +8,25 @@ For the kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms
 
 ## Start SMS Engine from a desktop package
 
-Choose your system on the [Install page](https://omg.xyz.br/install.html) or use the v1.26.0 links below. Extract the whole archive before opening the app. On macOS, check **About This Mac** for your processor.
+Choose your system on the [Install page](https://omg.xyz.br/install.html) or use the v1.27.0 links below. Extract the whole archive before opening the app. On macOS, check **About This Mac** for your processor.
 
 | Download | How to launch |
 |---|---|
-| [Windows x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/smsengine-v1.26.0-windows-amd64.zip) | Choose **Extract All**, then open **SMS Engine.exe**. |
-| [Mac with Apple silicon](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/smsengine-v1.26.0-macos-arm64.zip) or [Intel Mac](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/smsengine-v1.26.0-macos-amd64.zip) | Move **SMS Engine** to Applications and open it. |
-| [Linux x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/smsengine-v1.26.0-linux-amd64.tar.gz) | Open **smsengine** in the extracted folder. |
+| [Windows x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-windows-amd64.zip) | Choose **Extract All**, then open **SMS Engine.exe**. |
+| [Mac with Apple silicon](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-macos-arm64.zip) or [Intel Mac](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-macos-amd64.zip) | Move **SMS Engine** to Applications and open it. |
+| [Linux x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/smsengine-v1.27.0-linux-amd64.tar.gz) | Open **smsengine** in the extracted folder. |
 
-The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/SHA256SUMS) cover all four packages and the optional game. The [Linux download is signed](#verify-a-signed-download). The Windows executable is unsigned. Both Mac apps have ad hoc signatures only and no notarization. Windows and macOS signing are coming soon. Keep platform security checks enabled.
+The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/SHA256SUMS) cover all four packages and both game projects. The [Linux download is signed](#verify-a-signed-download). The Windows executable is unsigned. Both Mac apps have ad hoc signatures only and no notarization. Windows and macOS signing are coming soon. Keep platform security checks enabled.
 
-SMS Engine v1.26.0 uses the [three-stripe application icon](../internal/brand/icon-32.png). On Linux, choose **smsengine.png** from the extracted package when creating a desktop shortcut. Changing a project's picture on Welcome only affects that project.
+SMS Engine v1.27.0 uses the [three-stripe application icon](../internal/brand/icon-32.png). On Linux, choose **smsengine.png** from the extracted package when creating a desktop shortcut. Changing a project's picture on Welcome only affects that project.
 
 Use a desktop session with graphics and audio. The app includes the compiler, emulator, full asset library and course resources.
 
-Launch SMS Engine without arguments. [Version 1.26.0](releases/v1.26.0.md) opens **Welcome**. The older v1.24.0 packages show **Choose a project** with the same project actions in a list. In those packages, use **Open folder** for **Open project** and choose **Practice**, **Imports** or **Recover a checkpoint** directly from the list.
+Launch SMS Engine without arguments. [Version 1.27.0](releases/v1.27.0.md) opens **Welcome**. The older v1.24.0 packages show **Choose a project** with the same project actions in a list. In those packages, use **Open folder** for **Open project** and choose **Practice**, **Imports** or **Recover a checkpoint** directly from the list.
 
-![Welcome showing project actions, recent projects, the release summary link and walkthroughs.](reviews/welcome/images/implemented/welcome-1160.png)
+![Welcome showing project actions, recent projects, the release summary link and walkthroughs.](reviews/welcome/images/carousel-tide.png)
 
-The development build adds a [two-game carousel](reviews/welcome/images/carousel-tide.png) above the illustration. Select **Red Suns** or **Tidewatch**, click either arrow, or focus the selector and press **Left** or **Right**. Click the illustration to open the selected lesson list. Each course has its own setup, Practice shortcut and **…** menu. Switching games leaves the current project and unsaved edits intact. Welcome starts on Red Suns at launch.
+Welcome has a [two-game carousel](reviews/welcome/images/carousel-tide.png) above the illustration. Select **Red Suns** or **Tidewatch**, click either arrow, or focus the selector and press **Left** or **Right**. Click the illustration to open the selected lesson list. Each course has its own setup, Practice shortcut and **…** menu. Switching games leaves the current project and unsaved edits intact. Welcome starts on Red Suns at launch.
 
 On Welcome, press **Tab** or **Shift+Tab** to move between controls. Use the arrow keys to move to a nearby control and **Enter** to activate it. **Esc** closes a dialog, returns to an open project or offers to quit on first launch. Use **Browse** to change the parent folder and check the destination before confirming. The bottom left shows the folder name when you open a project and can show its project name after a save. Use the path in the window title to tell copies apart.
 
@@ -34,7 +34,7 @@ On Welcome, press **Tab** or **Shift+Tab** to move between controls. Use the arr
 |---|---|
 | **New project** | Enter a name, keep or change the suggested icon and choose **Create project**. Tiles opens with a small sample program. |
 | **Open project** | Select a folder containing `smsengine.json`, check its icon and confirm **Open project**. If the folder is empty, you can create a named project inside it. Cancel to leave it unchanged. |
-| **Tidewatch** (development build) | Choose **Set up Tidewatch → Create course** to make a separate Practice, Imports and Course library. Use **Open Practice** to return or **…** to choose **Imports**, **Recover Tidewatch** or **Play a fresh copy**. A fresh copy builds and starts the finished Lesson 7 game automatically in its own folder. Listen for the beacon bell when the pier appears. The game uses short sound effects with quiet gaps between them. [Guard the bend](guides/tidewatch/first-wave.md) or [draw your own route](guides/tidewatch/01-pier.md). Then [choose a tower](guides/tidewatch/02-towers.md), [animate and scout enemies](guides/tidewatch/03-enemies.md), [specialize a tower](guides/tidewatch/04-upgrades.md), [pack for a siege](guides/tidewatch/05-items.md) and [bring the fleet home](guides/tidewatch/06-fleet.md). Finish by [designing a wave in Go](guides/tidewatch/07-opening.md). |
+| **Tidewatch** | Choose **Set up Tidewatch → Create course** to make a separate Practice, Imports and Course library. Use **Open Practice** to return or **…** to choose **Imports**, **Recover Tidewatch** or **Play a fresh copy**. A fresh copy builds and starts the finished Lesson 7 game automatically in its own folder. Listen for the beacon bell when the pier appears. The game uses short sound effects with quiet gaps between them. [Guard the bend](guides/tidewatch/first-wave.md) or [draw your own route](guides/tidewatch/01-pier.md). Then [choose a tower](guides/tidewatch/02-towers.md), [animate and scout enemies](guides/tidewatch/03-enemies.md), [specialize a tower](guides/tidewatch/04-upgrades.md), [pack for a siege](guides/tidewatch/05-items.md) and [bring the fleet home](guides/tidewatch/06-fleet.md). Finish by [designing a wave in Go](guides/tidewatch/07-opening.md). |
 | **Set up Red Suns** | Choose **Create course**. **Practice**, **Imports** and **Course library** are created together. To reuse that course, choose **Resume**. |
 | **Recent projects** | Click a name or path to open the project. Click its picture to choose an icon. **View all** lists up to twelve projects. Hover over a name or give it keyboard focus to see the full path. If a project moved, choose **Locate folder**. |
 | **Walkthroughs** | Select the game illustration for **Play first** and all seven lessons. The smaller cards preview Tiles, Sprites and Sound. **Read lesson** opens the full instructions in your browser. |
@@ -47,9 +47,11 @@ On Welcome, press **Tab** or **Shift+Tab** to move between controls. Use the arr
 
 Older projects show a [temporary picture](reviews/welcome/images/icons/choose-848.png) until you save the first icon. Keep `smsengine.icon` beside `smsengine.json` when moving or sharing a project. **Save a project copy** lets you choose a different picture for the copy.
 
-Follow [Escape the Red Suns](https://omg.xyz.br/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open project** and select **complete-game**, confirm **Open project**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
+Follow [Escape the Red Suns](https://omg.xyz.br/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open project** and select **complete-game**, confirm **Open project**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
 
-Use **Open folder** at the top right to return to Welcome. **Return to** takes you back to your current project. A dot next to the name marks unsaved changes. Save before switching. If you’re asked to discard edits, **Cancel** keeps them. Press **Esc** to back out one step at a time. **Recover a checkpoint** creates a fresh copy of one of six Red Suns lesson results. In the development build, **Recover Tidewatch** offers seven lessons. Choose **Open as new practice** to move the shortcut. Earlier work remains in **Recent projects**. **Save a project copy** includes saved assets, source and generated declarations. The original stays open. Share the entire new folder.
+Follow [Tidewatch](https://omg.xyz.br/tidewatch.html) to build a tower defense game. To start with the [complete Tidewatch project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/tidewatch-complete-game.zip), extract the ZIP, open **Tidewatch-complete** and choose **Emulator → Build & Play**. Tap **X** on the empty left pad to start the campaign.
+
+Use **Open folder** at the top right to return to Welcome. **Return to** takes you back to your current project. A dot next to the name marks unsaved changes. Save before switching. If you’re asked to discard edits, **Cancel** keeps them. Press **Esc** to back out one step at a time. **Recover a checkpoint** creates a fresh copy of one of six Red Suns lesson results. **Recover Tidewatch** offers seven lessons. Choose **Open as new practice** to move the shortcut. Earlier work remains in **Recent projects**. **Save a project copy** includes saved assets, source and generated declarations. The original stays open. Share the entire new folder.
 
 - In **Palettes**, **Tiles** or **Sound**, go to **Library → Browse**. Use the buttons at the bottom right to switch between the course and bundled libraries. Switch back to **Course library** before publishing. The shared copy of the included catalog and project shortcuts live under **smsengine** in your operating system’s user configuration directory.
 - In **Tiles → Editor**, save and select a sheet. Click **Review sprite patterns** at the bottom right. Check the proposed range and capacity. **Apply allocation** adds the patterns in one undoable step. Save again to keep it.
@@ -65,9 +67,9 @@ The Linux archive and its checksum file are signed with Sigstore. A valid signat
 
 ```sh
 repo=marciodojr/mastersystem-design
-tag=$(gh api "repos/$repo/git/ref/tags/v1.26.0" --jq .object.sha)
+tag=$(gh api "repos/$repo/git/ref/tags/v1.27.0" --jq .object.sha)
 REVISION=$(gh api "repos/$repo/git/tags/$tag" --jq .object.sha)
-file=smsengine-v1.26.0-linux-amd64.tar.gz
+file=smsengine-v1.27.0-linux-amd64.tar.gz
 cosign verify-blob --bundle "$file.sigstore.json" \
   --certificate-identity 'https://github.com/marciodojr/mastersystem-design/.github/workflows/sign.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -75,9 +77,9 @@ cosign verify-blob --bundle "$file.sigstore.json" \
   --certificate-github-workflow-trigger workflow_dispatch "$file"
 ```
 
-Look for **Verified OK** before extracting. If verification fails, discard the download and see the [code signing policy](../SECURITY.md). The Linux checksum file covers both the archive and the CycloneDX dependency inventory. To verify that file as well, repeat the command with `file=smsengine-v1.26.0-linux-amd64.tar.gz.sha256` and its matching bundle.
+Look for **Verified OK** before extracting. If verification fails, discard the download and see the [code signing policy](../SECURITY.md). The Linux checksum file covers both the archive and the CycloneDX dependency inventory. To verify that file as well, repeat the command with `file=smsengine-v1.27.0-linux-amd64.tar.gz.sha256` and its matching bundle.
 
-**Windows and macOS.** Check the SHA-256 value against the Install page. v1.26.0 has no Windows or Mac signature bundle. Windows signing and Apple Developer ID signing and notarization are coming soon. Keep operating system protections enabled if you receive a warning.
+**Windows and macOS.** Check the SHA-256 value against the Install page. v1.27.0 has no Windows or Mac signature bundle. Windows signing and Apple Developer ID signing and notarization are coming soon. Keep operating system protections enabled if you receive a warning.
 
 ## Prerequisites
 

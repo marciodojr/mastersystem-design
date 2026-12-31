@@ -137,16 +137,16 @@ dialogs:
     notes: {title: Full release notes}
     downloads: {title: Downloads}
   welcome:
-    version: v1.26.0
-    name: Desktop downloads
-    released: "December 29, 2026"
+    version: v1.27.0
+    name: Tidewatch
+    released: "December 31, 2026"
     highlights:
-      - title: Recognize SMS Engine
-        message: Look for the same three stripes in the app and on the website. Your project icons stay with your games.
-      - title: Find the guide at omg.xyz.br
-        message: The website now uses the colors from Welcome. Choose Install for downloads or Tutorials for Escape the Red Suns.
-      - title: Signed Linux downloads
-        message: Verify Linux with the signature bundle. Windows signing and Apple Developer ID signing for macOS are coming soon.
+      - title: Defend Lantern Pier
+        message: Build six towers, try 24 upgrades and use 18 items to stop the fleet across 30 waves.
+      - title: Choose your course
+        message: Switch between Red Suns and Tidewatch with the arrows on Welcome. Each course keeps its own Practice folder.
+      - title: Play a fresh copy
+        message: Open the Tidewatch menu to launch the finished game. Listen for the beacon bell and try a Bolt at the bend.
     tide_pages: [tidewatch-01-pier, tidewatch-02-towers, tidewatch-03-enemies, tidewatch-04-upgrades, tidewatch-05-items, tidewatch-06-fleet, tidewatch-07-opening]
     pages: [01-palettes, 02-tiles, 03-maps, 04-sprites-and-animations, 05-entities, 06-sounds, from-editor-to-go]
     # Rows and names match shell/welcome/project-icons.png from left to right.

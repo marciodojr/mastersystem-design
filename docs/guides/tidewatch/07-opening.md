@@ -29,7 +29,7 @@ openingGap   = 20      // pixels of road before the next Skitter
 piercePrice  = 1       // coins for Pierce wherever it is sold
 ```
 
-**Missing opening.go?** An earlier preview may lack these rules. [Recover Lesson 6](06-fleet.md#recover-the-fleet) in the current development build and make a new copy. Keep your older project for its artwork.
+**Missing opening.go?** An earlier preview may lack these rules. [Recover Lesson 6](06-fleet.md#recover-the-fleet) in SMS Engine v1.27.0 or later and make a new copy. Keep your older project for its artwork.
 
 ## Follow one Skitter into the wave
 

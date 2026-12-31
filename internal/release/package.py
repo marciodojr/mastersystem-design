@@ -12,7 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "romkit/build/release"
-VERSION = "v1.26.0"
+VERSION = "v1.27.0"
 PLATFORMS = {("linux", "amd64"): "linux-amd64", ("windows", "amd64"): "windows-amd64",
              ("darwin", "arm64"): "macos-arm64", ("darwin", "amd64"): "macos-amd64"}
 

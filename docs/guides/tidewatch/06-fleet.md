@@ -4,7 +4,7 @@
 
 Thirty waves stand between the ships and home. You have two hearts for each shore and a chance to rebuild at each lighthouse. Paint a ship you can spot in the harbor. Then see if you can bring it back.
 
-Open **Practice** after [Lesson 5](05-items.md). Check **Tiles → Editor** for **Fleet** and **Map** for **Twin Locks**. If you have an earlier preview, [recover the pack](05-items.md#recover-the-pack) in the development build to get a separate project with the campaign.
+Open **Practice** after [Lesson 5](05-items.md). Check **Tiles → Editor** for **Fleet** and **Map** for **Twin Locks**. If you have an earlier preview, [recover the pack](05-items.md#recover-the-pack) in SMS Engine v1.27.0 or later to get a separate project with the campaign.
 
 ## Fly your colors
 

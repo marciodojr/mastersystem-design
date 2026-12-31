@@ -6,7 +6,7 @@
 
 Five Barnacles are heading for the light. A Bolt on the bend stops four. Would you spend two coins to fire sooner, freeze the line or let one through? Make a Net, give it a splash and try all three plans.
 
-Open **Practice** after [Lesson 4](04-upgrades.md). Look for **Market** under **Tiles → Editor** and **Net cast** in **Sound**. If either is missing, [recover the badges](04-upgrades.md#recover-the-badges) in the current development build. This gives you a separate copy with the shop and an empty Net frame.
+Open **Practice** after [Lesson 4](04-upgrades.md). Look for **Market** under **Tiles → Editor** and **Net cast** in **Sound**. If either is missing, [recover the badges](04-upgrades.md#recover-the-badges) in SMS Engine v1.27.0 or later. This gives you a separate copy with the shop and an empty Net frame.
 
 ## Weave the Net
 

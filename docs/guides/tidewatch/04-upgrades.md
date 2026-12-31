@@ -6,7 +6,7 @@
 
 Five Barnacles, one Bolt and two ways to spend three coins. An arrow lets the shot pass through a crowd. A chisel breaks a shell. Try both against exactly the same enemies and see which one saves the second heart.
 
-Open **Practice** after [Lesson 3](03-enemies.md). Look for **Badges** under **Tiles → Editor**. If you're using an earlier preview without that set, [recover the walk](03-enemies.md#recover-the-walk) in the current development build. Keep your old project in its own folder.
+Open **Practice** after [Lesson 3](03-enemies.md). Look for **Badges** under **Tiles → Editor**. If you're using an earlier preview without that set, [recover the walk](03-enemies.md#recover-the-walk) in SMS Engine v1.27.0 or later. Keep your old project in its own folder.
 
 ## Paint two Bolt badges
 

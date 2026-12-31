@@ -7,14 +7,14 @@ import signing
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "docs/site"))
-from downloads import ARCHIVE, PACKAGES, SIGNED, SIGNED_TARGETS, VERSION, checksums
+from downloads import PACKAGES, PROJECTS, SIGNED, SIGNED_TARGETS, VERSION, checksums
 
 
 def verify_release(folder, revision):
     signing.check_revision(revision)
     if VERSION != signing.VERSION:
         raise ValueError("Website and package versions differ")
-    expected = PACKAGES | {ARCHIVE, "SHA256SUMS"}
+    expected = PACKAGES | PROJECTS | {"SHA256SUMS"}
     if SIGNED != {signing.archive_name(t) for t in SIGNED_TARGETS} or not SIGNED <= PACKAGES:
         raise ValueError("Website and package signing targets differ")
     for name in SIGNED:
@@ -27,7 +27,7 @@ def verify_release(folder, revision):
     if actual != expected:
         raise ValueError(f"Release archives or signing files differ. Missing {sorted(expected - actual)}, "
                          f"extra {sorted(actual - expected)}")
-    if set(checksums(folder)) != PACKAGES | {ARCHIVE}:
+    if set(checksums(folder)) != PACKAGES | PROJECTS:
         raise ValueError("Every download needs a checksum")
     for target in SIGNED_TARGETS:
         signing.verify(folder, target, revision)
