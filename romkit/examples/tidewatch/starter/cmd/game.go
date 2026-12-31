@@ -43,7 +43,14 @@ func retry() {
 	gear = noGear
 	stride = 0
 	ticks = 0
-	if trial != 0 {
+	gunMod = 0
+	beatMod = 0
+	improving = false
+	resetUpgrades()
+	if refit {
+		coins = refitBudget
+		focus = bend
+	} else if trial != 0 {
 		equip()
 	}
 
@@ -85,6 +92,9 @@ func walk() {
 	// crab, even if the leader is killed on a slow step.
 	clock++
 	animate()
+	if refit {
+		pulse()
+	}
 	if weapon == frost {
 		for i := uint8(0); i < spawned; i++ {
 			if cold[i] != 0 {
@@ -153,7 +163,7 @@ func fire() {
 	// The leader is always the oldest surviving enemy in range.
 	for i := uint8(0); i < spawned; i++ {
 		d := distance[i]
-		if life[i] == 0 || !inRange(d) {
+		if life[i] == 0 || !firingRange(i, d) {
 			continue
 		}
 		strike(i)

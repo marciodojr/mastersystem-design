@@ -35,6 +35,12 @@ Press **Up** before the last sequence to try the storm. The slowed column turns 
 
 On an empty pier tap **Left** from the first pad. Use **Left** and **Right** to scout each group. Press **X** to compare the loan with a plain Bolt, **Z** to play and **Z** after the result to retry. Tap **Up** in the preview to leave. Each trial has three starting coins. Every kill earns one. The [encounter table](starter/cmd/scout.go) selects the defense and the [enemy rules](starter/cmd/enemies.go) handle movement, armor, healing and splitting. The [replays](../../../docs/milestones/172-read-the-wave.md) compare all 24 plans.
 
+## Specialize a tower
+
+In a scouting preview, **Down** opens a separate eleven-coin budget. Buy a tower, return to its pad and press **Up** for the [upgrade menu](starter/cmd/refit.go). Compare both branches with **Left / Right**. **Z** buys the first rank for one coin or the second for two. **X** cancels. While planning, **Z** on an occupied pad previews the full refund. **Down** returns to scouting. Retry restores the eleven coins and the selected group.
+
+[Lesson 4](../../../docs/guides/tidewatch/04-upgrades.md) paints the Bolt badges in [the fourth checkpoint](checkpoints/04-upgrades.json). [The combat rules](starter/cmd/upgrades.go) implement the 24 upgrades. The starter and checkpoints now use the 64 KiB Sega cartridge layout. Keep the entire image when loading the game. [Compare the replays and budget](../../../docs/milestones/173-specialize-a-tower.md).
+
 ## Check from a checkout
 
 ```sh

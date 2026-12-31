@@ -33,10 +33,12 @@ func openShop() {
 
 func refund() {
 	if focus == tower {
-		coins = coins + cost[weapon]
+		coins = coins + cost[weapon] + extraCost()
+		gunMod = 0
 		tower = noTower
 	} else if focus == support {
-		coins = coins + cost[drum]
+		coins = coins + cost[drum] + extraCost()
+		beatMod = 0
 		support = noTower
 	}
 }
@@ -98,11 +100,8 @@ func hit(i uint8) {
 }
 
 func shoot(i uint8) {
-	cooldown = delay[weapon]
-	if support != noTower {
-		cooldown = cooldown - 16
-	}
-	if trial == shellbacks && gear != chisel {
+	reload()
+	if trial == shellbacks && gear != chisel && gunMod != chiselMod && gunMod != breach {
 		return
 	}
 	if linked {
@@ -110,6 +109,10 @@ func shoot(i uint8) {
 			return
 		}
 		linked = false
+	}
+	if gunMod != 0 {
+		specialize(i)
+		return
 	}
 	hit(i)
 	if trial == brood && i == 0 && !split {
@@ -151,7 +154,7 @@ func moveColumn() {
 			continue
 		}
 		d := distance[i]
-		if (cold[i] == 0 || clock&2 == 0) && (ahead == 0 || d+16 < ahead) {
+		if canMove(i) && (ahead == 0 || d+16 < ahead) {
 			d++
 			distance[i] = d
 		}

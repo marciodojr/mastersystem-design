@@ -69,6 +69,11 @@ func equip() {
 }
 
 func browse(k uint8) {
+	if k == effects {
+		refit = true
+		retry()
+		return
+	}
 	if k == accept {
 		start()
 		return

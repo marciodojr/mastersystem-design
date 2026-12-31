@@ -42,13 +42,35 @@ func choose(k uint8) {
 		}
 		return
 	}
-	if trial != 0 {
+	if trial != 0 && !refit {
 		browse(k)
+		return
+	}
+	if improving {
+		upgrade(k)
 		return
 	}
 	if buying {
 		shop(k)
 		return
+	}
+	if refit {
+		if k == effects {
+			refit = false
+			retry()
+			sms.WaitVBlank()
+			stamp(straight, 6)
+			stamp(bend, 19)
+			sms.RestoreMapTile(1, 10, Pier)
+			sms.RestoreMapTile(1, 11, Pier)
+			return
+		}
+		if k == wave {
+			if occupied() {
+				openBranch()
+			}
+			return
+		}
 	}
 	if k == accept {
 		if focus == send {
@@ -69,7 +91,7 @@ func choose(k uint8) {
 		focus++
 	} else if k == left && focus > straight {
 		focus--
-	} else if k == left && focus == straight && tower == noTower && support == noTower {
+	} else if !refit && k == left && focus == straight && tower == noTower && support == noTower {
 		trial = runners
 		equipped = true
 		storm = false

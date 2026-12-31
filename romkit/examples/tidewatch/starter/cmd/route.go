@@ -66,14 +66,14 @@ func readRoute() bool {
 	return true
 }
 
-func coordinate(col, n uint8) {
+func coordinateAt(row, col, n uint8) {
 	var tens uint8
 	for n >= 10 {
 		tens++
 		n = n - 10
 	}
-	sms.SetBackgroundTile(20, col, 1+uint16(tens))
-	sms.SetBackgroundTile(20, col+1, 1+uint16(n))
+	sms.SetBackgroundTile(row, col, 1+uint16(tens))
+	sms.SetBackgroundTile(row, col+1, 1+uint16(n))
 }
 
 func routeError(x, y uint8, fork bool) bool {
@@ -86,9 +86,9 @@ func routeError(x, y uint8, fork bool) bool {
 		prompt(paintLane)
 	}
 	sms.SetBackgroundTile(20, 16, 34) // X
-	coordinate(17, x)
+	coordinateAt(20, 17, x)
 	sms.SetBackgroundTile(20, 21, 35) // Y
-	coordinate(22, y)
+	coordinateAt(20, 22, y)
 	x = x + x
 	x = x + x
 	y = y + y

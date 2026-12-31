@@ -40,8 +40,8 @@ func TestTidewatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rom) != 32768 || !bytes.Equal(rom, buildTestROM(t, manifest)) {
-		t.Fatal("expected two identical fixed cartridges")
+	if len(rom) != 65536 || !bytes.Equal(rom, buildTestROM(t, manifest)) {
+		t.Fatal("expected two identical banked cartridges")
 	}
 	t.Logf("%x, %s, %d B static RAM, %d B stack, %d patterns", sha256.Sum256(rom), usage.String(), usage.StaticRAMBytes, usage.StackBudgetBytes, len(project.Tiles.Tiles))
 	pair, err := project.Palettes.Resolve()
@@ -184,7 +184,7 @@ func tracePier(t *testing.T, rom []byte, keys string, onFrame func(pierFrame, z8
 	var start, peak, last, peakWrite uint64
 	var writes int
 	var trace []pierFrame
-	// Fixed ROM globals in game.go declaration order, two bytes each. Compare coins,
+	// Game globals in game.go declaration order, two bytes each. Compare coins,
 	// beacon and all five life counters on every frame.
 	for steps := 0; steps < 5000000; steps++ {
 		frame, before := len(b.writes), b.videoWrites

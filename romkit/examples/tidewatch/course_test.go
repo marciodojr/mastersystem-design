@@ -115,6 +115,28 @@ func TestPierCheckpoint(t *testing.T) {
 			t.Fatalf("unexpected pose at tick %d: %+v", 8*tick, sprite)
 		}
 	}
+	badges := filepath.Join(root, "Practice 04")
+	if err := Practice(badges, 4); err != nil {
+		t.Fatal(err)
+	}
+	refit := read(badges)
+	if refit.Cartridge != "sega-64k" || !reflect.DeepEqual(refit.Environment, changed.Environment) || !reflect.DeepEqual(refit.ActorLibrary, changed.ActorLibrary) {
+		t.Fatal("upgrading lost the route or Skitter")
+	}
+	// Only the tail and glint on the arrow and the white edge of the
+	// chisel should differ from the last saved sheet.
+	want = slices.Clone(changed.Tiles.Tiles)
+	for y := 2; y <= 4; y++ {
+		want[338][y*8+1] = 8
+		want[338][y*8+2] = 8
+	}
+	want[338][3*8+4] = 6
+	for y := 1; y <= 4; y++ {
+		want[339][y*8+6-y] = 6
+	}
+	if !slices.Equal(want, refit.Tiles.Tiles) {
+		t.Fatal("unexpected badge edits")
+	}
 	lib := assetlibrary.Library{Dir: filepath.Join(root, "Course library")}
 	if err = lib.PublishPalette("Dusk coast", pair[0]); err != nil {
 		t.Fatal(err)

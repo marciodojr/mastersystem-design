@@ -37,15 +37,16 @@ func prepare() {
 		d := distance[i]
 		px[i] = enemyX(i, d)
 		py[i] = enemyY(i, d)
+		if trial > runners {
+			enemyPose(i, d)
+			continue
+		}
 		pose[i] = steps[stride]
 		if (chilled || cold[i] != 0) && !quiet {
 			pose[i] = skitter + 2
 			if d&4 != 0 {
 				pose[i]++
 			}
-		}
-		if trial > runners {
-			enemyPose(i, d)
 		}
 		if mist {
 			pose[i] = 58
@@ -82,7 +83,11 @@ func prepare() {
 
 func counters() {
 	if shownCoins != coins {
-		sms.SetBackgroundTile(1, 12, 1+uint16(coins))
+		if refit {
+			coordinateAt(1, 11, coins)
+		} else {
+			sms.SetBackgroundTile(1, 12, 1+uint16(coins))
+		}
 		shownCoins = coins
 	}
 	if shownHealth != health {
@@ -113,6 +118,9 @@ func previewShop() {
 	sms.RestoreMapTile(20, 14, Pier)
 	sms.SetBackgroundTile(20, 15, 1+uint16(cost[offer]))
 	if selling {
+		if refit {
+			coordinateAt(20, 15, cost[offer]+extraCost())
+		}
 		prompt(sell)
 		label(20, 20, refundSign)
 		return
@@ -182,7 +190,15 @@ func plan() {
 	}
 	counters()
 	if !finished {
-		if trial != 0 {
+		if refit {
+			sms.WaitVBlank()
+			sms.SetBackgroundTile(1, 10, 77) // Coin to the left of two digits.
+			sms.SetBackgroundTile(20, 16, 0)
+			refitBoard()
+			if improving {
+				return
+			}
+		} else if trial != 0 {
 			preview()
 			return
 		}
@@ -190,7 +206,7 @@ func plan() {
 			previewShop()
 			return
 		}
-		if !occupied() && focus != send && tower == noTower && support == noTower {
+		if !refit && !occupied() && focus != send && tower == noTower && support == noTower {
 			sms.RestoreMapTile(20, 14, Pier)
 			sms.RestoreMapTile(20, 15, Pier)
 		} else {
@@ -199,17 +215,21 @@ func plan() {
 		sms.WaitVBlank()
 		drawPad(straight, 8)
 		drawPad(bend, 21)
-		if quiet {
-			sms.SetBackgroundTile(22, 28, 0)
+		if refit {
+			label(1, 18, briefing[trial])
 		} else {
-			sms.SetBackgroundTile(22, 28, 49)
-		}
-		if mist {
-			label(1, 18, mistSign)
-		} else if storm {
-			label(1, 18, boss)
-		} else {
-			label(1, 18, normal)
+			if quiet {
+				sms.SetBackgroundTile(22, 28, 0)
+			} else {
+				sms.SetBackgroundTile(22, 28, 49)
+			}
+			if mist {
+				label(1, 18, mistSign)
+			} else if storm {
+				label(1, 18, boss)
+			} else {
+				label(1, 18, normal)
+			}
 		}
 	}
 	if finished {
@@ -219,7 +239,11 @@ func plan() {
 			label(20, 20, lit)
 		}
 	} else {
-		label(20, 20, ready)
+		if refit {
+			label(20, 20, refitSign)
+		} else {
+			label(20, 20, ready)
+		}
 	}
 	if health == 0 {
 		prompt(lost)
@@ -231,7 +255,7 @@ func plan() {
 		prompt(launch)
 	} else if occupied() {
 		prompt(built)
-	} else if tower != noTower || support != noTower {
+	} else if refit || tower != noTower || support != noTower {
 		prompt(shopSign)
 	} else {
 		prompt(build)
@@ -287,7 +311,7 @@ const (
 )
 
 var names = [6]uint16{confirm, mortarSign, frostSign, coilSign, flareSign, drumSign}
-var signs = [560]uint8{
+var signs = [1130]uint8{
 	5, 0, 29, 21, 19, 30, 30, 15, 28, 29, // 4 SKITTERS
 	13, 28, 11, 12, 0, 11, 24, 14, 0, 5, // CRAB AND 4
 	12, 31, 19, 22, 14, 0, 12, 25, 22, 30, // BUILD BOLT
@@ -344,4 +368,61 @@ var signs = [560]uint8{
 	0, 0, 0, 31, 26, 0, 15, 34, 19, 30, // UP EXIT
 	13, 18, 15, 13, 21, 0, 33, 11, 22, 21, // CHECK WALK
 	16, 28, 25, 29, 30, 0, 14, 28, 31, 23, // FROST DRUM
+	31, 26, 0, 30, 31, 24, 15, 0, 0, 0, // UP TUNE
+	14, 24, 0, 29, 13, 25, 31, 30, 0, 0, // DN SCOUT
+	22, 28, 0, 23, 25, 32, 15, 0, 0, 0, // LR MOVE
+	22, 25, 13, 21, 15, 14, 0, 0, 0, 0, // LOCKED
+	11, 30, 0, 23, 11, 34, 0, 0, 0, 0, // AT MAX
+	22, 28, 0, 12, 28, 11, 24, 13, 18, 0, // LR BRANCH
+	34, 0, 13, 11, 24, 13, 15, 22, 0, 0, // X CANCEL
+	28, 15, 16, 19, 30, 0, 0, 0, 0, 0, // REFIT
+	26, 19, 15, 28, 13, 15, 0, 0, 0, 0, // PIERCE
+	18, 19, 30, 0, 30, 33, 25, 0, 0, 0, // HIT TWO
+	29, 21, 15, 33, 15, 28, 0, 0, 0, 0, // SKEWER
+	18, 19, 30, 0, 22, 19, 24, 15, 0, 0, // HIT LINE
+	13, 18, 19, 29, 15, 22, 0, 0, 0, 0, // CHISEL
+	13, 31, 30, 0, 29, 18, 15, 22, 22, 0, // CUT SHELL
+	12, 28, 15, 11, 13, 18, 0, 0, 0, 0, // BREACH
+	14, 28, 31, 23, 0, 18, 19, 30, 0, 0, // DRUM HIT
+	33, 19, 14, 15, 0, 29, 18, 15, 22, 22, // WIDE SHELL
+	12, 22, 11, 29, 30, 0, 5, 3, 0, 0, // BLAST 42
+	11, 16, 30, 15, 28, 29, 18, 25, 13, 21, // AFTERSHOCK
+	12, 22, 11, 29, 30, 0, 34, 3, 0, 0, // BLAST X2
+	15, 23, 12, 15, 28, 0, 0, 0, 0, 0, // EMBER
+	12, 31, 28, 24, 0, 30, 19, 22, 15, 0, // BURN TILE
+	16, 19, 28, 15, 0, 30, 28, 11, 19, 22, // FIRE TRAIL
+	12, 31, 28, 24, 0, 22, 19, 24, 15, 0, // BURN LINE
+	14, 15, 15, 26, 0, 13, 18, 19, 22, 22, // DEEP CHILL
+	29, 22, 25, 33, 0, 23, 25, 28, 15, 0, // SLOW MORE
+	16, 28, 15, 15, 36, 15, 0, 0, 0, 0, // FREEZE
+	29, 30, 25, 26, 0, 16, 15, 15, 30, 0, // STOP FEET
+	23, 19, 29, 30, 0, 0, 0, 0, 0, 0, // MIST
+	29, 22, 25, 33, 0, 17, 28, 25, 31, 26, // SLOW GROUP
+	13, 25, 22, 14, 0, 16, 28, 25, 24, 30, // COLD FRONT
+	13, 25, 22, 14, 0, 26, 11, 30, 13, 18, // COLD PATCH
+	28, 15, 22, 11, 35, 0, 0, 0, 0, 0, // RELAY
+	20, 31, 23, 26, 0, 30, 25, 0, 4, 0, // JUMP TO 3
+	16, 25, 28, 21, 0, 0, 0, 0, 0, 0, // FORK
+	20, 31, 23, 26, 0, 30, 25, 0, 5, 0, // JUMP TO 4
+	13, 18, 11, 28, 17, 15, 0, 0, 0, 0, // CHARGE
+	19, 14, 22, 15, 0, 12, 25, 25, 29, 30, // IDLE BOOST
+	29, 31, 28, 17, 15, 0, 0, 0, 0, 0, // SURGE
+	29, 30, 25, 26, 0, 18, 15, 11, 22, 0, // STOP HEAL
+	29, 15, 11, 28, 13, 18, 22, 19, 30, 15, // SEARCHLITE
+	29, 15, 15, 0, 16, 11, 28, 0, 0, 0, // SEE FAR
+	23, 11, 28, 21, 0, 0, 0, 0, 0, 0, // MARK
+	21, 15, 15, 26, 0, 29, 15, 15, 24, 0, // KEEP SEEN
+	29, 21, 35, 0, 29, 18, 25, 30, 0, 0, // SKY SHOT
+	11, 19, 28, 0, 12, 22, 11, 29, 30, 0, // AIR BLAST
+	17, 28, 25, 31, 24, 14, 19, 24, 17, 0, // GROUNDING
+	14, 28, 31, 23, 0, 18, 19, 30, 0, 0, // DRUM HIT
+	13, 11, 14, 15, 24, 13, 15, 0, 0, 0, // CADENCE
+	16, 11, 29, 30, 0, 12, 15, 11, 30, 0, // FAST BEAT
+	14, 12, 22, 0, 30, 19, 23, 15, 0, 0, // DBL TIME
+	5, 30, 18, 0, 15, 34, 30, 28, 11, 0, // 4TH EXTRA
+	33, 11, 28, 14, 0, 0, 0, 0, 0, 0, // WARD
+	12, 22, 25, 13, 21, 0, 20, 11, 23, 0, // BLOCK JAM
+	15, 13, 18, 25, 0, 0, 0, 0, 0, 0, // ECHO
+	12, 22, 25, 13, 21, 0, 12, 25, 30, 18, // BLOCK BOTH
+	36, 0, 12, 31, 35, 0, 0, 0, 0, 0, // Z BUY
 }

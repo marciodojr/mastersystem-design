@@ -110,7 +110,7 @@ func TestMaintainedWorkspacesBuildFromCopy(t *testing.T) {
 			image := buildCopiedWorkspace(t, filepath.Join(examples, project))
 			want := 32 * 1024
 			switch project {
-			case "grimoires":
+			case "grimoires", "tidewatch/starter":
 				want = 64 * 1024
 			case "bernadete":
 				want = 256 * 1024

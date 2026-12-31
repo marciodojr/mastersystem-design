@@ -105,4 +105,4 @@ In the copy, open **Sprites → Animations** and select **Patter**. Select just 
 
 Choose **Open folder → Tidewatch · Tower defense → Recover Tidewatch → 3 · Read the next wave**. Keep the fresh name and choose **Open as new practice**. Check **Skitter · Patter** in Entities and the moved bend in Map. Build and press **Left** on the first pad. Your earlier folder remains available through **Open project**.
 
-[Return to Tidewatch](README.md) · [Compare tower prices and cooldowns](02-towers.md#test-the-six-roles)
+[Next · Specialize a tower](04-upgrades.md) · [Return to Tidewatch](README.md) · [Compare tower prices and cooldowns](02-towers.md#test-the-six-roles)

@@ -9,7 +9,8 @@
     "slots": [1, 2]
   },
   "version": 3,
-  "sources": ["cmd/main.go", "cmd/game.go", "cmd/display.go", "cmd/route.go", "cmd/towers.go", "cmd/walk.go", "cmd/scout.go", "cmd/enemies.go"],
+  "cartridge": "sega-64k",
+  "sources": ["cmd/main.go", "cmd/game.go", "cmd/display.go", "cmd/route.go", "cmd/towers.go", "cmd/walk.go", "cmd/scout.go", "cmd/enemies.go", "cmd/refit.go", "cmd/upgrades.go"],
   "assets": [
     {"name":"Patterns","type":"tiles","path":"build/assets/patterns.bin"},
     {"name":"Coast","type":"palette","path":"build/assets/coast.bin"},
@@ -359,7 +360,19 @@
       [13,13,13,1,1,13,13,13,13,13,1,6,7,1,13,13,13,13,13,1,1,7,1,13,13,13,1,1,1,1,7,7,13,1,7,6,6,6,6,6,13,1,1,7,7,7,7,7,13,1,9,7,1,9,9,1,13,1,9,9,9,1,1,9],
       [13,13,13,1,1,13,13,13,13,13,1,7,6,1,13,13,13,1,7,1,1,13,13,13,7,7,1,1,1,1,13,13,6,6,6,6,6,7,1,13,7,7,7,7,7,1,1,13,1,9,9,1,7,9,1,13,9,1,1,9,9,9,1,13],
       [13,13,13,1,1,5,5,5,13,13,1,5,15,15,6,6,13,1,5,6,6,6,6,6,13,1,5,5,5,5,5,5,13,1,2,2,2,2,2,2,13,1,1,1,1,1,1,1,13,13,1,12,12,12,12,12,13,13,13,1,1,1,1,1],
-      [5,5,5,1,1,13,13,13,6,6,15,15,5,1,13,13,6,6,6,6,6,5,1,13,5,5,5,5,5,5,1,13,2,2,2,2,2,2,1,13,1,1,1,1,1,1,1,13,12,12,12,12,12,1,13,13,1,1,1,1,1,13,13,13]
+      [5,5,5,1,1,13,13,13,6,6,15,15,5,1,13,13,6,6,6,6,6,5,1,13,5,5,5,5,5,5,1,13,2,2,2,2,2,2,1,13,1,1,1,1,1,1,1,13,12,12,12,12,12,1,13,13,1,1,1,1,1,13,13,13],
+      [0,0,0,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,7,0,0,0,7,7,7,7,7,7,0,0,0,0,0,0,7,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,5,5,0,0,0,0,0,5,5,5,0,0,0,0,5,5,5,0,0,0,0,0,5,5,0,0,0,0,0,5,5,0,0,0,0,0,0,5,0,0,5,0,0,0,0,0,0,5,0,5,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,7,0,0,0,0,0,0,0,7,0,0,0,0,0,0,7,7,7,0,0,0,7,7,0,6,0,7,7,0,0,0,7,7,7,0,0,0,0,0,0,7,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,5,0,0,0,0,0,5,0,5,0,0,0,0,5,5,0,5,0,0,0,5,5,5,5,5,5,0,0,5,5,6,5,5,5,0,0,0,5,6,6,5,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,6,0,0,0,0,0,7,0,6,0,7,0,0,0,0,7,6,7,0,0,0,7,7,7,6,7,7,7,0,0,0,7,6,7,0,0,0,0,7,0,6,0,7,0,0,0,0,0,6,0,0,0,0,0,0,0,7,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,5,5,5,0,0,0,0,5,5,0,5,5,5,0,5,5,0,0,0,5,5,0,0,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,5,5,5,0,5,0,0,0,0,0,0,0,0,0],
+      [0,7,7,0,0,7,7,0,0,7,7,0,0,7,7,0,0,0,7,0,0,7,0,0,0,0,0,7,7,0,0,0,0,0,0,7,7,0,0,0,0,0,0,7,7,0,0,0,0,0,0,7,7,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,5,5,0,0,0,0,0,5,5,0,0,0,0,0,5,5,0,0,0,0,0,5,5,5,5,5,5,0,0,0,0,0,5,5,0,0,0,0,0,5,5,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,7,0,0,0,0,0,0,7,7,7,0,0,0,0,7,0,0,0,7,0,0,7,0,0,6,0,0,7,0,0,7,0,0,0,7,0,0,0,0,7,7,7,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,5,5,0,0,0,0,0,5,5,5,5,0,0,0,5,5,0,0,5,5,0,5,5,0,5,5,0,5,5,0,0,0,5,5,0,0,0,0,0,0,5,5,0,0,0,0,0,5,5,5,5,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,7,0,0,7,0,0,0,0,7,0,0,7,0,0,0,7,7,0,0,7,7,0,0,7,7,0,0,7,7,0,0,0,7,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,5,5,0,0,0,0,5,5,5,5,5,5,0,0,5,0,0,0,0,5,0,0,5,0,5,5,0,5,0,0,5,0,0,0,0,5,0,0,0,5,0,0,5,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0]
     ],
     "catalog": {
       "sheets": [
@@ -370,7 +383,8 @@
         {"set":5,"columns":4,"rows":4,"cells":[{"tileId":284,"palette":0},{"tileId":285,"palette":0},{"tileId":286,"palette":0},{"tileId":287,"palette":0},{"tileId":288,"palette":0},{"tileId":289,"palette":0},{"tileId":290,"palette":0},{"tileId":291,"palette":0},{"tileId":292,"palette":0},{"tileId":293,"palette":0},{"tileId":294,"palette":0},{"tileId":295,"palette":0},{"tileId":296,"palette":0},{"tileId":297,"palette":0},{"tileId":298,"palette":0},{"tileId":299,"palette":0}],"groups":[{"id":1,"name":"Beacon","x":0,"y":0,"width":4,"height":2},{"id":2,"name":"Shore","x":0,"y":2,"width":2,"height":2},{"id":3,"name":"Corner","x":2,"y":2,"width":2,"height":2}]},
         {"set":6,"columns":3,"rows":1,"cells":[{"tileId":300,"palette":1},{"tileId":301,"palette":1},{"tileId":302,"palette":1}],"groups":[]},
         {"set":7,"columns":2,"rows":10,"cells":[{"tileId":303,"palette":0},{"tileId":304,"palette":0},{"tileId":305,"palette":0},{"tileId":306,"palette":0},{"tileId":307,"palette":0},{"tileId":308,"palette":0},{"tileId":309,"palette":0},{"tileId":310,"palette":0},{"tileId":311,"palette":0},{"tileId":312,"palette":0},{"tileId":313,"palette":0},{"tileId":314,"palette":0},{"tileId":315,"palette":0},{"tileId":316,"palette":0},{"tileId":317,"palette":0},{"tileId":318,"palette":0},{"tileId":319,"palette":0},{"tileId":320,"palette":0},{"tileId":321,"palette":0},{"tileId":322,"palette":0}],"groups":[{"id":1,"name":"Mortar","x":0,"y":0,"width":2,"height":2},{"id":2,"name":"Frost","x":0,"y":2,"width":2,"height":2},{"id":3,"name":"Coil","x":0,"y":4,"width":2,"height":2},{"id":4,"name":"Flare","x":0,"y":6,"width":2,"height":2},{"id":5,"name":"Drum","x":0,"y":8,"width":2,"height":2}]},
-        {"set":8,"columns":4,"rows":4,"cells":[{"tileId":323,"palette":1},{"tileId":324,"palette":1},{"tileId":325,"palette":1},{"tileId":326,"palette":1},{"tileId":327,"palette":1},{"tileId":328,"palette":1},{"tileId":329,"palette":1},{"tileId":330,"palette":1},{"tileId":331,"palette":1},{"tileId":332,"palette":1},{"tileId":333,"palette":1},{"tileId":334,"palette":1},{"tileId":335,"palette":1},{"tileId":336,"palette":1},{"tileId":337,"palette":1},{"tileId":338,"palette":1}],"groups":[{"id":1,"name":"Dart A","x":0,"y":0,"width":1,"height":1,"poseOnly":true},{"id":2,"name":"Dart B","x":1,"y":0,"width":1,"height":1,"poseOnly":true}]}
+        {"set":8,"columns":4,"rows":4,"cells":[{"tileId":323,"palette":1},{"tileId":324,"palette":1},{"tileId":325,"palette":1},{"tileId":326,"palette":1},{"tileId":327,"palette":1},{"tileId":328,"palette":1},{"tileId":329,"palette":1},{"tileId":330,"palette":1},{"tileId":331,"palette":1},{"tileId":332,"palette":1},{"tileId":333,"palette":1},{"tileId":334,"palette":1},{"tileId":335,"palette":1},{"tileId":336,"palette":1},{"tileId":337,"palette":1},{"tileId":338,"palette":1}],"groups":[{"id":1,"name":"Dart A","x":0,"y":0,"width":1,"height":1,"poseOnly":true},{"id":2,"name":"Dart B","x":1,"y":0,"width":1,"height":1,"poseOnly":true}]},
+        {"set":9,"columns":2,"rows":6,"cells":[{"tileId":339,"palette":0},{"tileId":340,"palette":0},{"tileId":341,"palette":0},{"tileId":342,"palette":0},{"tileId":343,"palette":0},{"tileId":344,"palette":0},{"tileId":345,"palette":0},{"tileId":346,"palette":0},{"tileId":347,"palette":0},{"tileId":348,"palette":0},{"tileId":349,"palette":0},{"tileId":350,"palette":0}]}
       ],
       "sets": [
         {"id":1,"name":"Pier signs","paletteIds":[1,2]},
@@ -380,7 +394,8 @@
         {"id":5,"name":"Pier details","paletteIds":[1,2]},
         {"id":6,"name":"Sea mist","paletteIds":[1,2]},
         {"id":7,"name":"Towers","paletteIds":[1,2]},
-        {"id":8,"name":"Visitors","paletteIds":[1,2]}
+        {"id":8,"name":"Visitors","paletteIds":[1,2]},
+        {"id":9,"name":"Badges","paletteIds":[1,2]}
       ],
       "slots": [
         {"id":1,"set":1},
@@ -720,9 +735,21 @@
         {"id":319,"set":7},
         {"id":320,"set":7},
         {"id":321,"set":7},
-        {"id":322,"set":7}
+        {"id":322,"set":7},
+        {"id":339,"set":9},
+        {"id":340,"set":9},
+        {"id":341,"set":9},
+        {"id":342,"set":9},
+        {"id":343,"set":9},
+        {"id":344,"set":9},
+        {"id":345,"set":9},
+        {"id":346,"set":9},
+        {"id":347,"set":9},
+        {"id":348,"set":9},
+        {"id":349,"set":9},
+        {"id":350,"set":9}
       ],
-      "nextTileId": 339
+      "nextTileId": 351
     }
   },
   "tilemap": [

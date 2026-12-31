@@ -23,7 +23,7 @@ func birth(i uint8) {
 }
 
 func march() {
-	if trial == menders && gear != saltTip && spawned == 2 && life[1] != 0 && life[0] != 0 && life[0] < 3 && clock&31 == 0 {
+	if trial == menders && gear != saltTip && silence == 0 && spawned == 2 && life[1] != 0 && life[0] != 0 && life[0] < 3 && clock&31 == 0 {
 		life[0]++
 	}
 	if gear == netSupply && !spent && distance[0] == 144 {
@@ -42,7 +42,7 @@ func march() {
 			continue
 		}
 		d := distance[i]
-		if cold[i] == 0 || clock&2 == 0 {
+		if canMove(i) {
 			d++
 			if trial == couriers && remaining == 1 {
 				d++
@@ -65,21 +65,21 @@ func march() {
 	if trial == barnacles {
 		gap = 12
 	}
-	if spawned < count && distance[spawned-1] >= gap {
+	if spawned < count && (life[spawned-1] == 0 || distance[spawned-1] >= gap) {
 		spawn()
 	}
 }
 
 // Select by progress first. The earlier slot wins a tie between hatchlings.
 func aim() {
-	if trial == jammers && gear != ward && distance[0] >= 116 && distance[0] < 202 {
+	if jammed() {
 		return
 	}
 	best := uint8(limit)
 	var far uint8
 	for i := uint8(0); i < spawned; i++ {
 		d := distance[i]
-		if life[i] == 0 || d <= far || !inRange(d) {
+		if life[i] == 0 || d <= far || !firingRange(i, d) {
 			continue
 		}
 		if trial == burrowers && d < 144 {
@@ -111,12 +111,12 @@ func enemyPose(i, d uint8) {
 		if i == limit-1 {
 			py[i] = py[i] - 8
 		}
-	} else if trial == inklings && (weapon != flare || !inRange(d)) {
+	} else if trial == inklings && (weapon != flare || !firingRange(i, d)) {
 		pose[i] = 59
 	} else if trial == menders {
 		if i == 0 {
 			pose[i] = 63
-		} else if gear != saltTip && life[0] != 0 && clock&31 < 8 {
+		} else if gear != saltTip && silence == 0 && life[0] != 0 && clock&31 < 8 {
 			pose[i] = 76
 		}
 	} else if trial == jammers && d >= 90 && d < 116 {
