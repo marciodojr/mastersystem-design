@@ -33,7 +33,7 @@ SMS Engine at this revision (default machine, direct ROM boot) and Genesis Plus 
 - The original pre-tablet cast left the wall closed in both emulators (M97 route, frame 1,578). On the tablet-first detour the lintel glowed at 2,066, the door opened by 2,102 and the mural appeared by 2,154. A separate trip through forest thorns after opening the door allowed re-entry with two lives and no second cast.
 - Across 55 captures, differences after reducing channels to two bits were confined to patrol positions and the blinking traveler. Each room change produced one uniform frame, four per direct route and eight per detour. Transition timing sometimes differed by one frame.
 - The defeat run showed two lives at 778, one at 1,238 and YOU LOSE at 1,698. Releasing and pressing Z restarted the game with 13 blank frames during initialization. The village was visible at 1,812. Each run ended with the same image as frame 100 in its respective emulator.
-- Both machines produced nonzero audio in each measured frame after frame 100 and before reset. The [audio test](../../internal/romkit/rombuild/tracks_test.go) compared PSG writes against waiting beside the open door. Four extra map transfers left the sequence unchanged.
+- Both machines produced nonzero audio in each measured frame after frame 100 and before reset. The [audio test](../../romkit/examples/grimoires/audio_test.go) compared PSG writes against waiting beside the open door. Four extra map transfers left the sequence unchanged.
 
 At `0ebb933`, two fresh builds matched the hash below. Replaying all five routes in Genesis Plus GX reproduced all 55 captured frames and five WAV files byte for byte. SMS Engine reproduced its own 55 captured frames byte for byte and matched the previous audio sample counts. Direct playback opened in the village.
 
@@ -45,10 +45,10 @@ A temporary ready-VBlank bus trace measured T-states between controller polls af
 
 ## Reproduce the captures
 
-From the repository root at the M98 revision (parent `f0da631`), run the [game tests](../../internal/romkit/rombuild/grimoires_test.go) and the following Genesis Plus GX routes. The helper writes frames, audio and reports under the temporary directory. The table also includes measurements from separate local frame and timing probes.
+From the repository root at the M98 revision (parent `f0da631`), run the [game tests](../../romkit/examples/grimoires/game_test.go) and the following Genesis Plus GX routes. The helper writes frames, audio and reports under the temporary directory. The table also includes measurements from separate local frame and timing probes.
 
 ```sh
-go test -count=1 ./internal/romkit/rombuild -run '^(TestGrimoires|TestVillageAudioLoop)'
+go test -count=1 ./romkit/examples/grimoires -run '^(TestGrimoires|TestVillageAudioLoop)'
 work=$(mktemp -d)
 cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$work/"
 go run ./cmd/smsengine-cli build -o "$work/game.sms" "$work/smsengine.json"

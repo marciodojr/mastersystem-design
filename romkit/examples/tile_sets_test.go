@@ -1,4 +1,4 @@
-package rombuild_test
+package examples_test
 
 import (
 	"crypto/sha256"
@@ -15,10 +15,11 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileset"
 	"github.com/marciodojr/mastersystem-design/romkit/library"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
-	examplesDir := filepath.Dir(mode4Example)
+	examplesDir := "."
 	dir := filepath.Join(t.TempDir(), "asset-library")
 	if err := library.Install(dir); err != nil {
 		t.Fatal(err)
@@ -38,7 +39,7 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 			checkPublishedSheet(t, catalog, entry)
 		})
 	}
-	manifests, err := filepath.Glob(filepath.Join(examplesDir, "*", workspaceFilename))
+	manifests, err := filepath.Glob(filepath.Join(examplesDir, "*", romtest.ManifestName))
 	if err != nil || len(manifests) == 0 {
 		t.Fatalf("locate Go examples: %v", err)
 	}
@@ -77,7 +78,7 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 			if !slices.Equal(loaded.Tiles, project.Tiles[:fixed]) || loaded.Palette != project.Palette {
 				t.Fatalf("published patterns or palette differ for %q", name)
 			}
-			checkSheetCoverage(t, project)
+			romtest.CheckSheetCoverage(t, project)
 			layout, err := catalog.ReadTileSetLayout(entry, loaded.Tiles)
 			if err != nil || layout == nil {
 				t.Fatalf("missing example layout: %v", err)
@@ -143,27 +144,6 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 	}
 }
 
-// Maintain complete sheets in the kit while accepting older pattern-only
-// projects and user libraries in the general-purpose readers.
-func checkSheetCoverage(t *testing.T, p tile.Project) {
-	t.Helper()
-	seen := map[tile.TileID]bool{}
-	for _, set := range p.Catalog.Sets {
-		sheet, ok := p.SheetFor(set.ID)
-		if !ok || sheet.Padding != 0 || len(sheet.Stored) != 0 {
-			t.Fatalf("expected a complete, allocated sheet for %q", set.Name)
-		}
-		for _, c := range sheet.Cells {
-			seen[c.TileID] = true
-		}
-	}
-	for i, slot := range p.Catalog.Slots {
-		if !seen[slot.ID] {
-			t.Fatalf("pattern %d missing from sheet", i)
-		}
-	}
-}
-
 func checkPublishedSheet(t *testing.T, lib assetlibrary.Library, entry assetlibrary.Entry) {
 	t.Helper()
 	src, err := lib.LoadTileSet(entry)
@@ -177,7 +157,7 @@ func checkPublishedSheet(t *testing.T, lib assetlibrary.Library, entry assetlibr
 	if len(src.Tiles) > 1 && len(layout.Groups) == 0 {
 		t.Fatal("missing named groups")
 	}
-	checkSheetCoverage(t, src)
+	romtest.CheckSheetCoverage(t, src)
 	pair, _ := layout.Palettes()
 	if layout.OtherPalette == nil || src.SetForSlot(0).PreviewPaletteIDs != [2]string{} {
 		t.Fatal("expected a self-contained artwork pair")

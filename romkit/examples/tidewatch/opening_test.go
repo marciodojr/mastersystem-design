@@ -1,4 +1,4 @@
-package rombuild_test
+package tidewatch_test
 
 import (
 	"bytes"
@@ -10,6 +10,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/romkit/examples/tidewatch"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestTidewatchOpening(t *testing.T) {
@@ -34,8 +35,8 @@ func TestTidewatchOpening(t *testing.T) {
 		}
 		return data
 	}
-	manifest := filepath.Join(copyDir, workspaceFilename)
-	original := buildTestROM(t, manifest)
+	manifest := filepath.Join(copyDir, romtest.ManifestName)
+	original := romtest.Build(t, manifest)
 	const file = "cmd/opening.go"
 	save := func(data []byte) {
 		t.Helper()
@@ -51,12 +52,12 @@ func TestTidewatchOpening(t *testing.T) {
 		t.Fatalf("wrong diagnostic for the broken wave: %v", err)
 	}
 	save(edit)
-	changed := buildTestROM(t, manifest)
-	if !bytes.Equal(read(recovered, file), edit) || !bytes.Equal(read(recovered, workspaceFilename), read(practice, workspaceFilename)) ||
-		!bytes.Equal(buildTestROM(t, filepath.Join(recovered, workspaceFilename)), changed) {
+	changed := romtest.Build(t, manifest)
+	if !bytes.Equal(read(recovered, file), edit) || !bytes.Equal(read(recovered, romtest.ManifestName), read(practice, romtest.ManifestName)) ||
+		!bytes.Equal(romtest.Build(t, filepath.Join(recovered, romtest.ManifestName)), changed) {
 		t.Fatal("recovery must reproduce both edits with the same artwork")
 	}
-	if !bytes.Equal(buildTestROM(t, filepath.Join(practice, workspaceFilename)), original) {
+	if !bytes.Equal(romtest.Build(t, filepath.Join(practice, romtest.ManifestName)), original) {
 		t.Fatal("changed Practice")
 	}
 

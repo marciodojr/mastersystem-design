@@ -8,9 +8,9 @@ A separate flag remembers collection until restart. Respawn refills the hearts a
 
 ## Controller and sound
 
-Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'`. The [controller test](../../internal/romkit/rombuild/grimoires_test.go) walks over the fruit at full health, takes two hits, follows the path north to collect it and revisits with one heart still empty. It checks the map and hearts after crossing to the village and back, losing the last heart and restarting. After pickup and respawn, the roots stay open and the traveler can still cast Light in the ruins and finish the quest.
+Run `go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'`. The [controller test](../../romkit/examples/grimoires/game_test.go) walks over the fruit at full health, takes two hits, follows the path north to collect it and revisits with one heart still empty. It checks the map and hearts after crossing to the village and back, losing the last heart and restarting. After pickup and respawn, the roots stay open and the traveler can still cast Light in the ruins and finish the quest.
 
-The [PSG trace](../../internal/romkit/rombuild/tracks_test.go) compares the score against a route with no pickups. One 15-update rising cue replaces the harmony at the end of the pickup step. Full health and repeat visits leave the score unchanged. The longest measured update on the crossing and thorn traces took 48,128 of 59,736 NTSC T-states.
+The [PSG trace](../../romkit/examples/grimoires/audio_test.go) compares the score against a route with no pickups. One 15-update rising cue replaces the harmony at the end of the pickup step. Full health and repeat visits leave the score unchanged. The longest measured update on the crossing and thorn traces took 48,128 of 59,736 NTSC T-states.
 
 ## Independent replay
 

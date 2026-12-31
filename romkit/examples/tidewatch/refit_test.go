@@ -1,13 +1,14 @@
-package rombuild_test
+package tidewatch_test
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestTidewatchRefit(t *testing.T) {
-	rom := buildCopiedWorkspace(t, filepath.Join(filepath.Dir(mode4Example), "tidewatch", "starter"))
+	rom := romtest.BuildCopy(t, "starter")
 	for _, tc := range []struct {
 		name, keys string
 		charge     byte

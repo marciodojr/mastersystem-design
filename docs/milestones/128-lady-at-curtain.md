@@ -54,7 +54,7 @@ All five revision 01 drawings were approved before implementation. Their records
 
 The [project](../../romkit/examples/grimoires/smsengine.json) keeps the original [mural](../games/grimoires/art/environments/velis-mural/README.md) on the base layer. All 128 scenery cells over it are opaque. The hem rises for 12 of 64 updates. Only 38 pixels change in the two central cells. Even the name of Velis stays hidden.
 
-The initial reduction needed 117 patterns with 109 available. After local pixel corrections the folds use 81 distinct tiles, or 41 with horizontal flips. This saves 1,280 bytes. The [bundled sheet](../../romkit/library/README.md#go-example-tile-sets) preserves the five groups and their transforms. The [recipe tests](../../internal/romkit/artwork/convert_test.go) regenerate the patterns. The [library test](../../internal/romkit/rombuild/example_tile_sets_test.go) checks the groups and round trip.
+The initial reduction needed 117 patterns with 109 available. After local pixel corrections the folds use 81 distinct tiles, or 41 with horizontal flips. This saves 1,280 bytes. The [bundled sheet](../../romkit/library/README.md#go-example-tile-sets) preserves the five groups and their transforms. The [recipe tests](../../internal/romkit/artwork/convert_test.go) regenerate the patterns. The [library test](../../romkit/examples/tile_sets_test.go) checks the groups and round trip.
 
 ## Cartridge and timing
 
@@ -72,7 +72,7 @@ Two clean builds of `3cf7b683` with the lady’s final warning produced identica
 
 The [game](../../romkit/examples/grimoires/cmd/main.go) borrows video slots 213–235 from the covered wall for the sprites. The reveal will need to restore the wall patterns. The first implementation wrote all twelve sprite entries at once and reached 24,353 T-states for a video write. The game now prepares one hidden part per update, then shows the complete pose. Her feet stay at (124, 120). The gold clasp and braid stay visible as the shadow spreads.
 
-The [quest timing checks](../../internal/romkit/rombuild/tracks_test.go) reached 56,620 and 20,095 T-states respectively. A local trace of eight routes with 0–15 extra idle updates each reached 56,866 and 19,847. The [screen checks](../../internal/romkit/rombuild/grimoires_test.go) cover all seven pages, the demon’s entrance, the moving hem, the flight, both transformation poses and the restored stair. The [Wind test](../../internal/romkit/rombuild/grimoires_wind_test.go) also tries early and held presses. The ruins soundtrack continues through the exchange.
+The [quest timing checks](../../romkit/examples/grimoires/audio_test.go) reached 56,620 and 20,095 T-states respectively. A local trace of eight routes with 0–15 extra idle updates each reached 56,866 and 19,847. The [screen checks](../../romkit/examples/grimoires/game_test.go) cover all seven pages, the demon’s entrance, the moving hem, the flight, both transformation poses and the restored stair. The [Wind test](../../romkit/examples/grimoires/wind_test.go) also tries early and held presses. The ruins soundtrack continues through the exchange.
 
 On a page change the game clears two columns per update, then writes two at a time. Restoring the three rows of floor and stair takes 28 updates. During the village inscription the game now checks the panel once for each pair of letters to keep video writes within the regression limit.
 

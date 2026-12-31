@@ -1,4 +1,4 @@
-package rombuild_test
+package tidewatch_test
 
 import (
 	"bytes"
@@ -12,11 +12,12 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestTidewatchNetCast(t *testing.T) {
 	root := t.TempDir()
-	src := filepath.Join(filepath.Dir(mode4Example), "tidewatch")
+	src := "."
 	if err := os.CopyFS(root, os.DirFS(filepath.Join(src, "starter"))); err != nil {
 		t.Fatal(err)
 	}
@@ -24,11 +25,11 @@ func TestTidewatchNetCast(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	manifest := filepath.Join(root, workspaceFilename)
+	manifest := filepath.Join(root, romtest.ManifestName)
 	if err := os.WriteFile(manifest, data, 0644); err != nil {
 		t.Fatal(err)
 	}
-	rom := buildTestROM(t, manifest)
+	rom := romtest.Build(t, manifest)
 	keys := "LRDZZRZZZZXZ" + strings.Repeat("-", 14) + "Z" + strings.Repeat("=", 11)
 	var slots [2]byte
 	var last byte
@@ -67,7 +68,7 @@ func TestTidewatchNetCast(t *testing.T) {
 }
 
 func TestTidewatchPack(t *testing.T) {
-	rom := buildCopiedWorkspace(t, filepath.Join(filepath.Dir(mode4Example), "tidewatch", "starter"))
+	rom := romtest.BuildCopy(t, "starter")
 	// Start on Skitters (LD) or Barnacles (LRD), buy the bend Bolt and
 	// open the pack. Each dash in a timing window is 20 released frames.
 	const skitter = "LDZZR"
@@ -160,7 +161,7 @@ func TestTidewatchPack(t *testing.T) {
 // Check the shots themselves. Lens, Hook and Lantern can all end on the
 // same balance and health even though their timing is quite different.
 func TestTidewatchAim(t *testing.T) {
-	rom := buildCopiedWorkspace(t, filepath.Join(filepath.Dir(mode4Example), "tidewatch", "starter"))
+	rom := romtest.BuildCopy(t, "starter")
 	for _, tc := range []struct {
 		name, offer   string
 		first, reload byte
@@ -211,8 +212,8 @@ func TestTidewatchAim(t *testing.T) {
 // Chart replaces the row hints with two real wave names. At the end
 // of the scouting list those are the boss and then the first group.
 func TestTidewatchChart(t *testing.T) {
-	src := filepath.Join(filepath.Dir(mode4Example), "tidewatch", "starter")
-	p, err := rombuild.ReadProject(filepath.Join(src, workspaceFilename))
+	src := "starter"
+	p, err := rombuild.ReadProject(filepath.Join(src, romtest.ManifestName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,21 +221,21 @@ func TestTidewatchChart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildCopiedWorkspace(t, src))
+	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), romtest.BuildCopy(t, src))
 	if err != nil {
 		t.Fatal(err)
 	}
-	advanceRoom(t, m, 0, 100)
+	romtest.Advance(t, m, 0, 100)
 	for _, button := range []input.Button{
 		input.ButtonLeft, input.ButtonLeft, input.ButtonDown, // Conductor
 		input.ButtonRight, input.ButtonRight, // pack
 		input.ButtonUp, input.ButtonLeft, input.ButtonLeft, input.Button1, input.Button1,
 	} {
-		advanceRoom(t, m, button, 8)
-		advanceRoom(t, m, 0, 12)
+		romtest.Advance(t, m, button, 8)
+		romtest.Advance(t, m, 0, 12)
 	}
 	for i, c := range "NEXT TWO CRAB AND 4 4 SKITTERS" {
 		glyph := strings.IndexRune(" 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ?", c)
-		checkRoomPixels(t, m, 22, i+1, func(n int) byte { return pair[0][p.Tiles.Tiles[glyph][n]] })
+		romtest.CheckPixels(t, m, 22, i+1, func(n int) byte { return pair[0][p.Tiles.Tiles[glyph][n]] })
 	}
 }

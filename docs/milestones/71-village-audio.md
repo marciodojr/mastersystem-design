@@ -8,12 +8,12 @@ Source revision `24555dbd81650ecd4ddf401d823b09dcc79ac3349ee2dcf697e64319edaed44
 
 ```sh
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
-go test -count=1 -v ./internal/romkit/rombuild -run 'Test(GrimoiresVillage|VillageAudioLoop|TrackPriorityAndResume|LibraryRoomROM)$'
+go test -count=1 -v ./internal/romkit/rombuild ./romkit/examples/grimoires ./romkit/examples/golibraryroom -run 'Test(GrimoiresBanked|VillageAudioLoop|TrackPriorityAndResume|LibraryRoomROM)$'
 ```
 
 ## Playback checks
 
-The [port trace](../../internal/romkit/rombuild/tracks_test.go) compares 608 updates against music alone. The 576-frame score uses tone 0 for melody, 1 for bass and 2 for harmony. The 43-frame fountain loop uses noise on frames 540–599. The test plays the page chime on tone 2 for frames 560–595. Melody and bass stay aligned across the loop and harmony returns on frame 596. The game reserves this cue for milestone 73.
+The [port trace](../../romkit/examples/grimoires/audio_test.go) compares 608 updates against music alone. The 576-frame score uses tone 0 for melody, 1 for bass and 2 for harmony. The 43-frame fountain loop uses noise on frames 540–599. The test plays the page chime on tone 2 for frames 560–595. Melody and bass stay aligned across the loop and harmony returns on frame 596. The game reserves this cue for milestone 73.
 
 The longest measured interval including test controls was 2,570 Z80 T-states for the village tracks and 3,335 for the fade and tone-2 noise stress test. The full cartridge trace with VBlank ready peaked at 16,769 of 59,736 NTSC T-states after startup. These are observed maxima. The machine replay also passed movement, collision and sprite checks. Library Room passed with its existing single-effect driver.
 

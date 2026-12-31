@@ -1,4 +1,4 @@
-package rombuild_test
+package golibraryroom_test
 
 import (
 	"bytes"
@@ -13,6 +13,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 var (
@@ -24,13 +25,13 @@ var roomSoundFiles = []string{"ambience", "boss-battle", "boss-victory", "player
 
 func TestLibraryRoomROM(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	example := filepath.Join(mode4Example, "..", "golibraryroom")
+	example := "."
 	directory := t.TempDir()
 	assets := filepath.Join(directory, "assets")
 	if err := os.Mkdir(assets, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	workspace := stageExportTestProject(t, example, directory, "assets")
+	workspace := romtest.StageExport(t, example, directory, "assets")
 	graphics := workspace.Tiles
 	var err error
 	tileSnapshot := *roomTileSnapshot
@@ -41,7 +42,7 @@ func TestLibraryRoomROM(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"tiles.bin", "palette.bin"} {
-		copyExampleFile(t, filepath.Join(tileSnapshot, name), filepath.Join(assets, name))
+		romtest.CopyFile(t, filepath.Join(tileSnapshot, name), filepath.Join(assets, name))
 	}
 	library := workspace.Sound
 	if len(library.Effects) != len(roomSoundFiles) {
@@ -58,10 +59,10 @@ func TestLibraryRoomROM(t *testing.T) {
 		} else {
 			path = filepath.Join(*roomSoundSnapshot, roomExportName(index, effect.Name))
 		}
-		copyExampleFile(t, path, filepath.Join(assets, name+".psg"))
+		romtest.CopyFile(t, path, filepath.Join(assets, name+".psg"))
 	}
-	packaged := buildCopiedWorkspace(t, example)
-	fresh := buildTestROM(t, filepath.Join(directory, "project.json"))
+	packaged := romtest.BuildCopy(t, example)
+	fresh := romtest.Build(t, filepath.Join(directory, "project.json"))
 	if len(fresh) != 0x8000 || !bytes.Equal(packaged, fresh) {
 		t.Fatal("fresh exports must reproduce the fixed 32 KiB bundled ROM")
 	}

@@ -9,7 +9,7 @@
 After the course replay, replaced the original one-planet project with the complete game generated from the Lesson 6 checkpoint at `01e7e2a9`. The [guide now opens with the game](../guides/red-suns/README.md#play-the-finished-game-first). The [comparison test](../../romkit/examples/redsuns/maps/sound_test.go) checks the parsed manifest, all four source files and generated Go declarations against a fresh Lesson 6 copy. The starter and all six checkpoints stayed unchanged.
 
 - Opened the [complete project](../../romkit/examples/redsuns/complete-game/) from the repository root using the original guide command and used **Emulator → Build & Play**. Also opened a working copy with an empty private library. Two clean CLI builds, the course setup copy and desktop output matched the 32 KiB image [measured below](#reproduce-the-builds). No generator or library installation is needed to play.
-- Replayed the forward route in SMS Engine and Genesis Plus GX with the settings below. Both reached **HOME** at frame 2750. The independent reset screens matched and the full route’s audio matched the earlier Lesson 6 capture. [Pixel checks](../../internal/romkit/rombuild/redsuns_test.go) cover all 72 ship positions against the star field and wormhole, facing left, the first escape into Shoal, retry and moving the cylinder.
+- Replayed the forward route in SMS Engine and Genesis Plus GX with the settings below. Both reached **HOME** at frame 2750. The independent reset screens matched and the full route’s audio matched the earlier Lesson 6 capture. [Pixel checks](../../romkit/examples/redsuns/game_test.go) cover all 72 ship positions against the star field and wormhole, facing left, the first escape into Shoal, retry and moving the cylinder.
 - Recorded the [235-frame introduction](../guides/red-suns/images/00-getting-started/journey.gif) from SMS Engine. The preview follows the forward route from Earth through Cinder and the west bridge, then cuts to Shard. The [24-frame turn](../guides/red-suns/images/04-sprites-and-animations/turn.gif) uses the route `wait:100 1:4 wait:140 left:16 wait:12 down:8 wait:8 right:16 wait:10`, starting the close-up on Cinder at 244. The labels show held inputs and releases.
 - Re-recorded the [ten-frame palette preview](../guides/red-suns/images/01-palettes/preview.gif) in the complete project. Suit now shows a piece of the helmet at Tile 18 before switching to Stride A and B. In a separate build, changing Dusk ink A from red to cyan changed 4,097 red pixels to cyan on the first landing at frame 244 in Genesis Plus GX. All other pixels matched.
 
@@ -65,7 +65,7 @@ cmp "$work/a.sms" "$work/b.sms"
 cmp "$work/a/cmd/manifest_assets.go" "$example/maps/cmd/manifest_assets.go"
 python3 "$check" --kit "$work/a.sms" --out "$work/reset"
 CGO_ENABLED=0 go test -count=1 -v ./romkit/examples/redsuns/maps
-go test -count=1 ./internal/romkit/rombuild -run '^Test(RedSuns|ExampleAssetDeclarationsAreCurrent)'
+go test -count=1 ./romkit/examples/redsuns ./romkit/examples -run '^Test(RedSuns|ExampleAssetDeclarationsAreCurrent)'
 ```
 
 Both builds produced 32,768 bytes, checksum `71c2`, SHA-256 `e8ae8806efbcf44b1d1dd73584c253d2ba69061e5f91969303f2d36f2b6f8285`. The linker counted 7,773 bytes of code and 20,845 bytes of assets, leaving 4,134 of 32,752 usable bytes. Static RAM was 95 bytes with an 88-byte stack budget.

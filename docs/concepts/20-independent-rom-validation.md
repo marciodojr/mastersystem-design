@@ -23,12 +23,12 @@ Use the original **Go Fill** example. It turns every visible pixel green and pro
 
 ```sh
 work=$(mktemp -d)
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoFillROM$'
+go test -count=1 -v ./romkit/examples/gofill -run '^TestGoFillROM$'
 go run ./cmd/smsengine-cli rom build -o "$work/fill.sms" romkit/examples/gofill/smsengine.json
 python3 .agents/skills/validate-rom/scripts/check.py --kit "$work/fill.sms"
 ```
 
-The [Go test](../../internal/romkit/rombuild/go_integration_test.go) builds twice and checks all 49,152 pixels using the project emulator. Compare its logged SHA-256 to the helper's digest. Matching digests connect that test to the file you will play. If they differ, check the source revision, local edits and asset exports before comparing screenshots.
+The [Go test](../../romkit/examples/gofill/game_test.go) builds twice and checks all 49,152 pixels using the project emulator. Compare its logged SHA-256 to the helper's digest. Matching digests connect that test to the file you will play. If they differ, check the source revision, local edits and asset exports before comparing screenshots.
 
 The [kit writer](../../internal/romkit/rombuild/cartridge.go) currently produces 32,768 bytes. Its last 16 bytes begin with `TMR SEGA` at offset `0x7ff0`. The little-endian value at `0x7ffa` holds the low 16 bits of the sum of all preceding **payload** bytes, including padding and excluding the entire header. The last byte is `0x4c`. These are kit-specific checks. The [raw image loader](07-rom-images.md) also accepts other sizes and does not require this header. A checksum can miss compensating changes to different bytes. A digest identifies the contents for comparison even when the checksum stays the same.
 

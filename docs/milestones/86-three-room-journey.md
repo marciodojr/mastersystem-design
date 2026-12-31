@@ -15,7 +15,7 @@ The reference build at `91a560e` uses the tablet-first route. The controller vis
 Run from the repository root with the [Ubuntu core installed](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation). The Go replay tests the game in the project emulator. The Python helper runs the same cartridge independently. Frame numbers count from one.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'
 work=$(mktemp -d)
 go run ./cmd/smsengine-cli build -o "$work/game.sms" romkit/examples/grimoires/smsengine.json
 route='wait:100 up:32 wait:6 left:8 wait:6 up:40 wait:6 right:16 wait:6 up:8 wait:6 1:8 wait:28 1:8
@@ -33,7 +33,7 @@ python3 .agents/skills/validate-rom/scripts/check.py --kit "$work/game.sms" \
             2207 2208 2209 2484 2520 2716 2962 2998 3095
 ```
 
-Genesis Plus GX v1.7.4 20221128 ran 3,100 frames in NTSC mode, including 100 after reset. The four solid-color frames were 784, 1154, 1904 and 2208. The audio capture contained nonzero samples in every frame-length window from the first movement through the last dialogue. This measures signal continuity. The [PSG replay](../../internal/romkit/rombuild/tracks_test.go) checks the Light cue, the ruins loop and the outdoor score on exit.
+Genesis Plus GX v1.7.4 20221128 ran 3,100 frames in NTSC mode, including 100 after reset. The four solid-color frames were 784, 1154, 1904 and 2208. The audio capture contained nonzero samples in every frame-length window from the first movement through the last dialogue. This measures signal continuity. The [PSG replay](../../romkit/examples/grimoires/audio_test.go) checks the Light cue, the ruins loop and the outdoor score on exit.
 
 ## Workspace and obstacle check
 

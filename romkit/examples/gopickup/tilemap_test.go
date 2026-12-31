@@ -1,4 +1,4 @@
-package rombuild_test
+package gopickup_test
 
 import (
 	"crypto/sha256"
@@ -12,12 +12,13 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestGoPickupTilemapROM(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	root := t.TempDir()
-	pickup := filepath.Join(filepath.Dir(mode4Example), "gopickup", workspaceFilename)
+	pickup := romtest.ManifestName
 	project, err := rombuild.ReadProject(pickup)
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +66,7 @@ func TestGoPickupTilemapROM(t *testing.T) {
 	})
 	project.Sources = []string{"cmd/main.go"}
 
-	manifest := filepath.Join(root, workspaceFilename)
+	manifest := filepath.Join(root, romtest.ManifestName)
 	data, err := json.Marshal(project)
 	if err != nil {
 		t.Fatal(err)
@@ -93,7 +94,7 @@ func main() {
 		t.Fatal(err)
 	}
 
-	image := buildTestROM(t, manifest)
+	image := romtest.Build(t, manifest)
 	table, err := os.ReadFile(filepath.Join(root, "build", "assets", "room.bin"))
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +115,7 @@ func main() {
 	if patterns.Size() != 259*32 {
 		t.Fatalf("expected two shared generated patterns, got %d total patterns", patterns.Size()/32)
 	}
-	checkMode4Frame(t, image, func(x, y int) [3]byte {
+	romtest.CheckMode4Frame(t, image, func(x, y int) [3]byte {
 		cell := room[y/tile.Side][x/tile.Side]
 		sx, sy := x%tile.Side, y%tile.Side
 		switch cell.Transform {

@@ -31,7 +31,7 @@ python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 64 "$
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
-The [cartridge tests](../../internal/romkit/rombuild/tidewatch_refit_test.go) list the input strings for all 24 upgrades, both extra Bolt comparisons, the supported Cold Front and solo Breach. Checked the displayed names, prices, purse before and after each purchase, final coins and hearts. On the same nine-coin spend, Skewer won against Barnacles 7/2 and lost against Shellbacks 2/0. Breach finished 6/1 and 4/2 respectively. Against Barnacles, Mist ended with nine coins and no hearts. Cold Front finished with nine coins and both hearts.
+The [cartridge tests](../../romkit/examples/tidewatch/refit_test.go) list the input strings for all 24 upgrades, both extra Bolt comparisons, the supported Cold Front and solo Breach. Checked the displayed names, prices, purse before and after each purchase, final coins and hearts. On the same nine-coin spend, Skewer won against Barnacles 7/2 and lost against Shellbacks 2/0. Breach finished 6/1 and 4/2 respectively. Against Barnacles, Mist ended with nine coins and no hearts. Cold Front finished with nine coins and both hearts.
 
 | Additional Lesson 4 route | Result |
 |---|---|
@@ -50,12 +50,12 @@ Replayed the five [starter routes](168-lantern-pier.md#replays) through retry an
 
 The previous starter had 3,732 fixed bytes free. Moving the tiles and map to the existing [64 KiB Sega layout](../rom-development/20-go-rom-contract.md#cartridge-selection) left 18,396 fixed bytes before the upgrade work. The new starter uses 17,751 bytes of code, 844 resident asset bytes and ten directory bytes. **14,147 fixed bytes remain.** The two switched banks have 3,645 and 12,681 free bytes. Static RAM uses 3,703 bytes, checked stack 82 and uploaded patterns 350 of 448. Badges and stars use the background. Sprite patterns stay at 40–76.
 
-The busiest tested update took 53,705 of 59,736 T-states with Cold Front, a Drum and the Broodpod split. The latest data write was at 12,422 of 15,960 blanking T-states. Peak traffic was 29 data bytes. The [storm test](../../internal/romkit/rombuild/tidewatch_test.go) still covers eight sprites on a row and the same 11 hits with and without effects. Remeasure the crowded cases with items and sound.
+The busiest tested update took 53,705 of 59,736 T-states with Cold Front, a Drum and the Broodpod split. The latest data write was at 12,422 of 15,960 blanking T-states. Peak traffic was 29 data bytes. The [storm test](../../romkit/examples/tidewatch/game_test.go) still covers eight sprites on a row and the same 11 hits with and without effects. Remeasure the crowded cases with items and sound.
 
 The first desktop suite reported a segmentation fault after the tile preview rendering subprocess printed PASS. The isolated test and complete rerun passed on Linux. The cause was not established.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild ./romkit/examples/tidewatch -run '^Test(Tidewatch|PierCheckpoint|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
+go test -count=1 -v ./romkit/examples ./romkit/examples/tidewatch -run '^Test(Tidewatch|PierCheckpoint|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
 go test -count=1 ./internal/romkit
 go vet ./internal/romkit/rombuild ./romkit/examples/tidewatch ./internal/smsengine/gui/editor/...
 go run ./internal/uigen -all -check

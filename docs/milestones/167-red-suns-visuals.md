@@ -39,7 +39,7 @@ The following focused checks passed from the repository root.
 
 ```sh
 xvfb-run -a env EGL_PLATFORM=x11 go test -count=1 ./internal/smsengine/gui/editor -run '^Test(Welcome|Desktop|Course|Map)'
-go test -count=1 -v ./romkit/examples/redsuns/... ./internal/romkit/rombuild -run '^Test(PracticeAndShortRoute|CompleteGameMatchesCourse|RedSuns.*|EntityFlight|MapFlight|SoundFlight|ExampleAssetDeclarationsAreCurrent)$'
+go test -count=1 -v ./romkit/examples/redsuns/... ./romkit/examples -run '^Test(PracticeAndShortRoute|CompleteGameMatchesCourse|RedSuns.*|EntityFlight|MapFlight|SoundFlight|ExampleAssetDeclarationsAreCurrent)$'
 romkit/build/site-env/bin/python docs/site/build.py
 romkit/build/site-env/bin/python docs/site/check.py
 romkit/build/site-env/bin/python -m unittest discover -s docs/site

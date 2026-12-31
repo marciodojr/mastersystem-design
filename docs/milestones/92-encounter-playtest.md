@@ -28,11 +28,11 @@ Each crossing showed one uniform frame. The engines number the frames one apart.
 | Tablet first | 785, 1155, 1905, 2209 | 784, 1154, 1904, 2208 |
 | Inscription first | 907, 2099, 2849, 3153 | 906, 2098, 2848, 3152 |
 
-A temporary Go driver supplied the same inputs to SMS Engine's machine, captured completed frames and drained audio each frame. After the opening 100 frames and before reset, every audio batch contained nonzero samples. Genesis Plus GX v1.7.4 20221128 ran in NTSC mode with BIOS disabled. Its WAV captures also contained nonzero samples in each frame-length window over that interval. This checks signal continuity. The [PSG tests](../../internal/romkit/rombuild/tracks_test.go) check individual cues and music transitions.
+A temporary Go driver supplied the same inputs to SMS Engine's machine, captured completed frames and drained audio each frame. After the opening 100 frames and before reset, every audio batch contained nonzero samples. Genesis Plus GX v1.7.4 20221128 ran in NTSC mode with BIOS disabled. Its WAV captures also contained nonzero samples in each frame-length window over that interval. This checks signal continuity. The [PSG tests](../../romkit/examples/grimoires/audio_test.go) check individual cues and music transitions.
 
 ## Repeat the checks
 
-Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'` for the [controller checks](../../internal/romkit/rombuild/grimoires_test.go). With [Genesis Plus GX installed](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation), use the [3,100-frame input script](86-three-room-journey.md#scripted-replay) for the direct route. For the detour run the following from the repository root.
+Run `go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'` for the [controller checks](../../romkit/examples/grimoires/game_test.go). With [Genesis Plus GX installed](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation), use the [3,100-frame input script](86-three-room-journey.md#scripted-replay) for the direct route. For the detour run the following from the repository root.
 
 ```sh
 work=$(mktemp -d)
@@ -55,7 +55,7 @@ python3 .agents/skills/validate-rom/scripts/check.py --kit "$work/game.sms" \
 
 ## Three lives and restart
 
-The [controller replay](../../internal/romkit/rombuild/grimoires_test.go) spends two lives in the forest, then takes the last hits on the bridge. It checks the message while Z is held through defeat, releases Z and presses it again. The next playthrough begins with all three diamonds, full hearts, an unclaimed fruit, closed roots and a fresh quest.
+The [controller replay](../../romkit/examples/grimoires/game_test.go) spends two lives in the forest, then takes the last hits on the bridge. It checks the message while Z is held through defeat, releases Z and presses it again. The next playthrough begins with all three diamonds, full hearts, an unclaimed fruit, closed roots and a fresh quest.
 
 For the independent loss check, use the same build as above.
 

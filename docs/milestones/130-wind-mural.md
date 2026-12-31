@@ -35,7 +35,7 @@ replayJourney combat "$windDoor $talk wait:10 up:52 wait:10 2:8 wait:120" 3050 3
 replayJourney retry "$retry" 2910 4772 4892 5026
 replayJourney cross 'wait:100 up:32 wait:6 right:128 wait:6 right:24 wait:28 left:24 wait:28' 272 273 274 275 276 324 376 476
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'
 ```
 
 SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same 64 KiB cartridge. GX used Master System II, NTSC-U, BIOS off and overscan off.
@@ -49,7 +49,7 @@ SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same 64 KiB cartridge. GX
 | 9200 | After reset the lady greeted the traveler again in front of the closed curtain. |
 | Other routes | Wind on the carpet during combat left the cloth intact at 3423. The retry succeeded after a lost life. The forest crossing, return and reset worked. |
 
-The [controller test](../../internal/romkit/rombuild/grimoires_wind_test.go) also holds X across the winning hit and conversation, then walks into range with X held on the return visit. It checks the center and outer folds during the opening and compares all 8,192 pixels before and after the reveal.
+The [controller test](../../romkit/examples/grimoires/wind_test.go) also holds X across the winning hit and conversation, then walks into range with X held on the return visit. It checks the center and outer folds during the opening and compares all 8,192 pixels before and after the reveal.
 
 At equal frame numbers, 112 of 238 complete screens matched after conversion to Master System colors. The emulators differed during transfers, motion and ambient animation. Comparing just the 128 × 64 wall at GX frames 5776–5963 and SMS Engine frames 5777–5964 gave 188 matching pairs. The GIF samples every third SMS Engine frame and holds the last frame.
 

@@ -5,6 +5,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestGoROMControllerButtons(t *testing.T) {
@@ -20,7 +21,7 @@ func main() {
 	sms.FillScreen(color)
 }
 `)
-	rom := buildTestROM(t, manifest)
+	rom := romtest.Build(t, manifest)
 	for _, test := range []struct {
 		name   string
 		p1, p2 input.Buttons
@@ -41,7 +42,7 @@ func main() {
 			}
 			machine.SetState(input.Port1, input.ControllerState{Buttons: test.p1})
 			machine.SetState(input.Port2, input.ControllerState{Buttons: test.p2})
-			checkMode4Machine(t, machine, func(_, _ int) [3]byte { return test.rgb })
+			romtest.CheckMode4Machine(t, machine, func(_, _ int) [3]byte { return test.rgb })
 		})
 	}
 }

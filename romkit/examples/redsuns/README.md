@@ -123,5 +123,5 @@ Run from the repository root. Replace `complete-game` with `starter` to build th
 
 ```sh
 go run ./cmd/smsengine-cli rom build -o romkit/examples/redsuns/complete-game/build/game.sms romkit/examples/redsuns/complete-game/smsengine.json
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestRedSuns'
+go test -count=1 -v ./romkit/examples/redsuns -run '^TestRedSuns'
 ```

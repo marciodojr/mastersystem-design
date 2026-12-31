@@ -39,7 +39,7 @@ The temporary repeated-stroke check painted offsets 27 and 28 in the middle of t
 
 The [repeated stroke](../reviews/tiles/118-repeated-stroke/review.md), [cross-tile stroke](../reviews/tiles/118-cross-tile-stroke/review.md) and [cancellation](../reviews/tiles/118-cancel-stroke/review.md) recordings cover history and recovery. The [automatic save summary](../reviews/tiles/118-save-pattern-summary/review.md) and TestSaveReportsOnlyChangedTileSets verified that six shared cells logged one unique pattern, five reused cells and two flips. An unchanged save added no new summary.
 
-Two fresh Grimoires builds from separate copies of the original manifest and cmd directory produced identical 65,536-byte cartridges and 23 identical asset files. They also matched the existing local cartridge and exports. Cartridge SHA-256 was `0aad07d41216a0b8d368f21b6eae4ba3901fb7b9af5e680a8dbbd5973056ead5`. Source checksums stayed unchanged. [Banked game checks](../../internal/romkit/rombuild/grimoires_test.go) passed. The separate [in-memory paint test](../../internal/romkit/rombuild/sheet_export_test.go) preserved the background budget after two unplaced edits.
+Two fresh Grimoires builds from separate copies of the original manifest and cmd directory produced identical 65,536-byte cartridges and 23 identical asset files. They also matched the existing local cartridge and exports. Cartridge SHA-256 was `0aad07d41216a0b8d368f21b6eae4ba3901fb7b9af5e680a8dbbd5973056ead5`. Source checksums stayed unchanged. [Banked game checks](../../romkit/examples/grimoires/game_test.go) passed. The separate [in-memory paint test](../../internal/romkit/rombuild/sheet_export_test.go) preserved the background budget after two unplaced edits.
 
 ## Repeatable checks
 
@@ -48,7 +48,7 @@ The package runs below passed 397 top-level tests. The two temporary overlay che
 ```sh
 EGL_PLATFORM=x11 xvfb-run -a go test -count=1 ./internal/smsengine/gui/editor/tiles ./internal/smsengine/gui/editor
 CGO_ENABLED=0 go test -count=1 ./internal/romkit/tile ./internal/romkit/projectassets ./internal/romkit/tilemap ./internal/smsengine/cli
-go test -count=1 ./internal/romkit/rombuild -run 'Test(Grimoires|ReviewedPatternChanges|SheetExport|RoomExport|SharedRoomPatterns|RoomPlacement)'
+go test -count=1 ./internal/romkit/rombuild ./romkit/examples/grimoires -run 'Test(Grimoires|ReviewedPatternChanges|SheetExport|RoomExport|SharedRoomPatterns|RoomPlacement)'
 go run ./internal/uigen -all -check
 python3 .agents/skills/verify-frontend/scripts/deps.py
 ```

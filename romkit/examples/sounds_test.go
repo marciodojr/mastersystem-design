@@ -1,4 +1,4 @@
-package rombuild_test
+package examples_test
 
 import (
 	"crypto/sha256"
@@ -12,6 +12,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/romkit/library"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestExampleSoundsMatchBundledLibrary(t *testing.T) {
@@ -33,7 +34,7 @@ func TestExampleSoundsMatchBundledLibrary(t *testing.T) {
 		published[entry.Name] = entry
 	}
 
-	paths, err := filepath.Glob(filepath.Join(filepath.Dir(mode4Example), "*", workspaceFilename))
+	paths, err := filepath.Glob(filepath.Join(".", "*", romtest.ManifestName))
 	if err != nil || len(paths) == 0 {
 		t.Fatalf("locate Go examples: %v", err)
 	}

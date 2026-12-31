@@ -65,11 +65,11 @@ python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 64 "$
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
-All **151 Echo and 142 Fuse samples** matched SMS Engine one frame later after rounding RGB565 to SMS levels. Checked the warning, the unarmed loss, restored tower, second approach, changing gates, final scene and new campaign. Echo ended each shore with 80, 55 and 50 coins. Fuse ended with 80, 54 and 42. Each retained both hearts. The [cartridge tests](../../internal/romkit/rombuild/tidewatch_voyage_test.go) read the last balance before the result scene replaces the counters. Both routes produced identical per-tick life, coin, health and remaining counts when repeated with cosmetic effects hidden.
+All **151 Echo and 142 Fuse samples** matched SMS Engine one frame later after rounding RGB565 to SMS levels. Checked the warning, the unarmed loss, restored tower, second approach, changing gates, final scene and new campaign. Echo ended each shore with 80, 55 and 50 coins. Fuse ended with 80, 54 and 42. Each retained both hearts. The [cartridge tests](../../romkit/examples/tidewatch/voyage_test.go) read the last balance before the result scene replaces the counters. Both routes produced identical per-tick life, coin, health and remaining counts when repeated with cosmetic effects hidden.
 
 ### Earlier projects and reset
 
-Repeated the [five starter routes and four earlier victories](174-pack-for-a-siege.md#cartridge-and-replays) and the Net, Held and Wrap checks from Practice 05. **170 of 172 samples** matched at the same offset. The two exceptions were after reset on the leak and loss paths. Inspected frames 1001–1021 on both. SMS Engine showed the starting board at 1010 and GX at 1011. Comparing GX with SMS Engine one frame later gives differences at 1009 and 1010. Both displayed the original board from 1011 through the rest of that window and at 1074. The [reset test](../../internal/romkit/rombuild/tidewatch_test.go) checks the settled board after the full tile upload. Exact reset timing remains an emulator difference.
+Repeated the [five starter routes and four earlier victories](174-pack-for-a-siege.md#cartridge-and-replays) and the Net, Held and Wrap checks from Practice 05. **170 of 172 samples** matched at the same offset. The two exceptions were after reset on the leak and loss paths. Inspected frames 1001–1021 on both. SMS Engine showed the starting board at 1010 and GX at 1011. Comparing GX with SMS Engine one frame later gives differences at 1009 and 1010. Both displayed the original board from 1011 through the rest of that window and at 1074. The [reset test](../../romkit/examples/tidewatch/game_test.go) checks the settled board after the full tile upload. Exact reset timing remains an emulator difference.
 
 ## Budget and checks
 
@@ -86,7 +86,7 @@ The starter uses 26,500 bytes of code, 1,674 bytes of resident assets and 25 dir
 Peak traffic was 29 data bytes. Probes exclude startup, idle polling and full-screen transfers with the display blanked. The closer refit limit leaves 1,674 T-states. Recheck before adding more work to the enemy loop. The website built and checked 20 pages, five site tests passed and both extracted projects built. Tidewatch reproduced the starter hash. Red Suns retained its previous hash.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild ./romkit/examples/tidewatch -run '^Test(Tidewatch|PierCheckpoint|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
+go test -count=1 -v ./romkit/examples ./romkit/examples/tidewatch -run '^Test(Tidewatch|PierCheckpoint|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
 go test -count=1 ./internal/romkit
 go vet ./internal/romkit/rombuild ./romkit/examples/tidewatch ./internal/smsengine/gui/editor/...
 go run ./internal/uigen -all -check

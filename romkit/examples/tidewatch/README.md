@@ -65,7 +65,7 @@ Press **X** on the empty pier, then **Z, Z, Left, Up, Z, Right, Z**. A Bolt with
 work=$(mktemp -d)
 cp -R romkit/examples/tidewatch/starter "$work/Practice"
 go run ./cmd/smsengine-cli rom build -o "$work/game.sms" "$work/Practice/smsengine.json"
-go test -count=1 -v ./romkit/examples/tidewatch ./internal/romkit/rombuild -run '^Test(PierCheckpoint|Tidewatch)'
+go test -count=1 -v ./romkit/examples/tidewatch -run '^Test(PierCheckpoint|Tidewatch)'
 ```
 
 See the [replays and hardware budget](../../../docs/milestones/168-lantern-pier.md) and [campaign design](../../../docs/games/tidewatch/game-design.md).

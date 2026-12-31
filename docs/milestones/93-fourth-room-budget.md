@@ -44,6 +44,6 @@ Allow 25 bytes for five directory entries (one byte for bank, two each for offse
 
 ## Replay baseline and timing targets
 
-Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'` and the [independent crossing check](../../.agents/skills/validate-rom/SKILL.md#independent-replay). The released game reached the forest at capture 324, returned to the village at 376 and reset to the village at 476 in Genesis Plus GX v1.7.4 20221128 (NTSC-U, BIOS disabled). The capture contained audio. This check did not compare sound quality.
+Run `go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'` and the [independent crossing check](../../.agents/skills/validate-rom/SKILL.md#independent-replay). The released game reached the forest at capture 324, returned to the village at 376 and reset to the village at 476 in Genesis Plus GX v1.7.4 20221128 (NTSC-U, BIOS disabled). The capture contained audio. This check did not compare sound quality.
 
 SMS Engine recorded a longest quest update of 51,062 out of 59,736 T-states, leaving 8,674 for additional work on that frame. Existing crossings showed the destination by frame four of the press. For milestone 95 preserve that timing and check for at most [one blank frame](83-forest-ruins.md) per crossing, uninterrupted audio and no late video writes. No banked image or physical hardware was tested in this milestone.

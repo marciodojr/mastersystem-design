@@ -17,7 +17,7 @@ Tap **X** from the empty pier. At the bend press **Z, Z, Left, Up, Z, Right, Z**
 | Price only | 20 px | 2 | 3 | 4 | Won | 7 |
 | Long Pier and Practice 07 | 40 px | 2 | 3 | 3 | Defending | 7 |
 
-All four finished with both hearts and returned to eleven coins on retry. [TestTidewatchOpening](../../internal/romkit/rombuild/tidewatch_opening_test.go) compares recovery with edits made in a copy, checks the compiler diagnostic, builds the original again and probes the preceding walker's distance on every spawn. Selling before launch returned the full eleven coins after purchasing either Pierce alone or both ranks.
+All four finished with both hearts and returned to eleven coins on retry. [TestTidewatchOpening](../../romkit/examples/tidewatch/opening_test.go) compares recovery with edits made in a copy, checks the compiler diagnostic, builds the original again and probes the preceding walker's distance on every spawn. Selling before launch returned the full eleven coins after purchasing either Pierce alone or both ranks.
 
 ## Desktop and recordings
 
@@ -80,7 +80,7 @@ The starter used 26,613 code bytes, 1,674 resident asset bytes, 25 directory byt
 
 ```sh
 go test -tags smsrom -count=1 ./romkit/examples/tidewatch/...
-go test -count=1 -v ./internal/romkit/rombuild ./romkit/examples/tidewatch -run '^Test(Tidewatch|PierCheckpoint|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
+go test -count=1 -v ./romkit/examples ./romkit/examples/tidewatch -run '^Test(Tidewatch|PierCheckpoint|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
 go test -count=1 ./internal/uigen ./internal/romkit
 go vet ./internal/romkit/rombuild ./romkit/examples/tidewatch/... ./internal/smsengine/gui/editor/...
 go run ./internal/uigen -all -check

@@ -9,7 +9,7 @@
 To reproduce this historical measurement, run the controller and budget test from revision `53d76cc`. The [current replay](84-stepping-stones.md) exercises the playable puzzle directly.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoiresDungeonBudget$'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoiresDungeonBudget$'
 ```
 
 The test links the original game, then adds two grids, one palette marker and a spawn table. The final build inserts a call to a [test-only controller routine](https://github.com/marciodojr/mastersystem-design/blob/53d76cc6eee3eaddaa6dc5409561fad1eb47f5158de0fa804d8b6ff1d7bfb0c8/internal/romkit/rombuild/testdata/dungeon/main.go) in a temporary copy of the game at traveler startup. The normal game loop stays linked. The example on disk still has two rooms.

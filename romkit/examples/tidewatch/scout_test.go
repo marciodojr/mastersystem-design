@@ -1,4 +1,4 @@
-package rombuild_test
+package tidewatch_test
 
 import (
 	"encoding/json"
@@ -11,10 +11,11 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestTidewatchScout(t *testing.T) {
-	rom := buildCopiedWorkspace(t, filepath.Join(filepath.Dir(mode4Example), "tidewatch", "starter"))
+	rom := romtest.BuildCopy(t, "starter")
 	for _, tc := range []struct {
 		name, keys         string
 		win, plain, hearts byte
@@ -92,7 +93,7 @@ func TestTidewatchScout(t *testing.T) {
 // the rendered pier. Check complete holds after the first transition.
 func TestTidewatchWalk(t *testing.T) {
 	root := t.TempDir()
-	src := filepath.Join(filepath.Dir(mode4Example), "tidewatch")
+	src := "."
 	if err := os.CopyFS(root, os.DirFS(filepath.Join(src, "starter"))); err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +107,7 @@ func TestTidewatchWalk(t *testing.T) {
 	}
 	build := func() *emulator.Machine {
 		t.Helper()
-		name := filepath.Join(root, workspaceFilename)
+		name := filepath.Join(root, romtest.ManifestName)
 		data, err := json.Marshal(p)
 		if err != nil {
 			t.Fatal(err)
@@ -114,11 +115,11 @@ func TestTidewatchWalk(t *testing.T) {
 		if err := os.WriteFile(name, data, 0644); err != nil {
 			t.Fatal(err)
 		}
-		m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, name))
+		m, err := emulator.NewROMMachine(emulator.DefaultConfig(), romtest.Build(t, name))
 		if err != nil {
 			t.Fatal(err)
 		}
-		advanceRoom(t, m, 0, 100)
+		romtest.Advance(t, m, 0, 100)
 		return m
 	}
 	a := &p.ActorLibrary.Animations[1]
@@ -126,8 +127,8 @@ func TestTidewatchWalk(t *testing.T) {
 	a.Frames[1].Ticks = 11
 	m := build()
 	for _, b := range []input.Button{input.ButtonRight, input.ButtonRight, input.Button1} {
-		advanceRoom(t, m, b, 8)
-		advanceRoom(t, m, 0, 12)
+		romtest.Advance(t, m, b, 8)
+		romtest.Advance(t, m, 0, 12)
 	}
 	matches := func(x, slot int) bool {
 		pixels := m.CompletedFrame().Pixels
@@ -172,7 +173,7 @@ func TestTidewatchWalk(t *testing.T) {
 			}
 			last = got
 		}
-		advanceRoom(t, m, 0, 1)
+		romtest.Advance(t, m, 0, 1)
 	}
 	if len(transitions) < 3 {
 		t.Fatal("walk did not loop")
@@ -184,6 +185,6 @@ func TestTidewatchWalk(t *testing.T) {
 	m = build()
 	for i, c := range "CHECK WALK" {
 		glyph := strings.IndexRune(" 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ?", c)
-		checkRoomPixels(t, m, 20, 3+i, func(n int) byte { return colors[0][p.Tiles.Tiles[glyph][n]] })
+		romtest.CheckPixels(t, m, 20, 3+i, func(n int) byte { return colors[0][p.Tiles.Tiles[glyph][n]] })
 	}
 }

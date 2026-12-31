@@ -1,4 +1,4 @@
-package rombuild_test
+package tidewatch_test
 
 import (
 	"bytes"
@@ -15,15 +15,16 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestTidewatch(t *testing.T) {
 	root := t.TempDir()
-	source := filepath.Join(filepath.Dir(mode4Example), "tidewatch", "starter")
+	source := "starter"
 	if err := os.CopyFS(root, os.DirFS(source)); err != nil {
 		t.Fatal(err)
 	}
-	manifest := filepath.Join(root, workspaceFilename)
+	manifest := filepath.Join(root, romtest.ManifestName)
 	project, err := rombuild.ReadProject(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -40,7 +41,7 @@ func TestTidewatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rom) != 65536 || !bytes.Equal(rom, buildTestROM(t, manifest)) {
+	if len(rom) != 65536 || !bytes.Equal(rom, romtest.Build(t, manifest)) {
 		t.Fatal("expected two identical banked cartridges")
 	}
 	t.Logf("%x, %s, %d B static RAM, %d B stack, %d patterns", sha256.Sum256(rom), usage.String(), usage.StaticRAMBytes, usage.StackBudgetBytes, len(project.Tiles.Tiles))
@@ -64,8 +65,8 @@ func TestTidewatch(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			advanceRoom(t, m, 0, 100)
-			tap := func(b input.Button) { advanceRoom(t, m, b, 12); advanceRoom(t, m, 0, 8) }
+			romtest.Advance(t, m, 0, 100)
+			tap := func(b input.Button) { romtest.Advance(t, m, b, 12); romtest.Advance(t, m, 0, 8) }
 			first := bytes.Clone(m.CompletedFrame().Pixels)
 			// Holding confirm must stop at the price prompt. Back out, then
 			// buy and undo before committing to this route.
@@ -85,7 +86,7 @@ func TestTidewatch(t *testing.T) {
 			}
 			if tc.name == "storm" {
 				// Same point as GX 510 after the extra six 20-frame taps.
-				advanceRoom(t, m, 0, 311)
+				romtest.Advance(t, m, 0, 311)
 				pixels := m.CompletedFrame().Pixels
 				for _, part := range [][2]int{{3, 48}, {61, 43}, {81, 42}, {101, 43}, {121, 42}, {141, 44}, {149, 45}, {156, 46}} {
 					x, pattern := part[0], part[1]
@@ -100,9 +101,9 @@ func TestTidewatch(t *testing.T) {
 						}
 					}
 				}
-				advanceRoom(t, m, 0, 489)
+				romtest.Advance(t, m, 0, 489)
 			} else {
-				advanceRoom(t, m, 0, 800)
+				romtest.Advance(t, m, 0, 800)
 			}
 			for i, c := range tc.outcome {
 				row, col := 20, 3+i-2
@@ -110,7 +111,7 @@ func TestTidewatch(t *testing.T) {
 					row, col = 1, 12+3*i
 				}
 				glyph := strings.IndexRune(" 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ?", c)
-				checkRoomPixels(t, m, row, col, func(n int) byte { return pair[0][project.Tiles.Tiles[glyph][n]] })
+				romtest.CheckPixels(t, m, row, col, func(n int) byte { return pair[0][project.Tiles.Tiles[glyph][n]] })
 			}
 			tap(input.Button1)
 			if tc.name == "quiet" {
@@ -127,7 +128,7 @@ func TestTidewatch(t *testing.T) {
 				// Uploading the complete fleet sheet extends the blank interval
 				// at boot. Check the settled board after a warm reset too.
 				m.Reset()
-				advanceRoom(t, m, 0, 100)
+				romtest.Advance(t, m, 0, 100)
 				if !bytes.Equal(first, m.CompletedFrame().Pixels) {
 					t.Fatal("reset did not restore the empty pier")
 				}
@@ -139,8 +140,8 @@ func TestTidewatch(t *testing.T) {
 			for _, b := range []input.Button{input.ButtonRight, input.Button1, input.Button1, input.Button1} {
 				tap(b)
 			}
-			advanceRoom(t, m, 0, 600)
-			checkRoomPixels(t, m, 20, 3, func(n int) byte { return pair[0][project.Tiles.Tiles[33][n]] })
+			romtest.Advance(t, m, 0, 600)
+			romtest.CheckPixels(t, m, 20, 3, func(n int) byte { return pair[0][project.Tiles.Tiles[33][n]] })
 		})
 	}
 	t.Run("budget", func(t *testing.T) {
@@ -184,14 +185,14 @@ func tracePier(t *testing.T, rom []byte, keys string, onFrame func(pierFrame, z8
 
 func tracePierSound(t *testing.T, rom []byte, keys string, onFrame func(pierFrame, z80.Memory)) ([]pierFrame, [][]byte) {
 	t.Helper()
-	b := &trackBus{controls: bytes.Repeat([]byte{0xff}, max(1200, 900+len(keys)*20))}
+	b := &romtest.TraceBus{Controls: bytes.Repeat([]byte{0xff}, max(1200, 900+len(keys)*20))}
 	buttons := map[rune]byte{'-': 0xff, 'D': 0xfd, 'L': 0xfb, 'R': 0xf7, 'U': 0xfe, 'Z': 0xef, 'X': 0xdf}
 	for k, c := range keys {
 		// An equals sign extends the preceding press through the next tap.
 		if c == '=' && k > 0 {
 			start := 50 + k*20 - 12
 			for i := range 20 {
-				b.controls[start+i] = b.controls[start-1]
+				b.Controls[start+i] = b.Controls[start-1]
 			}
 			continue
 		}
@@ -200,20 +201,20 @@ func tracePierSound(t *testing.T, rom []byte, keys string, onFrame func(pierFram
 			t.Fatalf("unknown key %q", c)
 		}
 		for i := range 8 {
-			b.controls[50+k*20+i] = button
+			b.Controls[50+k*20+i] = button
 		}
 	}
-	cpu := b.machine(t, rom)
+	cpu := b.Machine(t, rom)
 	var start, peak, last, peakWrite uint64
 	var writes int
 	var trace []pierFrame
 	// Game globals in game.go declaration order, two bytes each. Compare coins,
 	// beacon and all five life counters on every frame.
 	for steps := 0; steps < 5000000; steps++ {
-		frame, before := len(b.writes), b.videoWrites
+		frame, before := len(b.Writes), b.VideoWrites
 		ticks := cpu.Step().TotalTStates
-		if frame == len(b.writes) {
-			if before != b.videoWrites {
+		if frame == len(b.Writes) {
+			if before != b.VideoWrites {
 				last = ticks - start
 			}
 			continue
@@ -239,9 +240,9 @@ func tracePierSound(t *testing.T, rom []byte, keys string, onFrame func(pierFram
 			trace = append(trace, state)
 		}
 		start, last = ticks, 0
-		if frame == len(b.controls)-50 {
+		if frame == len(b.Controls)-50 {
 			t.Logf("%s, peak %d T-states, %d data writes, last at %d, final %+v", keys, peak, writes, peakWrite, trace[len(trace)-1])
-			return trace, b.writes
+			return trace, b.Writes
 		}
 	}
 	t.Fatal("pier trace timed out")
@@ -251,11 +252,11 @@ func tracePierSound(t *testing.T, rom []byte, keys string, onFrame func(pierFram
 // A map-only edit changes the cartridge's path without replacing its Go rules.
 func TestTidewatchRoute(t *testing.T) {
 	root := t.TempDir()
-	source := filepath.Join(filepath.Dir(mode4Example), "tidewatch", "starter")
+	source := "starter"
 	if err := os.CopyFS(root, os.DirFS(source)); err != nil {
 		t.Fatal(err)
 	}
-	manifest := filepath.Join(root, workspaceFilename)
+	manifest := filepath.Join(root, romtest.ManifestName)
 	p, err := rombuild.ReadProject(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -273,18 +274,18 @@ func TestTidewatchRoute(t *testing.T) {
 		if err = os.WriteFile(manifest, data, 0644); err != nil {
 			t.Fatal(err)
 		}
-		m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, manifest))
+		m, err := emulator.NewROMMachine(emulator.DefaultConfig(), romtest.Build(t, manifest))
 		if err != nil {
 			t.Fatal(err)
 		}
-		advanceRoom(t, m, 0, 100)
+		romtest.Advance(t, m, 0, 100)
 		return m
 	}
 	expect := func(m *emulator.Machine, col int, text string) {
 		t.Helper()
 		for i, c := range text {
 			glyph := strings.IndexRune(" 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ?", c)
-			checkRoomPixels(t, m, 20, col+i, func(n int) byte { return pair[0][p.Tiles.Tiles[glyph][n]] })
+			romtest.CheckPixels(t, m, 20, col+i, func(n int) byte { return pair[0][p.Tiles.Tiles[glyph][n]] })
 		}
 	}
 	p.Environment[14][25].Properties = 0
@@ -299,11 +300,11 @@ func TestTidewatchRoute(t *testing.T) {
 	p.Environment[14][25].Properties = 0
 	m := run()
 	for _, b := range []input.Button{input.ButtonRight, input.ButtonRight, input.Button1} {
-		advanceRoom(t, m, b, 8)
-		advanceRoom(t, m, 0, 12)
+		romtest.Advance(t, m, b, 8)
+		romtest.Advance(t, m, 0, 12)
 	}
 	// Unopposed leader climbs at X=192 while the original path still runs east.
-	advanceRoom(t, m, 0, 352)
+	romtest.Advance(t, m, 0, 352)
 	pixels := m.CompletedFrame().Pixels
 	found := false
 	for y := 104; y < 112; y++ {
@@ -317,12 +318,12 @@ func TestTidewatchRoute(t *testing.T) {
 	if !found {
 		t.Fatal("leader did not take the new bend")
 	}
-	advanceRoom(t, m, 0, 320)
+	romtest.Advance(t, m, 0, 320)
 	expect(m, 3, "OUT  RETRY")
 	for _, b := range []input.Button{input.Button1, input.ButtonRight, input.Button1, input.Button1, input.Button1} {
-		advanceRoom(t, m, b, 8)
-		advanceRoom(t, m, 0, 12)
+		romtest.Advance(t, m, b, 8)
+		romtest.Advance(t, m, 0, 12)
 	}
-	advanceRoom(t, m, 0, 600)
+	romtest.Advance(t, m, 0, 600)
 	expect(m, 3, "WIN  RETRY")
 }

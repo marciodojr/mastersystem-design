@@ -1,13 +1,13 @@
-package rombuild_test
+package gotiles_test
 
 import (
 	"crypto/sha256"
 	"flag"
-	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 var tileProject = flag.String("tile-project", "", "saved editor project for a native export check")
@@ -37,25 +37,14 @@ func TestMode4TileExport(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	stageExportTestProject(t, filepath.Join(mode4Example, "..", "gotiles"), dir, "")
+	romtest.StageExport(t, ".", dir, "")
 	for _, name := range []string{"tiles.bin", "palette.bin"} {
-		copyExampleFile(t, filepath.Join(exportDir, name), filepath.Join(dir, name))
+		romtest.CopyFile(t, filepath.Join(exportDir, name), filepath.Join(dir, name))
 	}
-	image := buildTestROM(t, filepath.Join(dir, "project.json"))
-	checkMode4Frame(t, image, func(x, y int) [3]byte {
+	image := romtest.Build(t, filepath.Join(dir, "project.json"))
+	romtest.CheckMode4Frame(t, image, func(x, y int) [3]byte {
 		value := project.Palette[project.Tiles[0][(y%tile.Side)*tile.Side+x%tile.Side]]
 		return [3]byte{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85}
 	})
 	t.Logf("all 49,152 pixels match the saved tile and palette; ROM SHA-256 %x", sha256.Sum256(image))
-}
-
-func copyExampleFile(t *testing.T, from, to string) {
-	t.Helper()
-	data, err := os.ReadFile(from)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(to, data, 0o644); err != nil {
-		t.Fatal(err)
-	}
 }

@@ -20,7 +20,7 @@ The traveler starts at (20, 16) on the east bank. The bridge guard is flying sou
 
 A moth moves away along its patrol. An exact tie sends the bridge guard north or a horizontal guard east. When both are in range, Wind favors the bridge from row 14 southward and the tablet farther north. Both patrols pause during dialogue. A room transfer or lost life cancels any remaining push.
 
-The first trial sampled the D-pad after the extra patrol work. On a second visit in SMS Engine, the traveler overshot the tablet by one cell and missed the page. Reading directions before audio and patrol work fixed that route and the stopping point on the west bank. The game skips those reads during dialogue and defers ambient tile refreshes while it writes text. The [ROM regression](../../internal/romkit/rombuild/grimoires_wind_test.go) checks both visits, both guards before and during Wind, the west bank and the last heart.
+The first trial sampled the D-pad after the extra patrol work. On a second visit in SMS Engine, the traveler overshot the tablet by one cell and missed the page. Reading directions before audio and patrol work fixed that route and the stopping point on the west bank. The game skips those reads during dialogue and defers ambient tile refreshes while it writes text. The [ROM regression](../../romkit/examples/grimoires/wind_test.go) checks both visits, both guards before and during Wind, the west bank and the last heart.
 
 ## Cartridge and timing
 
@@ -36,7 +36,7 @@ Two fresh project copies built from `15d9eb29` with this milestone’s game code
 | Longest sampled quest update | 56,990 of 59,736 T-states |
 | Latest sampled non-transfer video write | 20,373 T-states, within the 20,381 regression limit and beyond [nominal VBlank](98-return-journey.md#limits) |
 
-The [quest tests](../../internal/romkit/rombuild/tracks_test.go) and a local trace with 0–15 extra idle updates covered the return, an early button press during a cast, the Wind crossing and repeated casts near the fruit. A separate host check tried both directions at every pixel of all three patrols, the 48- and 49-pixel boundaries, overlapping targets, a stunned bridge guard and the right edge against column zero. Physical hardware and first-time playtests remain open.
+The [quest tests](../../romkit/examples/grimoires/audio_test.go) and a local trace with 0–15 extra idle updates covered the return, an early button press during a cast, the Wind crossing and repeated casts near the fruit. A separate host check tried both directions at every pixel of all three patrols, the 48- and 49-pixel boundaries, overlapping targets, a stunned bridge guard and the right edge against column zero. Physical hardware and first-time playtests remain open.
 
 ## Replay the crossing
 
@@ -65,7 +65,7 @@ fruitBank="$home down:16 wait:6 right:32 wait:6 right:24 wait:28 right:192 wait:
 replayJourney fruit "$fruitBank 2:4 wait:24 2:4 wait:28" \
   3991 3995 4003 4004 4009 4019 4027 4037 4051 4151
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'
 ```
 
 At frame 1889 both curls, both moths, the traveler and the cape were visible at 256 × 192. In `recovery` the traveler took a hit, pushed the bridge guard south and reached the west bank with two hearts. In `wake` the stunned tablet moth at x = 180 flew west to 148 and turned back. In `fruit` two casts pushed the moth toward the right edge. It turned back both times. The two guards held still during the page dialogue at 1634 and 1676.

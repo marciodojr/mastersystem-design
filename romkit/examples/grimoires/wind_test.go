@@ -1,17 +1,17 @@
-package rombuild_test
+package grimoires_test
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 // Recover the second page on a return visit, without meeting the bellringer.
 func TestGrimoiresWindPage(t *testing.T) {
-	path := filepath.Join(filepath.Dir(mode4Example), "grimoires", workspaceFilename)
+	path := romtest.ManifestName
 	project, err := rombuild.ReadProject(path)
 	if err != nil {
 		t.Fatal(err)
@@ -20,7 +20,7 @@ func TestGrimoiresWindPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, path))
+	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), romtest.Build(t, path))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,14 +33,14 @@ func TestGrimoiresWindPage(t *testing.T) {
 		x     = input.Button2
 	)
 	press := func(button input.Button, frames, release int) {
-		advanceRoom(t, m, button, frames)
-		advanceRoom(t, m, 0, release)
+		romtest.Advance(t, m, button, frames)
+		romtest.Advance(t, m, 0, release)
 	}
 	walk := func(dir input.Button, steps int) { press(dir, steps*8, 6) }
 	tap := func(button input.Button) { press(button, 8, 28) }
 	tile := func(row, col, slot int) {
 		t.Helper()
-		checkRoomPixels(t, m, row, col, func(i int) byte { return colors[0][project.Tiles.Tiles[slot][i]] })
+		romtest.CheckPixels(t, m, row, col, func(i int) byte { return colors[0][project.Tiles.Tiles[slot][i]] })
 	}
 	text := func(row, col int, line string) {
 		t.Helper()
@@ -63,7 +63,7 @@ func TestGrimoiresWindPage(t *testing.T) {
 		toGrimoiresArch(press)
 		visit()
 	}
-	advanceRoom(t, m, 0, 100)
+	romtest.Advance(t, m, 0, 100)
 	fromVillage()
 	graphics, _, err := project.Graphics()
 	if err != nil {
@@ -76,7 +76,7 @@ func TestGrimoiresWindPage(t *testing.T) {
 	floor := ruins.Visual[9][25]
 	checkFloor := func() {
 		t.Helper()
-		checkRoomPixels(t, m, 9, 25, func(i int) byte { return colors[floor.Palette][project.Tiles.Tiles[floor.Tile][i]] })
+		romtest.CheckPixels(t, m, 9, 25, func(i int) byte { return colors[floor.Palette][project.Tiles.Tiles[floor.Tile][i]] })
 	}
 	checkFloor()
 	tap(z)
@@ -105,7 +105,7 @@ func TestGrimoiresWindPage(t *testing.T) {
 	press(z, 66, 6)
 	text(0, 5, "WIND ")
 	// The third gust pose is 18 pixels either side of the traveler.
-	advanceRoom(t, m, x, 12)
+	romtest.Advance(t, m, x, 12)
 	frame := m.CompletedFrame()
 	for _, dx := range []int{-18, 18} {
 		offset := ((80-12)*int(frame.Width) + 200 + dx + 4) * 3
@@ -161,11 +161,11 @@ func TestGrimoiresWindPage(t *testing.T) {
 	// The stair remains locked. Staying in the targeted lane costs a
 	// heart per volley, then a life. Keep the learned page on retry.
 	tile(0, 3, 180)
-	advanceRoom(t, m, 0, 92)
+	romtest.Advance(t, m, 0, 92)
 	tile(0, 3, 181)
-	advanceRoom(t, m, 0, 160)
+	romtest.Advance(t, m, 0, 160)
 	tile(0, 2, 181)
-	advanceRoom(t, m, 0, 160)
+	romtest.Advance(t, m, 0, 160)
 	tile(0, 3, 180)
 	tile(1, 3, 183)
 	text(0, 5, "WIND ")
@@ -180,7 +180,7 @@ func TestGrimoiresWindPage(t *testing.T) {
 	tile(0, 3, 181) // (17, 18) costs one heart.
 	tile(0, 2, 180)
 	m.Reset()
-	advanceRoom(t, m, 0, 100)
+	romtest.Advance(t, m, 0, 100)
 	village, err := project.RoomLayers()
 	if err != nil {
 		t.Fatal(err)
@@ -197,7 +197,7 @@ func TestGrimoiresWindPage(t *testing.T) {
 	walk(left, 1)
 	walk(down, 6)
 	walk(left, 4)
-	advanceRoom(t, m, 0, 18)
+	romtest.Advance(t, m, 0, 18)
 	sprite := func(x, y, slot int) {
 		t.Helper()
 		frame := m.CompletedFrame()
@@ -216,7 +216,7 @@ func TestGrimoiresWindPage(t *testing.T) {
 	sprite(128, 115, 198)
 	sprite(208, 96, 198)
 	press(x, 4, 2)
-	advanceRoom(t, m, left, 7)
+	romtest.Advance(t, m, left, 7)
 	sprite(128, 94, 198) // Wind reversed the bridge guard.
 	sprite(202, 96, 199) // The tablet guard kept its normal speed.
 	// Release Left halfway through the seventh step. Waiting for the
@@ -294,7 +294,7 @@ func toGrimoiresFinalHit(press func(input.Button, int, int)) {
 }
 
 func TestGrimoiresMural(t *testing.T) {
-	path := filepath.Join(filepath.Dir(mode4Example), "grimoires", workspaceFilename)
+	path := romtest.ManifestName
 	project, err := rombuild.ReadProject(path)
 	if err != nil {
 		t.Fatal(err)
@@ -311,7 +311,7 @@ func TestGrimoiresMural(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, path))
+	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), romtest.Build(t, path))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,13 +324,13 @@ func TestGrimoiresMural(t *testing.T) {
 		x     = input.Button2
 	)
 	press := func(button input.Button, frames, release int) {
-		advanceRoom(t, m, button, frames)
-		advanceRoom(t, m, 0, release)
+		romtest.Advance(t, m, button, frames)
+		romtest.Advance(t, m, 0, release)
 	}
 	tap := func(button input.Button) { press(button, 8, 28) }
 	hud := func(row, col, slot int) {
 		t.Helper()
-		checkRoomPixels(t, m, row, col, func(i int) byte { return colors[0][project.Tiles.Tiles[slot][i]] })
+		romtest.CheckPixels(t, m, row, col, func(i int) byte { return colors[0][project.Tiles.Tiles[slot][i]] })
 	}
 	cell := func(row, col int, open bool) {
 		t.Helper()
@@ -342,7 +342,7 @@ func TestGrimoiresMural(t *testing.T) {
 			}
 		}
 		ink := c.Transform.Apply(project.Tiles.Tiles[c.Tile])
-		checkRoomPixels(t, m, row, col, func(i int) byte { return colors[c.Palette][ink[i]] })
+		romtest.CheckPixels(t, m, row, col, func(i int) byte { return colors[c.Palette][ink[i]] })
 	}
 	wall := func(open bool) {
 		t.Helper()
@@ -357,7 +357,7 @@ func TestGrimoiresMural(t *testing.T) {
 		}
 	}
 	enter := func() {
-		advanceRoom(t, m, 0, 100)
+		romtest.Advance(t, m, 0, 100)
 		toGrimoiresArch(press)
 		press(up, 24, 28)
 		press(right, 104, 6)
@@ -446,7 +446,7 @@ func TestGrimoiresMural(t *testing.T) {
 	wall(true)
 	m.Reset()
 	enter()
-	advanceRoom(t, m, 0, 40)
+	romtest.Advance(t, m, 0, 40)
 	for i, ch := range "LADY" {
 		hud(21, 14+i, 98+int(ch-'A'))
 	}

@@ -1,19 +1,19 @@
-package rombuild_test
+package grimoires_test
 
 import (
 	"bytes"
-	"path/filepath"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 // The bell is beyond the mural. Lose a life between strikes, then try
 // to repeat the reply and finish the keeper's story.
 func TestGrimoiresBell(t *testing.T) {
-	path := filepath.Join(filepath.Dir(mode4Example), "grimoires", workspaceFilename)
+	path := romtest.ManifestName
 	project, err := rombuild.ReadProject(path)
 	if err != nil {
 		t.Fatal(err)
@@ -22,7 +22,7 @@ func TestGrimoiresBell(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rom := buildTestROM(t, path)
+	rom := romtest.Build(t, path)
 	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
 	if err != nil {
 		t.Fatal(err)
@@ -37,8 +37,8 @@ func TestGrimoiresBell(t *testing.T) {
 	)
 	var buttons []byte
 	press := func(button input.Button, frames, release int) {
-		advanceRoom(t, m, button, frames)
-		advanceRoom(t, m, 0, release)
+		romtest.Advance(t, m, button, frames)
+		romtest.Advance(t, m, 0, release)
 		// Port DC is active low. Replay these same inputs against the PSG.
 		buttons = append(buttons, bytes.Repeat([]byte{^byte(button)}, frames)...)
 		buttons = append(buttons, bytes.Repeat([]byte{0xff}, release)...)
@@ -47,7 +47,7 @@ func TestGrimoiresBell(t *testing.T) {
 	tap := func(key input.Button) { press(key, 8, 28) }
 	tile := func(row, col, slot int) {
 		t.Helper()
-		checkRoomPixels(t, m, row, col, func(i int) byte { return colors[0][project.Tiles.Tiles[slot][i]] })
+		romtest.CheckPixels(t, m, row, col, func(i int) byte { return colors[0][project.Tiles.Tiles[slot][i]] })
 	}
 	readLine := func(line string) {
 		t.Helper()
@@ -78,7 +78,7 @@ func TestGrimoiresBell(t *testing.T) {
 		t.Helper()
 		c := city.Visual[row][col]
 		base := c.Transform.Apply(g.Tiles[c.Tile])
-		checkRoomPixels(t, m, row, col, func(i int) byte {
+		romtest.CheckPixels(t, m, row, col, func(i int) byte {
 			if slot >= 0 && g.Tiles[slot][i] != 0 {
 				return colors[1][g.Tiles[slot][i]]
 			}
@@ -110,7 +110,7 @@ func TestGrimoiresBell(t *testing.T) {
 			if open {
 				slot = 203 + i
 			}
-			checkRoomPixels(t, m, 10+i, 28, func(p int) byte { return colors[1][g.Tiles[slot][p]] })
+			romtest.CheckPixels(t, m, 10+i, 28, func(p int) byte { return colors[1][g.Tiles[slot][p]] })
 		}
 	}
 	toBell := func(count int) {
@@ -262,7 +262,7 @@ func TestGrimoiresBell(t *testing.T) {
 		for col := 17; col <= 23; col++ {
 			c := woods.Visual[6][col]
 			base := c.Transform.Apply(g.Tiles[c.Tile])
-			checkRoomPixels(t, m, 6, col, func(i int) byte { return colors[c.Palette][base[i]] })
+			romtest.CheckPixels(t, m, 6, col, func(i int) byte { return colors[c.Palette][base[i]] })
 		}
 	}
 	walk(down, 7)
@@ -319,7 +319,7 @@ func TestGrimoiresBell(t *testing.T) {
 	walk(right, 4)
 	press(up, 72, 28)
 	for row := 2; row <= 3; row++ {
-		checkRoomPixels(t, m, row, 28, func(p int) byte { return colors[1][g.Tiles[145][p]] })
+		romtest.CheckPixels(t, m, row, 28, func(p int) byte { return colors[1][g.Tiles[145][p]] })
 	}
 }
 
@@ -328,12 +328,12 @@ func TestGrimoiresBell(t *testing.T) {
 func checkBellAudio(t *testing.T, rom, buttons []byte, reveal, enter, leave, first, second, third int) {
 	t.Helper()
 	trace := func(keys []byte) [][]byte {
-		b := &trackBus{controls: keys}
-		cpu := b.machine(t, rom)
+		b := &romtest.TraceBus{Controls: keys}
+		cpu := b.Machine(t, rom)
 		for range len(keys) * 5000 {
 			cpu.Step()
-			if len(b.writes) == len(keys) {
-				return b.writes
+			if len(b.Writes) == len(keys) {
+				return b.Writes
 			}
 		}
 		t.Fatal("bell replay timed out")

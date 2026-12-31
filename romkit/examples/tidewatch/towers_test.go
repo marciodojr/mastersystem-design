@@ -1,8 +1,9 @@
-package rombuild_test
+package tidewatch_test
 
 import (
-	"path/filepath"
 	"testing"
+
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestTidewatchTowers(t *testing.T) {
@@ -11,7 +12,7 @@ func TestTidewatchTowers(t *testing.T) {
 		bend     = 1
 		none     = 3
 	)
-	rom := buildCopiedWorkspace(t, filepath.Join(filepath.Dir(mode4Example), "tidewatch", "starter"))
+	rom := romtest.BuildCopy(t, "starter")
 	for _, tc := range []struct {
 		name, keys                           string
 		coins, beacon, pad, buying, finished byte

@@ -17,7 +17,7 @@ The [six recordings](../guides/tidewatch/images/01-pier/) cover palette selectio
 Ran the following checks on the local changes to bc8f21b1. The website builder rendered 15 pages. Both media and archive checks and all five download tests passed. The extracted preview reproduced the starter cartridge. The Red Suns ZIP still reproduced its previous hash.
 
 ```sh
-go test -count=1 -v ./romkit/examples/tidewatch ./internal/romkit/rombuild -run '^Test(PierCheckpoint|Tidewatch|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
+go test -count=1 -v ./romkit/examples/tidewatch ./romkit/examples -run '^Test(PierCheckpoint|Tidewatch|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
 env EGL_PLATFORM=x11 xvfb-run -a go test -count=1 ./internal/smsengine/gui/editor -run '^Test(Course|Welcome)'
 go test -count=1 ./internal/romkit
 go vet ./internal/romkit/rombuild ./romkit/examples/tidewatch
@@ -31,6 +31,6 @@ Each image below was built twice, compared byte for byte and checked as a fixed 
 | Gap | b620 | `4aed15b58adf76a7488ff569892255ac8f734541e9d710241ef391079e53ea64` |
 | Lesson 1 | b621 | `aeffd3225a11ca1400d5e21aceff5da022db4598bfba7d00a921d827d393f96a` |
 
-- Repeated all five starter routes. All 65 selected Genesis Plus GX frames matched SMS Engine one frame later at SMS color precision. The [machine tests](../../internal/romkit/rombuild/tidewatch_test.go) also cover a fork, the two repair coordinates and a win after a loss on the moved route.
+- Repeated all five starter routes. All 65 selected Genesis Plus GX frames matched SMS Engine one frame later at SMS color precision. The [machine tests](../../romkit/examples/tidewatch/game_test.go) also cover a fork, the two repair coordinates and a win after a loss on the moved route.
 - In both emulators the gap stopped the game at frame 100. On the checkpoint, **Right, Right, 1** let the front Skitter climb at X=192 before the original turn at X=200. **Right, 1, 1, 1** won with four coins and two hearts. Checked GX frames 100 and 900 at the same numbers, plus 506, 510, 512, 514 and 525 against the next SMS Engine frame on all three runs. Desktop **Build & Play** after reopening matched the checkpoint hash.
 - The starter uses 7,258 bytes of code and 11,909 bytes of assets, leaving 13,585 fixed bytes. It uses 1,376 bytes of static RAM, a 76-byte checked stack budget and 299 patterns. Peak storm work reached 31,780 T-states. The last video write was at 10,986 with up to 24 video data bytes per update. The eight-part row and both 11-hit traces still pass. These are emulator and instrumented CPU results.

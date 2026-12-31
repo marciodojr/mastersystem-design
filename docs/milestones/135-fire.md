@@ -23,7 +23,7 @@ SMS Engine headless and Genesis Plus GX v1.7.4 20221128 (Master System II, NTSC-
 - **cold:** Cast Wind, collect the page, cycle through Fire to Light and inspect the still-cold bowl.
 - **direct:** Return with the tablet without visiting the city.
 
-The [bell regression](../../internal/romkit/rombuild/grimoires_bell_test.go) also takes the page after the confession and returns to the keeper. No physical hardware or first-time player observations.
+The [bell regression](../../romkit/examples/grimoires/bell_test.go) also takes the page after the confession and returns to the keeper. No physical hardware or first-time player observations.
 
 ## Reproduce
 

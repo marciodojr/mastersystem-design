@@ -21,7 +21,7 @@ These previews show indexed artwork. Room priority, collision data, actor offset
 ## Verification
 
 - Installed the embedded library in a fresh directory. Imported all eight example entries through the CLI, saved and inspected each new local set. Layouts and preview PNGs matched exactly, including Grimoires when the destination deferred allocation of all 313 patterns.
-- The [catalog test](../../../internal/romkit/rombuild/example_tile_sets_test.go) checks every example and every bundled sheet. It verifies pattern coverage, preview colors, groups, provenance and remapping to new IDs. All eight preview palettes resolved. The [sound comparison](../../../internal/romkit/rombuild/example_sounds_test.go) verified all 23 sound publications.
+- The [catalog test](../../../romkit/examples/tile_sets_test.go) checks every example and every bundled sheet. It verifies pattern coverage, preview colors, groups, provenance and remapping to new IDs. All eight preview palettes resolved. The [sound comparison](../../../romkit/examples/sounds_test.go) verified all 23 sound publications.
 - In the Linux desktop editor at 1160 × 820 and 848 × 620, imported Pickup Room and Grimoires into copies of Pickup gem tiles. Used Undo, Redo and Save. The saved groups matched the installed layouts. The destination palettes stayed intact. The editor save and reopen test also compared exported artwork for all eight graphics examples.
 - Ran `go test -count=1 ./...` under Xvfb, `go vet ./...` and the [workspace comparison](../../../.agents/skills/verify-frontend/scripts/workspace.py). The example now offers **Sheet** and **Patterns**. At compact width hover over the header for the full set name.
 

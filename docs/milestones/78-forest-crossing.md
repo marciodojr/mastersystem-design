@@ -8,19 +8,19 @@ The [game](../../romkit/examples/grimoires/cmd/main.go) joins the east village r
 
 An initial replay in Genesis Plus GX showed the forest appearing partway down a frame. The [staged map transfer](../rom-development/20-go-rom-contract.md#sms-operations-and-assets) starts at vertical blank and keeps the display disabled for one frame. During the following vertical blank the game updates the sprites, restores the current fountain frame if returning, and enables the display. Existing callers of `UploadTilemap` retain their original transfer behavior.
 
-The [PSG test](../../internal/romkit/rombuild/tracks_test.go) compared the writes at each update with a control run that stopped at the village exit. The traveler crossed, walked over the forest coordinates corresponding to the fountain and returned. All writes matched. The longest measured update on this route took 38,938 T-states against the 59,736 T-state NTSC frame budget. This measurement covers the scripted route.
+The [PSG test](../../romkit/examples/grimoires/audio_test.go) compared the writes at each update with a control run that stopped at the village exit. The traveler crossed, walked over the forest coordinates corresponding to the fountain and returned. All writes matched. The longest measured update on this route took 38,938 T-states against the 59,736 T-state NTSC frame budget. This measurement covers the scripted route.
 
 ## Reproduce the checks
 
 From the repository root, run the two tests and build a local cartridge.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires(Village|RoomTransition)$'
+go test -count=1 -v ./internal/romkit/rombuild ./romkit/examples/grimoires -run '^Test(GrimoiresBanked|TwoRoomTransition)$'
 mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-- The [playable replay](../../internal/romkit/rombuild/grimoires_test.go) compares the complete first destination frame and the frame after holding the direction for 24 more frames. It checks both directions before the ceremony, with the book, with Light and after the reveal. It checks forest collision, the empty pedestal coordinates, casting away from the gate, the changed keeper dialogue and reset from the forest. The first complete destination appeared on the fourth sampled frame of the press in SMS Engine.
+- The [playable replay](../../romkit/examples/grimoires/game_test.go) compares the complete first destination frame and the frame after holding the direction for 24 more frames. It checks both directions before the ceremony, with the book, with Light and after the reveal. It checks forest collision, the empty pedestal coordinates, casting away from the gate, the changed keeper dialogue and reset from the forest. The first complete destination appeared on the fourth sampled frame of the press in SMS Engine.
 - The [separate test cartridge](../../internal/romkit/rombuild/room_transition_test.go) still checks its synthetic wall. The asset cost comparison uses the same small fill program for both links because the playable game now requires both rooms. The extra grids, palette marker and spawn record cost 3,079 bytes.
 - Two clean builds matched. The 32 KiB cartridge uses 11,953 bytes of code, 11,739 bytes of assets and a 16-byte header, leaving **9,060 bytes**. The CLI and workspace produced SHA-256 `07d8bba019b5758b579baa310e6e2bf85298d9a70edf94f223f026c7f3a80c0b` with game source blob `63aad5b61e13209abe93ec1ee02904e1cea75b3934de6a9bd4f80105a77ac06e`.
 

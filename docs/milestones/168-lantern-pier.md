@@ -8,7 +8,7 @@
 
 Built twice in separate temporary copies on Linux from 3ef96fdf with the local Tidewatch changes. Both 32,768-byte cartridges and the desktop **Build & Play** output matched. SHA-256 was `9f9f56c668e4536946a888eab8cf47045435a76048b07326cb923307a3080bfd`, kit checksum `e746`. The Linux desktop used Xvfb with EGL on X11. Right and three Z presses built at the bend and started combat.
 
-Run the [checkout commands](../../romkit/examples/tidewatch/README.md#check-from-a-checkout) first. The [ROM test](../../internal/romkit/rombuild/tidewatch_test.go) verifies the balance, result lettering, cancellation, held confirm, refund, clean retry and a win after losing. The workspace copy, declaration and ROMKit dependency tests passed.
+Run the [checkout commands](../../romkit/examples/tidewatch/README.md#check-from-a-checkout) first. The [ROM test](../../romkit/examples/tidewatch/game_test.go) verifies the balance, result lettering, cancellation, held confirm, refund, clean retry and a win after losing. The workspace copy, declaration and ROMKit dependency tests passed.
 
 | Independent route before the final press | Result in both emulators | Coins | Health |
 |---|---|---:|---:|

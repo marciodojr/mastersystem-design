@@ -2,8 +2,6 @@ package rombuild_test
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/binary"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,29 +9,8 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
-
-func TestGoFillROM(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
-	manifest := filepath.Join(mode4Example, "..", "gofill", workspaceFilename)
-	first := buildTestROM(t, manifest)
-	second := buildTestROM(t, manifest)
-	if !bytes.Equal(first, second) {
-		t.Fatal("clean Go builds produced different ROMs")
-	}
-	if len(first) != 0x8000 || string(first[0x7ff0:0x7ff8]) != "TMR SEGA" || first[0x7fff] != 0x4c {
-		t.Fatal("incorrect fixed 32 KiB export cartridge")
-	}
-	var sum uint16
-	for _, value := range first[:0x7ff0] {
-		sum += uint16(value)
-	}
-	if stored := binary.LittleEndian.Uint16(first[0x7ffa:]); sum != stored {
-		t.Fatalf("checksum = %#04x, want %#04x", stored, sum)
-	}
-	checkMode4Frame(t, first, func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
-	t.Logf("all 49,152 pixels are green; matching ROM SHA-256 %x", sha256.Sum256(first))
-}
 
 func TestGoROMScalarAndControlFlow(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
@@ -84,7 +61,7 @@ func wrap(x uint8) uint8 { return x + 1 }
 	if err := os.WriteFile(path, []byte(`{"version":3,"sources":["main.go","helper.go"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	checkMode4Frame(t, buildTestROM(t, path), func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
+	romtest.CheckMode4Frame(t, romtest.Build(t, path), func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
 }
 
 func TestGoROMBoundsTrap(t *testing.T) {
@@ -98,7 +75,7 @@ func main() {
 	sms.FillScreen(colors[index])
 }
 `)
-	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, manifest))
+	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), romtest.Build(t, manifest))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +170,7 @@ func main() {
     }
 }
 `)
-	checkMode4Frame(t, buildTestROM(t, manifest), func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
+	romtest.CheckMode4Frame(t, romtest.Build(t, manifest), func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
 }
 
 func TestGoROMBranchConditions(t *testing.T) {
@@ -222,5 +199,5 @@ func main() {
     }
 }
 `)
-	checkMode4Frame(t, buildTestROM(t, manifest), func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
+	romtest.CheckMode4Frame(t, romtest.Build(t, manifest), func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
 }

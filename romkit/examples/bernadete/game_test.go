@@ -1,4 +1,4 @@
-package rombuild_test
+package bernadete_test
 
 import (
 	"bytes"
@@ -14,20 +14,21 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 // Keep the controller routes reproducible on an independent emulator. Each step
 // uses just one button so the validate-rom helper can play the same input.
 func TestBernadete(t *testing.T) {
 	const restartPrompt = "PRESS 1 OR 2 TO RESTART"
-	example := filepath.Join(filepath.Dir(mode4Example), "bernadete")
-	workspace := readExampleWorkspace(t, example)
+	example := "."
+	workspace := romtest.ReadWorkspace(t, example)
 	build := func() []byte {
 		t.Helper()
 		root := t.TempDir()
-		stageExampleSources(t, example, root, workspace.Sources)
-		manifest := filepath.Join(root, workspaceFilename)
-		copyExampleFile(t, filepath.Join(example, workspaceFilename), manifest)
+		romtest.StageSources(t, example, root, workspace.Sources)
+		manifest := filepath.Join(root, romtest.ManifestName)
+		romtest.CopyFile(t, filepath.Join(example, romtest.ManifestName), manifest)
 		output := filepath.Join(root, "game.sms")
 		usage, err := rombuild.BuildWithUsage(manifest, output)
 		if err != nil {
@@ -59,7 +60,7 @@ func TestBernadete(t *testing.T) {
 			hold := func(key input.Button, n int) bool {
 				fmt.Fprintf(&script, "%s:%d ", keys[key], n)
 				controls = append(controls, bytes.Repeat([]byte{^byte(key)}, n)...)
-				return advanceRoom(t, m, key, n)
+				return romtest.Advance(t, m, key, n)
 			}
 			wait := func(n int) { hold(0, n) }
 			act := func(n int) { hold(input.Button2, 2); wait(n) }
@@ -74,7 +75,7 @@ func TestBernadete(t *testing.T) {
 						pattern = 220
 					}
 					pat := workspace.Tiles.Tiles[pattern]
-					checkRoomPixels(t, m, 0, 6+i, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
+					romtest.CheckPixels(t, m, 0, 6+i, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
 				}
 			}
 			pose := func(pattern, x, y int) {
@@ -112,7 +113,7 @@ func TestBernadete(t *testing.T) {
 				t.Helper()
 				for i, ch := range want {
 					pat := workspace.Tiles.Tiles[48+int(ch)]
-					checkRoomPixels(t, m, row, col+i, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
+					romtest.CheckPixels(t, m, row, col+i, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
 				}
 			}
 			borders := func(top, bottom int) {
@@ -120,7 +121,7 @@ func TestBernadete(t *testing.T) {
 				pat := workspace.Tiles.Tiles[183]
 				for _, row := range []int{top, bottom} {
 					for col := 2; col < 30; col++ {
-						checkRoomPixels(t, m, row, col, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
+						romtest.CheckPixels(t, m, row, col, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
 					}
 				}
 			}
@@ -1082,7 +1083,7 @@ func TestBernadete(t *testing.T) {
 						pose(72, 172, 152)
 						beam := workspace.Tiles.Tiles[218]
 						for row := 12; row < 19; row++ {
-							checkRoomPixels(t, m, row, 22, func(pixel int) byte { return workspace.Tiles.Palette[beam[pixel]] })
+							romtest.CheckPixels(t, m, row, 22, func(pixel int) byte { return workspace.Tiles.Palette[beam[pixel]] })
 						}
 						if !bernadetePose(m, workspace, 40, 208, 144) && !bernadetePose(m, workspace, 240, 208, 144) {
 							t.Fatal("second cat missing behind the sensor")
@@ -1118,7 +1119,7 @@ func TestBernadete(t *testing.T) {
 					pose(0, 168, 40)
 					for i, pattern := range []int{256, 256, 256, 258} {
 						pat := workspace.Tiles.Tiles[pattern]
-						checkRoomPixels(t, m, 6-i, 25+i, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
+						romtest.CheckPixels(t, m, 6-i, 25+i, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
 					}
 					score(points, 3+points/1000)
 					walk(662)
@@ -1377,7 +1378,7 @@ func TestBernadete(t *testing.T) {
 }
 
 // Compare opaque pixels from a single icon, a pair of tiles or a full pose.
-func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, top int) bool {
+func bernadetePose(m *emulator.Machine, workspace romtest.Workspace, first, left, top int) bool {
 	frame := m.CompletedFrame()
 	width, height := 16, 16
 	if first >= 64 && first < 80 || first == 86 || first == 320 || first == 321 || first == 324 || first == 329 || first == 330 {
@@ -1431,9 +1432,9 @@ func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Libra
 			t.Fatalf("missing theme %q", name)
 		}
 	}
-	b := &trackBus{controls: controls}
-	cpu := b.machine(t, rom)
-	for i := 0; len(b.writes) < len(controls); i++ {
+	b := &romtest.TraceBus{Controls: controls}
+	cpu := b.Machine(t, rom)
+	for i := 0; len(b.Writes) < len(controls); i++ {
 		if i > len(controls)*5000 {
 			t.Fatal("music replay timed out")
 		}
@@ -1455,7 +1456,7 @@ func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Libra
 	var cueName string
 	var cue []chord
 	var got chord
-	for frame, writes := range b.writes[:len(b.writes)-1] {
+	for frame, writes := range b.Writes[:len(b.Writes)-1] {
 		if frame == 0 && len(writes) == 0 {
 			continue // initial tile upload
 		}

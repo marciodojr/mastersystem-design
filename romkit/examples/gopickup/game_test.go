@@ -1,4 +1,4 @@
-package rombuild_test
+package gopickup_test
 
 import (
 	"bytes"
@@ -11,6 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 var (
@@ -19,17 +20,19 @@ var (
 	restoreExport  = flag.String("restore-export", "", "pickup restore PSG export")
 )
 
+var exports = romtest.RegisterExportFlags()
+
 func TestGoPickupDemoROM(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	dir := t.TempDir()
-	pickupExample := filepath.Join(mode4Example, "..", "gopickup")
-	stageExportTestProject(t, pickupExample, dir, "")
-	graphics, effect := pickupAssets(t, dir)
+	pickupExample := "."
+	romtest.StageExport(t, pickupExample, dir, "")
+	graphics, effect := exports.StagePickup(t, ".", dir)
 	restore := pickupRestore(t, dir)
 	manifest := filepath.Join(dir, "project.json")
-	image := buildTestROM(t, manifest)
-	if *tileExport == "" && *soundExport == "" && *restoreExport == "" &&
-		!bytes.Equal(image, buildCopiedWorkspace(t, pickupExample)) {
+	image := romtest.Build(t, manifest)
+	if *exports.TileExport == "" && *exports.SoundExport == "" && *restoreExport == "" &&
+		!bytes.Equal(image, romtest.BuildCopy(t, pickupExample)) {
 		t.Fatal("Go pickup builds produced different ROMs; check that the bundled assets match the editable projects")
 	}
 	checkGoPickupDemo(t, image, graphics, effect, restore)
@@ -37,12 +40,12 @@ func TestGoPickupDemoROM(t *testing.T) {
 
 func pickupRestore(t *testing.T, dir string) sound.Project {
 	t.Helper()
-	restore := pickupSound(t, "Restore")
+	restore := romtest.PickupSound(t, ".", "Restore")
 	if (*restoreProject == "") != (*restoreExport == "") {
 		t.Fatal("supply the restore project and export paths together")
 	}
 	if *restoreProject != "" {
-		restore = loadSoundEffect(t, *restoreProject, *restoreEffect)
+		restore = romtest.LoadEffect(t, *restoreProject, *restoreEffect)
 	}
 	export := *restoreExport
 	if export == "" {
@@ -52,7 +55,7 @@ func pickupRestore(t *testing.T, dir string) sound.Project {
 			t.Fatal(err)
 		}
 	}
-	copyExampleFile(t, export, filepath.Join(dir, "restore.psg"))
+	romtest.CopyFile(t, export, filepath.Join(dir, "restore.psg"))
 	return restore
 }
 
@@ -71,14 +74,14 @@ func checkGoPickupDemo(t *testing.T, image []byte, graphics tile.Project, transf
 		t.Helper()
 		machine.SetState(input.Port1, input.ControllerState{Buttons: input.Buttons(buttons)})
 		for range frames {
-			checkPSGWindow(t, machine, frame, silent, [4]int{})
+			romtest.CheckPSGWindow(t, machine, frame, silent, [4]int{})
 			frame++
 		}
 	}
 	play := func(button input.Button, effect sound.Project) {
 		t.Helper()
 		machine.SetState(input.Port1, input.ControllerState{Buttons: input.Buttons(button)})
-		frame = checkPSGEffect(t, machine, effect, frame)
+		frame = romtest.CheckPSGEffect(t, machine, effect, frame)
 		advance(button, 3)
 	}
 
@@ -101,88 +104,24 @@ func checkGoPickupDemo(t *testing.T, image []byte, graphics tile.Project, transf
 		{input.ButtonDown | input.ButtonRight, 200, 23, 31},
 	} {
 		advance(position.input, position.frames)
-		checkGem(t, machine, graphics, position.row, position.column)
+		romtest.CheckGem(t, machine, graphics, position.row, position.column)
 	}
 
 	advance(input.Button2, 3)
-	checkGem(t, machine, graphics, 23, 31)
+	romtest.CheckGem(t, machine, graphics, 23, 31)
 	play(input.Button1, transform)
-	checkGem(t, machine, green, 23, 31)
+	romtest.CheckGem(t, machine, green, 23, 31)
 	advance(0, 2)
 	advance(input.Button1, 3)
-	checkGem(t, machine, green, 23, 31)
+	romtest.CheckGem(t, machine, green, 23, 31)
 	advance(input.ButtonLeft, 2)
-	checkGem(t, machine, green, 23, 30)
+	romtest.CheckGem(t, machine, green, 23, 30)
 	play(input.Button2, restore)
-	checkGem(t, machine, graphics, 23, 30)
+	romtest.CheckGem(t, machine, graphics, 23, 30)
 	advance(0, 2)
 	advance(input.Button2, 3)
-	checkGem(t, machine, graphics, 23, 30)
+	romtest.CheckGem(t, machine, graphics, 23, 30)
 	play(input.Button1, transform)
-	checkGem(t, machine, green, 23, 30)
+	romtest.CheckGem(t, machine, green, 23, 30)
 	t.Logf("verified four directions, screen bounds, both gem colors and both one-shot effects; ROM SHA-256 %x", sha256.Sum256(image))
-}
-
-func pickupAssets(t *testing.T, dir string) (tile.Project, sound.Project) {
-	t.Helper()
-	graphics := readExampleWorkspace(t, filepath.Join(filepath.Dir(mode4Example), "gopickup")).Tiles
-	effect := pickupSound(t, "Pickup")
-	var err error
-	if (*tileProject == "") != (*tileExport == "") || (*soundProject == "") != (*soundExport == "") {
-		t.Fatal("supply each editor's project and export paths together")
-	}
-	if *tileProject != "" {
-		graphics, err = tile.Load(*tileProject)
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	if *soundProject != "" {
-		effect = loadSoundEffect(t, *soundProject, *soundEffect)
-	}
-	tileDir := *tileExport
-	if tileDir == "" {
-		tileDir, err = graphics.Export(t.TempDir())
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	effectFile := *soundExport
-	if effectFile == "" {
-		effectFile, err = effect.Export(t.TempDir())
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, name := range []string{"tiles.bin", "palette.bin"} {
-		copyExampleFile(t, filepath.Join(tileDir, name), filepath.Join(dir, name))
-	}
-	copyExampleFile(t, effectFile, filepath.Join(dir, "effect.psg"))
-	return graphics, effect
-}
-
-func pickupSound(t *testing.T, name string) sound.Project {
-	t.Helper()
-	workspace := readExampleWorkspace(t, filepath.Join(filepath.Dir(mode4Example), "gopickup"))
-	for _, effect := range workspace.Sound.Effects {
-		if effect.Name == name {
-			return effect.Project()
-		}
-	}
-	t.Fatalf("pickup workspace is missing effect %q", name)
-	return sound.Project{}
-}
-
-func checkGem(t *testing.T, machine *emulator.Machine, project tile.Project, row, column int) {
-	t.Helper()
-	originY := row * tile.Side
-	originX := column * tile.Side
-	checkCompletedFrame(t, machine, func(x, y int) [3]byte {
-		index := byte(0)
-		if x >= originX && x < originX+tile.Side && y >= originY && y < originY+tile.Side {
-			index = project.Tiles[0][(y-originY)*tile.Side+x-originX]
-		}
-		value := project.Palette[index]
-		return [3]byte{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85}
-	})
 }

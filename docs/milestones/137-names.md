@@ -13,7 +13,7 @@ The list and the keeper's explanation can come in either order. Fire clears the 
 ## Checks
 
 - **public / privateFirst:** hear the keeper first, then uncover the list. **secret / publicLast:** uncover the list first, then visit the keeper. Both answers work in both orders. The scribe repeats the result rather than asking again.
-- **decline:** leave with Down and return to the unanswered question. **blank:** uncover the list before reading the arch; the inscription stays dark. The [bell regression](../../internal/romkit/rombuild/grimoires_bell_test.go) also holds X through a partially drawn option, cancels, switches twice, confirms and checks the hall and keeper after both optional quests.
+- **decline:** leave with Down and return to the unanswered question. **blank:** uncover the list before reading the arch; the inscription stays dark. The [bell regression](../../romkit/examples/grimoires/bell_test.go) also holds X through a partially drawn option, cancels, switches twice, confirms and checks the hall and keeper after both optional quests.
 - **public / secret:** lose a life in the forest and return. The decision and new positions persist. **restart:** lose the remaining lives and restart with Z. The old scribe is back beside the ivy and the arch is dark.
 - **direct / ending:** skip both quests. The tablet and the two original keeper lines are still available. The second pass samples the lines at 2928 and 2964.
 

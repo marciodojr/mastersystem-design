@@ -1,4 +1,4 @@
-package rombuild_test
+package grimoires_test
 
 import (
 	"bytes"
@@ -15,14 +15,15 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestGrimoiresBanked(t *testing.T) {
-	example := filepath.Join(filepath.Dir(mode4Example), "grimoires")
+	example := "."
 	build := func() ([]byte, string) {
 		t.Helper()
 		root := t.TempDir()
-		for _, name := range []string{workspaceFilename, "cmd/main.go"} {
+		for _, name := range []string{romtest.ManifestName, "cmd/main.go"} {
 			data, err := os.ReadFile(filepath.Join(example, name))
 			if err != nil {
 				t.Fatal(err)
@@ -36,7 +37,7 @@ func TestGrimoiresBanked(t *testing.T) {
 			}
 		}
 		output := filepath.Join(root, "village.sms")
-		usage, err := rombuild.BuildWithUsage(filepath.Join(root, workspaceFilename), output)
+		usage, err := rombuild.BuildWithUsage(filepath.Join(root, romtest.ManifestName), output)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -45,7 +46,7 @@ func TestGrimoiresBanked(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return rom, filepath.Join(root, workspaceFilename)
+		return rom, filepath.Join(root, romtest.ManifestName)
 	}
 	rom, manifest := build()
 	again, _ := build()
@@ -58,7 +59,7 @@ func TestGrimoiresBanked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	advanceRoom(t, machine, 0, 50)
+	romtest.Advance(t, machine, 0, 50)
 	project, err := rombuild.ReadProject(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -165,7 +166,7 @@ func TestGrimoiresBanked(t *testing.T) {
 		t.Helper()
 		for range 32 {
 			previous := atPeak()
-			advanceRoom(t, machine, 0, 1)
+			romtest.Advance(t, machine, 0, 1)
 			if !previous && atPeak() {
 				return
 			}
@@ -327,7 +328,7 @@ func TestGrimoiresBanked(t *testing.T) {
 				}
 				if room == chamber && speech >= 0 && row >= 21 && col >= 2 && col < 30 {
 					glyph := centeredGlyph(speeches[speech][row-21], col-2)
-					checkRoomPixels(t, machine, row, col, func(i int) byte {
+					romtest.CheckPixels(t, machine, row, col, func(i int) byte {
 						return colors[0][project.Tiles.Tiles[glyph][i]]
 					})
 					continue
@@ -340,7 +341,7 @@ func TestGrimoiresBanked(t *testing.T) {
 					}
 					overlayInk = overlay.Transform.Apply(project.Tiles.Tiles[overlay.Tile])
 				}
-				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
+				romtest.CheckPixels(t, machine, row, col, func(pixel int) byte {
 					bg, bank := project.Tiles.Tiles[cell.Tile][pixel], cell.Palette
 					if ink := overlayInk[pixel]; ink != 0 {
 						bg, bank = ink, scenery[row][col].Palette
@@ -431,8 +432,8 @@ func TestGrimoiresBanked(t *testing.T) {
 	}
 	move := func(direction input.Button, steps, row, col int, pose string) {
 		t.Helper()
-		advanceRoom(t, machine, direction, 8*steps)
-		advanceRoom(t, machine, 0, 4)
+		romtest.Advance(t, machine, direction, 8*steps)
+		romtest.Advance(t, machine, 0, 4)
 		check(col*8, row*8, pose)
 	}
 	// Compare the first complete destination frame and the held landing.
@@ -440,7 +441,7 @@ func TestGrimoiresBanked(t *testing.T) {
 		t.Helper()
 		blanks := 0
 		for i := range 6 {
-			advanceRoom(t, machine, key, 1)
+			romtest.Advance(t, machine, key, 1)
 			pixels := machine.CompletedFrame().Pixels
 			if bytes.Equal(pixels[3:], pixels[:len(pixels)-3]) {
 				blanks++
@@ -457,12 +458,12 @@ func TestGrimoiresBanked(t *testing.T) {
 				}
 				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
 				check(col*8, row*8, pose)
-				advanceRoom(t, machine, key, 24)
+				romtest.Advance(t, machine, key, 24)
 				if room == chamber && !freed {
 					speech = 0
 				}
 				check(col*8, row*8, pose)
-				advanceRoom(t, machine, 0, 4)
+				romtest.Advance(t, machine, 0, 4)
 				return
 			}
 		}
@@ -481,29 +482,29 @@ func TestGrimoiresBanked(t *testing.T) {
 	thorns := func() {
 		t.Helper()
 		move(input.ButtonRight, 6, 16, 6, "east0")
-		advanceRoom(t, machine, input.ButtonDown, 16)
-		advanceRoom(t, machine, 0, 6)
+		romtest.Advance(t, machine, input.ButtonDown, 16)
+		romtest.Advance(t, machine, 0, 6)
 		// The traveler blinks off, revealing the thorn pattern underfoot.
-		checkRoomPixels(t, machine, 18, 6, func(pixel int) byte { return colors[0][project.Tiles.Tiles[182][pixel]] })
-		advanceRoom(t, machine, input.ButtonUp, 8)
-		advanceRoom(t, machine, input.ButtonDown, 8) // re-enter during grace
-		advanceRoom(t, machine, 0, 4)
+		romtest.CheckPixels(t, machine, 18, 6, func(pixel int) byte { return colors[0][project.Tiles.Tiles[182][pixel]] })
+		romtest.Advance(t, machine, input.ButtonUp, 8)
+		romtest.Advance(t, machine, input.ButtonDown, 8) // re-enter during grace
+		romtest.Advance(t, machine, 0, 4)
 		hearts = 2
 		check(48, 144, "south0")
-		advanceRoom(t, machine, input.ButtonRight, 8) // still on the same patch
-		advanceRoom(t, machine, 0, 80)                // still protected after 114 updates
+		romtest.Advance(t, machine, input.ButtonRight, 8) // still on the same patch
+		romtest.Advance(t, machine, 0, 80)                // still protected after 114 updates
 		check(56, 144, "east0")
-		advanceRoom(t, machine, 0, 16) // second hit after 120 updates
+		romtest.Advance(t, machine, 0, 16) // second hit after 120 updates
 		hearts = 1
 		check(56, 144, "east0")
-		advanceRoom(t, machine, input.ButtonUp, 8)
-		advanceRoom(t, machine, 0, 132) // off the patch when protection expires
+		romtest.Advance(t, machine, input.ButtonUp, 8)
+		romtest.Advance(t, machine, 0, 132) // off the patch when protection expires
 		check(56, 136, "north0")
-		advanceRoom(t, machine, input.ButtonDown, 144)
+		romtest.Advance(t, machine, input.ButtonDown, 144)
 		hearts = 3
 		lives--
 		check(0, 128, "east0")
-		advanceRoom(t, machine, 0, 4)
+		romtest.Advance(t, machine, 0, 4)
 	}
 	var cycle [64]int
 	var holds [3]int
@@ -518,19 +519,19 @@ func TestGrimoiresBanked(t *testing.T) {
 		if i%8 == 0 || i%8 == 7 || top != cycle[(i-1)%64] {
 			check(120, 160, "south0")
 		}
-		advanceRoom(t, machine, 0, 1)
+		romtest.Advance(t, machine, 0, 1)
 	}
 	if holds != [3]int{20, 20, 24} {
 		t.Fatalf("unexpected page heights: %v", holds)
 	}
-	advanceRoom(t, machine, input.Button1, 20) // too far away
-	advanceRoom(t, machine, 0, 4)
+	romtest.Advance(t, machine, input.Button1, 20) // too far away
+	romtest.Advance(t, machine, 0, 4)
 	check(120, 160, "south0")
-	advanceRoom(t, machine, input.ButtonUp, 6)
+	romtest.Advance(t, machine, input.ButtonUp, 6)
 	check(120, 156, "north2")
-	advanceRoom(t, machine, input.ButtonUp, 8)
+	romtest.Advance(t, machine, input.ButtonUp, 8)
 	check(120, 148, "north1")
-	advanceRoom(t, machine, 0, 6)
+	romtest.Advance(t, machine, 0, 6)
 	check(120, 144, "north0")
 	move(input.ButtonUp, 4, 16, 15, "north0") // fountain blocks the third step
 	move(input.ButtonLeft, 1, 16, 14, "west0")
@@ -542,29 +543,29 @@ func TestGrimoiresBanked(t *testing.T) {
 	move(input.ButtonDown, 1, 11, 15, "south0")
 	// Approach the keeper from the west. Adjacency alone is insufficient.
 	move(input.ButtonRight, 1, 11, 16, "east0")
-	advanceRoom(t, machine, input.Button1, 20)
-	advanceRoom(t, machine, 0, 4)
+	romtest.Advance(t, machine, input.Button1, 20)
+	romtest.Advance(t, machine, 0, 4)
 	check(128, 88, "east0")
 	move(input.ButtonUp, 1, 11, 16, "north0")
 	readPanel := func(line string) {
 		t.Helper()
 		for col := 0; col < 28; col++ {
 			glyph := centeredGlyph(line, col)
-			checkRoomPixels(t, machine, 21, col+2, func(pixel int) byte { return colors[0][project.Tiles.Tiles[glyph][pixel]] })
+			romtest.CheckPixels(t, machine, 21, col+2, func(pixel int) byte { return colors[0][project.Tiles.Tiles[glyph][pixel]] })
 		}
 	}
 	press := func() {
-		advanceRoom(t, machine, 0, 4)
-		advanceRoom(t, machine, input.Button1, 24)
+		romtest.Advance(t, machine, 0, 4)
+		romtest.Advance(t, machine, input.Button1, 24)
 	}
-	advanceRoom(t, machine, input.Button1, 50)
+	romtest.Advance(t, machine, input.Button1, 50)
 	readPanel("TAKE THIS GRIMOIRE")
-	advanceRoom(t, machine, input.ButtonLeft, 16)
+	romtest.Advance(t, machine, input.ButtonLeft, 16)
 	readPanel("TAKE THIS GRIMOIRE")
 	press()
 	readPanel("EVERY PAGE IS BLANK")
 	press()
-	advanceRoom(t, machine, 0, 4)
+	romtest.Advance(t, machine, 0, 4)
 	check(128, 88, "north0")
 	move(input.ButtonLeft, 1, 11, 15, "west0")
 	move(input.ButtonRight, 1, 11, 16, "east0")
@@ -572,7 +573,7 @@ func TestGrimoiresBanked(t *testing.T) {
 	press()
 	readPanel("FIND THE PAGE TO THE WEST")
 	press()
-	advanceRoom(t, machine, 0, 4)
+	romtest.Advance(t, machine, 0, 4)
 	check(128, 88, "north0")
 	move(input.ButtonLeft, 2, 11, 14, "west0")
 	move(input.ButtonUp, 1, 10, 14, "north0")
@@ -602,7 +603,7 @@ func TestGrimoiresBanked(t *testing.T) {
 	move(input.ButtonUp, 1, 13, 14, "north0")
 	move(input.ButtonRight, 12, 13, 24, "east0") // west pillar
 	press()                                      // Facing the gatepost must not start the conversation.
-	advanceRoom(t, machine, 0, 4)
+	romtest.Advance(t, machine, 0, 4)
 	check(192, 104, "east0")
 	move(input.ButtonDown, 3, 16, 24, "south0")
 	move(input.ButtonRight, 3, 16, 27, "east0")
@@ -618,16 +619,16 @@ func TestGrimoiresBanked(t *testing.T) {
 
 	// Replay the quest from reset, including an early visit and a premature cast.
 	machine.Reset()
-	advanceRoom(t, machine, 0, 50)
+	romtest.Advance(t, machine, 0, 50)
 	seekPeak()
 	peak = machine.FrameNumber()
 	closePanel := func() {
 		press()
-		advanceRoom(t, machine, 0, 4)
+		romtest.Advance(t, machine, 0, 4)
 	}
 	cast := func() {
-		advanceRoom(t, machine, input.Button2, 32)
-		advanceRoom(t, machine, 0, 4)
+		romtest.Advance(t, machine, input.Button2, 32)
+		romtest.Advance(t, machine, 0, 4)
 	}
 	move(input.ButtonUp, 4, 16, 15, "north0")
 	move(input.ButtonRight, 9, 16, 24, "east0")
@@ -716,14 +717,14 @@ func TestGrimoiresBanked(t *testing.T) {
 	readPanel("CAST LIGHT AT THE EAST GATE")
 	closePanel()
 	press() // An empty pedestal cannot award the page again.
-	advanceRoom(t, machine, 0, 4)
+	romtest.Advance(t, machine, 0, 4)
 	check(64, 112, "north0")
 	// Hold Button 2 through the entire cast. Inspect the center star over
 	// the cleared pedestal and the two rising sparks at their brightest.
-	advanceRoom(t, machine, input.Button2, 1)
+	romtest.Advance(t, machine, input.Button2, 1)
 	for step, pattern := range []int{130, 131, 129, 132, 131, 133} {
-		advanceRoom(t, machine, input.Button2, 4)
-		checkRoomPixels(t, machine, 12, 8, func(pixel int) byte {
+		romtest.Advance(t, machine, input.Button2, 4)
+		romtest.CheckPixels(t, machine, 12, 8, func(pixel int) byte {
 			if ink := project.Tiles.Tiles[pattern][pixel]; ink != 0 {
 				return colors[1][ink]
 			}
@@ -739,9 +740,9 @@ func TestGrimoiresBanked(t *testing.T) {
 			}
 		}
 	}
-	advanceRoom(t, machine, input.Button2, 7)
+	romtest.Advance(t, machine, input.Button2, 7)
 	check(64, 112, "north0")
-	advanceRoom(t, machine, 0, 4)
+	romtest.Advance(t, machine, 0, 4)
 	move(input.ButtonDown, 2, 16, 8, "south0")
 	// With the page collected but Velis still hidden, a forest cast
 	// must preserve the learned spell without changing the village gate.
@@ -770,7 +771,7 @@ func TestGrimoiresBanked(t *testing.T) {
 	cross(16)
 	waitFlight := func(period, target uint64) {
 		elapsed := machine.FrameNumber() - patrolStart
-		advanceRoom(t, machine, 0, int((period+target-elapsed%period)%period))
+		romtest.Advance(t, machine, 0, int((period+target-elapsed%period)%period))
 	}
 	visitChamber := func() {
 		t.Helper()
@@ -791,7 +792,7 @@ func TestGrimoiresBanked(t *testing.T) {
 			// The greeting waits at the stair even while the hem stirs.
 			lifts := 0
 			for range 64 {
-				advanceRoom(t, machine, 0, 1)
+				romtest.Advance(t, machine, 0, 1)
 				if raised() {
 					lifts++
 				}
@@ -801,20 +802,20 @@ func TestGrimoiresBanked(t *testing.T) {
 			}
 			check(120, 160, "north0")
 			// Walking, casting and holding the advance button cannot skip pages.
-			advanceRoom(t, machine, input.ButtonDown, 16)
-			advanceRoom(t, machine, input.Button2, 12)
+			romtest.Advance(t, machine, input.ButtonDown, 16)
+			romtest.Advance(t, machine, input.Button2, 12)
 			check(120, 160, "north0")
 			for page := 1; page < len(speeches); page++ {
-				advanceRoom(t, machine, input.Button1, 40)
-				advanceRoom(t, machine, 0, 4)
+				romtest.Advance(t, machine, input.Button1, 40)
+				romtest.Advance(t, machine, 0, 4)
 				speech = page
 				check(120, 160, "north0")
 			}
-			advanceRoom(t, machine, 0, 64)
+			romtest.Advance(t, machine, 0, 64)
 			check(120, 160, "north0")
 			speech = -1
-			advanceRoom(t, machine, input.Button1, 8)
-			advanceRoom(t, machine, 0, 36)
+			romtest.Advance(t, machine, input.Button1, 8)
+			romtest.Advance(t, machine, 0, 36)
 			// Check every opaque pixel of the flying shadow and the changing face.
 			visible := func(slot, x, y int) bool {
 				t.Helper()
@@ -839,21 +840,21 @@ func TestGrimoiresBanked(t *testing.T) {
 				}
 			}
 			checkSprite(326, 160, 101)
-			advanceRoom(t, machine, 0, 24)
+			romtest.Advance(t, machine, 0, 24)
 			checkSprite(327, 116, 96)
 			checkSprite(328, 124, 96)
-			advanceRoom(t, machine, 0, 56)
+			romtest.Advance(t, machine, 0, 56)
 			possessed = true
 			check(120, 160, "north0")
 			// Release halfway through the last committed tile, leaving room
 			// for input sampling to vary by a frame during the attack.
 			step := func(dir input.Button, distance int) {
-				advanceRoom(t, machine, dir, distance-4)
-				advanceRoom(t, machine, 0, 4)
+				romtest.Advance(t, machine, dir, distance-4)
+				romtest.Advance(t, machine, 0, 4)
 			}
 			// The exit is locked even after control returns. Dodge the first
 			// volley along row 17, west of all the possible whip positions.
-			advanceRoom(t, machine, input.ButtonDown, 4)
+			romtest.Advance(t, machine, input.ButtonDown, 4)
 			step(input.ButtonUp, 24)
 			step(input.ButtonLeft, 72)
 			// Follow the visible pose instead of assuming a particular random seed.
@@ -866,24 +867,24 @@ func TestGrimoiresBanked(t *testing.T) {
 							}
 						}
 					}
-					advanceRoom(t, machine, 0, 1)
+					romtest.Advance(t, machine, 0, 1)
 				}
 				t.Fatalf("missing lady pose %d at frame %d", base, machine.FrameNumber())
 				return 0, 0
 			}
 			dodge := func() {
 				step(input.ButtonRight, 8)
-				advanceRoom(t, machine, 0, 152)
+				romtest.Advance(t, machine, 0, 152)
 				step(input.ButtonLeft, 8)
-				advanceRoom(t, machine, 0, 144)
+				romtest.Advance(t, machine, 0, 144)
 			}
-			advanceRoom(t, machine, 0, 50)
+			romtest.Advance(t, machine, 0, 50)
 			bx, by := findLady(333, -8, -24, 0)
 			for row, reach := range []int{15, 19, 24, 21, 20, 24} {
 				checkSprite(387+2*row, bx-reach, by-24+8*row)
 				checkSprite(388+2*row, bx+reach, by-24+8*row)
 			}
-			advanceRoom(t, machine, 0, 36)
+			romtest.Advance(t, machine, 0, 36)
 			dodge()
 			// Find the first short pose. Cast out of range and hold X through
 			// the last possible frame. All 120 updates must be available.
@@ -899,17 +900,17 @@ func TestGrimoiresBanked(t *testing.T) {
 			// The demon rises and falls beside the independently pulsing star.
 			checkSprite(326, bx+12, by-24)
 			checkSprite(131, bx, by-32)
-			advanceRoom(t, machine, input.Button2, 4)
+			romtest.Advance(t, machine, input.Button2, 4)
 			checkSprite(327, bx-4, by-16) // A miss must not trigger the damage blink.
 			checkSprite(130, bx, by-32)
-			advanceRoom(t, machine, input.Button2, 24)
+			romtest.Advance(t, machine, input.Button2, 24)
 			checkSprite(326, bx+12, by-28)
-			advanceRoom(t, machine, input.Button2, 32)
+			romtest.Advance(t, machine, input.Button2, 32)
 			checkSprite(326, bx+12, by-24)
-			advanceRoom(t, machine, input.Button2, 59)
+			romtest.Advance(t, machine, input.Button2, 59)
 			checkSprite(326, bx+12, by-25)
 			checkSprite(327, bx-4, by-16)
-			advanceRoom(t, machine, 0, 1)
+			romtest.Advance(t, machine, 0, 1)
 			checkHoverGone()
 			checkSprite(386, 48, 16)
 			x := 48
@@ -917,17 +918,17 @@ func TestGrimoiresBanked(t *testing.T) {
 				// Move away from the locked lane, then dodge two more volleys.
 				if hit == 1 {
 					step(input.ButtonRight, 8)
-					advanceRoom(t, machine, 0, 156)
+					romtest.Advance(t, machine, 0, 156)
 					step(input.ButtonLeft, 8)
-					advanceRoom(t, machine, 0, 152)
+					romtest.Advance(t, machine, 0, 152)
 					step(input.ButtonRight, 8)
-					advanceRoom(t, machine, 0, 152)
+					romtest.Advance(t, machine, 0, 152)
 					x = 56
 				} else {
 					step(input.ButtonLeft, x-48)
-					advanceRoom(t, machine, 0, 160-(x-48))
+					romtest.Advance(t, machine, 0, 160-(x-48))
 					dodge()
-					advanceRoom(t, machine, 0, 16)
+					romtest.Advance(t, machine, 0, 16)
 					x = 48
 				}
 				bx, by = findLady(327, -4, -16, 0)
@@ -936,35 +937,35 @@ func TestGrimoiresBanked(t *testing.T) {
 				if target > x {
 					step(input.ButtonRight, target-x)
 				}
-				advanceRoom(t, machine, 0, 4)
+				romtest.Advance(t, machine, 0, 4)
 				// Every hit, including the last, blinks in place three times
 				// at the traveler's four-frame cadence. Holding X scores once.
 				for blink := range 3 {
-					advanceRoom(t, machine, input.Button2, 4)
+					romtest.Advance(t, machine, input.Button2, 4)
 					if visible(328, bx+4, by-16) {
 						t.Fatalf("lady still visible on hit %d, blink %d", hit, blink+1)
 					}
-					advanceRoom(t, machine, input.Button2, 4)
+					romtest.Advance(t, machine, input.Button2, 4)
 					checkSprite(328, bx+4, by-16)
 					checkHoverGone()
 				}
-				advanceRoom(t, machine, 0, 6)
+				romtest.Advance(t, machine, 0, 6)
 				x = target
 			}
-			advanceRoom(t, machine, 0, 20)
+			romtest.Advance(t, machine, 0, 20)
 			checkSprite(322, 116, 104)
-			advanceRoom(t, machine, 0, 78)
+			romtest.Advance(t, machine, 0, 78)
 			readPanel("LADY")
 			for i, line := range []string{"I RANG THE BELL THAT NIGHT", "TO ASK IF YOU GOT HOME SAFE"} {
 				for col := range 28 {
 					glyph := centeredGlyph(line, col)
-					checkRoomPixels(t, machine, 22+i, col+2, func(i int) byte { return colors[0][project.Tiles.Tiles[glyph][i]] })
+					romtest.CheckPixels(t, machine, 22+i, col+2, func(i int) byte { return colors[0][project.Tiles.Tiles[glyph][i]] })
 				}
 			}
 			freed = true
 			possessed = false
 			press()
-			advanceRoom(t, machine, 0, 24)
+			romtest.Advance(t, machine, 0, 24)
 			if x < 120 {
 				step(input.ButtonRight, 120-x)
 			}
@@ -973,7 +974,7 @@ func TestGrimoiresBanked(t *testing.T) {
 			}
 			move(input.ButtonDown, 3, 20, 15, "south0")
 		} else {
-			advanceRoom(t, machine, 0, 64)
+			romtest.Advance(t, machine, 0, 64)
 			check(120, 160, "north0")
 		}
 		transfer(input.ButtonDown, dungeon, 7, 5, "south0")
@@ -984,9 +985,9 @@ func TestGrimoiresBanked(t *testing.T) {
 		// Cast one cell outside the trigger, step into range and press
 		// again during cooldown. Holding the rejected press must not queue it.
 		move(input.ButtonRight, 9, 16, 9, "east0")
-		advanceRoom(t, machine, input.Button2, 2)
-		advanceRoom(t, machine, input.ButtonRight, 8)
-		advanceRoom(t, machine, input.Button2, 30)
+		romtest.Advance(t, machine, input.Button2, 2)
+		romtest.Advance(t, machine, input.ButtonRight, 8)
+		romtest.Advance(t, machine, input.Button2, 30)
 		check(80, 128, "east0")
 		move(input.ButtonRight, 4, 16, 11, "east0") // Learning Light alone leaves the trail blocked.
 		cast()
@@ -1003,12 +1004,12 @@ func TestGrimoiresBanked(t *testing.T) {
 			check(192, 40, "north0")
 			move(input.ButtonDown, 11, 16, 24, "south0")
 			move(input.ButtonLeft, 18, 16, 6, "west0")
-			advanceRoom(t, machine, input.ButtonDown, 16)
-			advanceRoom(t, machine, 0, 130)
+			romtest.Advance(t, machine, input.ButtonDown, 16)
+			romtest.Advance(t, machine, 0, 130)
 			hearts = 1
 			check(48, 144, "south0")
-			advanceRoom(t, machine, input.ButtonUp, 16)
-			advanceRoom(t, machine, 0, 120)
+			romtest.Advance(t, machine, input.ButtonUp, 16)
+			romtest.Advance(t, machine, 0, 120)
 			move(input.ButtonRight, 18, 16, 24, "east0")
 			waitFlight(480, 0)
 			move(input.ButtonUp, 10, 6, 24, "north0")
@@ -1045,31 +1046,31 @@ func TestGrimoiresBanked(t *testing.T) {
 			move(input.ButtonUp, 1, 11, 20, "north0")
 			// Align the moth over the crossing at column 20.
 			waitFlight(480, 63)
-			advanceRoom(t, machine, input.Button2, 2)
-			advanceRoom(t, machine, 0, 2)
-			advanceRoom(t, machine, input.Button2, 30) // early press held past cooldown
-			advanceRoom(t, machine, input.Button2|input.ButtonUp, 32)
-			advanceRoom(t, machine, input.Button2, 4)
+			romtest.Advance(t, machine, input.Button2, 2)
+			romtest.Advance(t, machine, 0, 2)
+			romtest.Advance(t, machine, input.Button2, 30) // early press held past cooldown
+			romtest.Advance(t, machine, input.Button2|input.ButtonUp, 32)
+			romtest.Advance(t, machine, input.Button2, 4)
 			frozen = true
 			patrolStart += 69
 			check(160, 56, "north0")
-			advanceRoom(t, machine, input.Button2, 24)
+			romtest.Advance(t, machine, input.Button2, 24)
 			patrolStart += 24
 			check(160, 56, "north0")
-			advanceRoom(t, machine, input.Button2, 4)
+			romtest.Advance(t, machine, input.Button2, 4)
 			patrolStart += 4
 			frozen = false
 			check(160, 56, "north0")
-			advanceRoom(t, machine, input.Button2|input.ButtonDown, 8)
-			advanceRoom(t, machine, input.Button2, 24)
+			romtest.Advance(t, machine, input.Button2|input.ButtonDown, 8)
+			romtest.Advance(t, machine, input.Button2, 24)
 			patrolStart += 24
 			hearts = 1
 			check(160, 64, "south0")
-			advanceRoom(t, machine, input.ButtonDown, 64)
-			advanceRoom(t, machine, 0, 120)
+			romtest.Advance(t, machine, input.ButtonDown, 64)
+			romtest.Advance(t, machine, 0, 120)
 			move(input.ButtonLeft, 14, 16, 6, "west0")
-			advanceRoom(t, machine, input.ButtonDown, 16)
-			advanceRoom(t, machine, 0, 270)
+			romtest.Advance(t, machine, input.ButtonDown, 16)
+			romtest.Advance(t, machine, 0, 270)
 			hearts = 3
 			lives--
 			check(0, 128, "east0")
@@ -1113,8 +1114,8 @@ func TestGrimoiresBanked(t *testing.T) {
 			patrolStart += 35
 			check(192, 120, "north0") // The bridge moth kept moving.
 			frozen = false
-			advanceRoom(t, machine, input.ButtonUp, 40)
-			advanceRoom(t, machine, 0, 56)
+			romtest.Advance(t, machine, input.ButtonUp, 40)
+			romtest.Advance(t, machine, 0, 56)
 			patrolStart += 86
 			check(192, 80, "north0")
 		} else {
@@ -1154,12 +1155,12 @@ func TestGrimoiresBanked(t *testing.T) {
 		bridgeFrozen = true
 		bridgeStart += 35
 		check(104, 128, "east0")
-		advanceRoom(t, machine, input.ButtonRight, 40)
-		advanceRoom(t, machine, 0, 4)
+		romtest.Advance(t, machine, input.ButtonRight, 40)
+		romtest.Advance(t, machine, 0, 4)
 		bridgeStart += 44
 		check(144, 128, "east0")
 		bridgeFrozen = false
-		advanceRoom(t, machine, 0, 170)
+		romtest.Advance(t, machine, 0, 170)
 		bridgeStart += 42
 		check(144, 128, "east0")
 		move(input.ButtonLeft, 18, 16, 0, "west0")
@@ -1198,9 +1199,9 @@ func TestGrimoiresBanked(t *testing.T) {
 	move(input.ButtonRight, 15, 16, 15, "east0") // Re-enter without another cast.
 	// Carry two hearts through all three rooms, then verify reset refills health.
 	move(input.ButtonLeft, 9, 16, 6, "west0")
-	advanceRoom(t, machine, input.ButtonDown, 16)
-	advanceRoom(t, machine, input.ButtonUp, 16)
-	advanceRoom(t, machine, 0, 132)
+	romtest.Advance(t, machine, input.ButtonDown, 16)
+	romtest.Advance(t, machine, input.ButtonUp, 16)
+	romtest.Advance(t, machine, 0, 132)
 	hearts = 2
 	check(48, 128, "north0")
 	move(input.ButtonLeft, 6, 16, 0, "west0")
@@ -1212,22 +1213,22 @@ func TestGrimoiresBanked(t *testing.T) {
 	// The third defeat comes on the hidden bridge. Held Z must not
 	// dismiss the loss screen or carry quest state into a new game.
 	move(input.ButtonRight, 16, 16, 16, "east0")
-	advanceRoom(t, machine, input.Button1, 640)
+	romtest.Advance(t, machine, input.Button1, 640)
 	for col, c := range "YOU LOSE    Z TO RESTART" {
 		glyph := 0
 		if c != ' ' {
 			glyph = int(c-'A') + 1
 		}
-		checkRoomPixels(t, machine, 12, 4+col, func(pixel int) byte { return colors[0][project.Tiles.Tiles[97+glyph][pixel]] })
+		romtest.CheckPixels(t, machine, 12, 4+col, func(pixel int) byte { return colors[0][project.Tiles.Tiles[97+glyph][pixel]] })
 	}
-	advanceRoom(t, machine, 0, 4)
-	advanceRoom(t, machine, input.Button1, 4)
+	romtest.Advance(t, machine, 0, 4)
+	romtest.Advance(t, machine, input.Button1, 4)
 	room, trail, stones = village, false, false
 	hearts, lives = 3, 3
 	fruitTaken = false
 	tabletRead, passage = false, false
 	collected, lit = false, false
-	advanceRoom(t, machine, 0, 50)
+	romtest.Advance(t, machine, 0, 50)
 	seekPeak()
 	peak = machine.FrameNumber()
 	check(120, 160, "south0")
@@ -1291,11 +1292,11 @@ func TestGrimoiresBanked(t *testing.T) {
 	if err := os.WriteFile(manifest, encoded, 0644); err != nil {
 		t.Fatal(err)
 	}
-	machine, err = emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, manifest))
+	machine, err = emulator.NewROMMachine(emulator.DefaultConfig(), romtest.Build(t, manifest))
 	if err != nil {
 		t.Fatal(err)
 	}
-	advanceRoom(t, machine, 0, 50)
+	romtest.Advance(t, machine, 0, 50)
 	seekPeak()
 	peak = machine.FrameNumber()
 	check(136, 160, "south0")

@@ -9,7 +9,7 @@ A version 3 workspace can now bind each room’s background, environment and pla
 From the repository root with Go 1.24 or later, run the following.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^Test(GrimoiresRoomTransition|RoomExports|RoomBindings|SharedRoomPatterns)$'
+go test -count=1 -v ./internal/romkit/rombuild -run '^Test(TwoRoomTransition|RoomExports|RoomBindings|SharedRoomPatterns)$'
 ```
 
 - The [room fixture](../../internal/romkit/rombuild/room_transition_test.go) binds the village and a small forest using shared graphics. The [test cartridge](../../internal/romkit/rombuild/testdata/transition/main.go) crosses both ways, stops at a tree, restores the original village frame and crosses again.

@@ -75,13 +75,13 @@ Start each route with 100 idle frames. U, D, L and R are directions. Z and X are
 | Carry | `LDZZRZZDZZXZ (640) RRZZ (800) Z` | 7/2. Retrying the second wave brought back its unused Net and Lens. |
 | BroodCompass | `LRRRDZRRZLURZUZLZLZRDRRZZXZ` | 6/2 with the Cold Front upgrade and a Drum during a split. |
 
-The [cartridge tests](../../internal/romkit/rombuild/tidewatch_items_test.go) also check refused supplies, sale and replacement, the gun and Drum slots, aim, cooldown, expiry, chart text and restoration of the second planning state. Holding Start did not spend the first supply. Holding Z through expiry left the second Net in X. The last walker spent 146 ticks on a pixel, including its usual two. The noise channel received E4 F8, E6 F6 and E6 FC at offsets 0, 6 and 15, followed by mute at 27. The [audio example](../guides/tidewatch/audio/05-items/net.wav) is a trimmed stereo 44.1 kHz capture from GX. Net and Held each had one burst, TwoCasts had two and Lens was silent.
+The [cartridge tests](../../romkit/examples/tidewatch/items_test.go) also check refused supplies, sale and replacement, the gun and Drum slots, aim, cooldown, expiry, chart text and restoration of the second planning state. Holding Start did not spend the first supply. Holding Z through expiry left the second Net in X. The last walker spent 146 ticks on a pixel, including its usual two. The noise channel received E4 F8, E6 F6 and E6 FC at offsets 0, 6 and 15, followed by mute at 27. The [audio example](../guides/tidewatch/audio/05-items/net.wav) is a trimmed stereo 44.1 kHz capture from GX. Net and Held each had one burst, TwoCasts had two and Lens was silent.
 
 Let F be the start of the final press. Compared frame 100, the frame 20 ticks after each earlier press, and F plus −6, 72, 250, 280, 320, 368, 400, 500, 600 and 800. Net, Held and TwoCasts also included offsets 4, 12, 23, 32, 50, 108, 144, 152 and 170. All 855 Practice 05 samples matched SMS Engine one frame later after rounding GX RGB565 to SMS levels. The [five starter routes through retry and reset](168-lantern-pier.md#replays) used the [same 14 frames as 173](173-specialize-a-tower.md#replays). Lessons 1–4 each used RZZZ at frames 100, 140, 300, 510 and 900. Those 90 samples matched too.
 
 ## Capacity and checks
 
-The starter uses 23,593 bytes of code, 849 resident asset bytes and 10 directory bytes. **8,300 fixed bytes remain.** The two switched banks have 47 and 16,384 bytes free. Static RAM uses 3,022 bytes, checked stack 106 bytes and uploaded patterns 368 of 448. Packing two glyphs per word in [the HUD](../../romkit/examples/tidewatch/starter/cmd/display.go) keeps the larger shop vocabulary within static RAM. The 18 icons use background patterns 350–367. The [storm test](../../internal/romkit/rombuild/tidewatch_test.go) still checks eight sprite parts on one row and the same 11 hits with effects on and off.
+The starter uses 23,593 bytes of code, 849 resident asset bytes and 10 directory bytes. **8,300 fixed bytes remain.** The two switched banks have 47 and 16,384 bytes free. Static RAM uses 3,022 bytes, checked stack 106 bytes and uploaded patterns 368 of 448. Packing two glyphs per word in [the HUD](../../romkit/examples/tidewatch/starter/cmd/display.go) keeps the larger shop vocabulary within static RAM. The 18 icons use background patterns 350–367. The [storm test](../../romkit/examples/tidewatch/game_test.go) still checks eight sprite parts on one row and the same 11 hits with effects on and off.
 
 The Broodpod split with Cold Front, Drum and Compass originally exceeded the frame budget. Skipping weaker targets before checking their range brought the measured peak to 57,698 of 59,736 T-states. The latest video write in the probes was at 13,003 of 15,960 blanking T-states with peak traffic of 29 data bytes. These are sampled bounds for the pier. Recheck before increasing the enemy count or adding boss effects.
 
@@ -90,7 +90,7 @@ The standalone player also opened the pack with the woven Net, five coins and th
 The site built and checked 19 pages. Five site tests passed. Both extracted archives built. Tidewatch reproduced the starter hash and Red Suns retained its earlier hash. These checks cover the Linux desktop, automated tests and emulator replays. Physical hardware, native Windows and macOS and independent reader testing remain unverified.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild ./romkit/examples/tidewatch -run '^Test(Tidewatch|PierCheckpoint|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
+go test -count=1 -v ./romkit/examples ./romkit/examples/tidewatch -run '^Test(Tidewatch|PierCheckpoint|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
 go test -count=1 ./internal/romkit
 go vet ./internal/romkit/rombuild ./romkit/examples/tidewatch ./internal/smsengine/gui/editor/...
 go run ./internal/uigen -all -check

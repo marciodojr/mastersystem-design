@@ -16,13 +16,13 @@ All values are bytes. The net gain is **2,302 bytes**. The [milestone 87 probe](
 From the repository root run
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^(TestEnvironment|TestRoomExports|TestGrimoires)'
+go test -count=1 -v ./internal/romkit/rombuild ./romkit/examples/grimoires -run '^(TestEnvironment|TestRoomExports|TestGrimoires)'
 ```
 
 - The [reader and capacity tests](../../internal/romkit/rombuild/environment_test.go) exercise both layouts on the Z80, including flag values 0, 1, 255 and 256, first and last cells, a trap at cell 768 and equal instruction timing. An exact fit succeeds even when raw inputs exceed 32 KiB. A one-byte overflow, a late wide flag that forces word storage and a truncated grid all fail without replacing the previous ROM.
-- The [room export tests](../../internal/romkit/rombuild/rooms_test.go) check word exports and reproducibility. The [SMS Engine replay](../../internal/romkit/rombuild/grimoires_test.go) passed both discovery orders, collision edits, crossings, Light and dialogue.
+- The [room export tests](../../internal/romkit/rombuild/rooms_test.go) check word exports and reproducibility. The [SMS Engine replay](../../romkit/examples/grimoires/game_test.go) passed both discovery orders, collision edits, crossings, Light and dialogue.
 - Two clean CLI builds from `356b0da` with the milestone 88 changes produced identical exports and ROMs. The image has SHA-256 `141df8b8dce253ed9a3265a2eb84375345e3fdacb9f835ed3eba5c1e3a1b1441` and kit checksum `c8f3`.
 - Genesis Plus GX v1.7.4 20221128 ran the [milestone 86 route](86-three-room-journey.md#scripted-replay) in NTSC mode with BIOS disabled. Compared with the same run on v1.14.0, all 22 captured frames and the complete 3,100-frame audio recording matched byte for byte, including reset. Both WAV files had SHA-256 `5fb307463768622d37413886c23d0370439a0b5eb6ac18b7b4c1f6ebabd952e5`.
-- A disposable comparison using the [ready-VBlank test bus](../../internal/romkit/rombuild/tracks_test.go) and the 3,000 pre-reset inputs matched all 29,981 PSG writes and their instruction completion times against v1.14.0.
+- A disposable comparison using the [ready-VBlank test bus](../../romkit/examples/grimoires/audio_test.go) and the 3,000 pre-reset inputs matched all 29,981 PSG writes and their instruction completion times against v1.14.0.
 
 The full suite (`go test -count=1 ./...`), `go vet ./...` and builds of both commands passed. No console was tested. The [banked target](../concepts/21-rom-banking.md) remains a design for future work.

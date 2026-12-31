@@ -22,7 +22,7 @@ After an early reply the lady adds “I heard your two rings” to her rescue me
 
 The [game](../../romkit/examples/grimoires/cmd/main.go) reuses a spell spark for each star. The [signal bell](../games/grimoires/art/objects/signal-bell/README.md) stays in place. When the second star appears, the [bellringer](../games/grimoires/art/characters/bellringer/README.md) moves south one pixel per update over 24 updates. His old spot becomes walkable and his new spot blocks movement. His original front view uses four colors shared by the two palettes. Video slots 155 and 156 hold copies of the two patterns. The stars reuse sprite slots 2 and 4. The bellringer uses 8 and 9, leaving space for a cast.
 
-Choose **Sound → Bell** in Grimoires or **Sound → Library → Browse → Grimoires Bell** for the [bundled cue](../../romkit/library/README.md#go-example-sounds). The 68-update toll starts with a short gust and a 1,257 Hz overtone over a 523 Hz tone. The overtone drops to the octave as the bell fades. The village melody continues on tone 0. The [controller and sound test](../../internal/romkit/rombuild/grimoires_bell_test.go) compares both strikes against the same journey with the casts released. It checks the melody throughout, the return of the accompaniment, the two stars, the bellringer’s colors, the keeper’s lines and reset.
+Choose **Sound → Bell** in Grimoires or **Sound → Library → Browse → Grimoires Bell** for the [bundled cue](../../romkit/library/README.md#go-example-sounds). The 68-update toll starts with a short gust and a 1,257 Hz overtone over a 523 Hz tone. The overtone drops to the octave as the bell fades. The village melody continues on tone 0. The [controller and sound test](../../romkit/examples/grimoires/bell_test.go) compares both strikes against the same journey with the casts released. It checks the melody throughout, the return of the accompaniment, the two stars, the bellringer’s colors, the keeper’s lines and reset.
 
 ## Replay the reply
 
@@ -66,7 +66,7 @@ replayJourney silent "$skipBell" 2436 2598 2760 2920 2958 3000 3100
 replayJourney cross "$cross" 272 273 274 275 276 324 376 476
 replayJourney returnRoad "$returnRoad" 3028 3450 3590 3672 3710 3830 3862 3904 4004
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires|^TestExampleSoundsMatchBundledLibrary$'
+go test -count=1 -v ./romkit/examples/grimoires ./romkit/examples -run '^TestGrimoires|^TestExampleSoundsMatchBundledLibrary$'
 ```
 
 SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same cartridge at 256 × 192. GX used Master System II, NTSC-U, BIOS off and overscan off.

@@ -1,10 +1,12 @@
-package rombuild_test
+package tidewatch_test
 
 import (
 	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 // The macro starts with the pointer on the bend. Between waves we keep the
@@ -33,7 +35,7 @@ var fuseFleet = map[int]string{
 }
 
 func TestTidewatchVoyage(t *testing.T) {
-	src := filepath.Join(filepath.Dir(mode4Example), "tidewatch")
+	src := "."
 	dir := t.TempDir()
 	if err := os.CopyFS(dir, os.DirFS(filepath.Join(src, "starter"))); err != nil {
 		t.Fatal(err)
@@ -42,11 +44,11 @@ func TestTidewatchVoyage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	manifest := filepath.Join(dir, workspaceFilename)
+	manifest := filepath.Join(dir, romtest.ManifestName)
 	if err = os.WriteFile(manifest, data, 0644); err != nil {
 		t.Fatal(err)
 	}
-	rom := buildTestROM(t, manifest)
+	rom := romtest.Build(t, manifest)
 	for _, tc := range []struct {
 		name     string
 		loadout  map[int]string
@@ -69,8 +71,8 @@ func TestTidewatchVoyage(t *testing.T) {
 // purchase and wait for an actual result rather than assuming its duration.
 func voyage(t *testing.T, rom []byte, loadout map[int]string, balances [3]byte, quiet bool) []byte {
 	t.Helper()
-	b := &trackBus{controls: bytes.Repeat([]byte{0xff}, 60000)}
-	cpu := b.machine(t, rom)
+	b := &romtest.TraceBus{Controls: bytes.Repeat([]byte{0xff}, 60000)}
+	cpu := b.Machine(t, rom)
 	read := cpu.Memory.Read
 	// Declaration order in game.go, two bytes per scalar.
 	const (
@@ -95,12 +97,12 @@ func voyage(t *testing.T, rom []byte, loadout map[int]string, balances [3]byte, 
 	var writes, peakWave int
 	run := func(ticks int) {
 		t.Helper()
-		goal := len(b.writes) + ticks
+		goal := len(b.Writes) + ticks
 		for steps := 0; steps < 9000000; steps++ {
-			frame, before := len(b.writes), b.videoWrites
+			frame, before := len(b.Writes), b.VideoWrites
 			now := cpu.Step().TotalTStates
-			if frame == len(b.writes) {
-				if before != b.videoWrites {
+			if frame == len(b.Writes) {
+				if before != b.VideoWrites {
 					last = now - start
 				}
 				continue
@@ -123,7 +125,7 @@ func voyage(t *testing.T, rom []byte, loadout map[int]string, balances [3]byte, 
 				}
 			}
 			start, last = now, 0
-			if len(b.writes) >= goal {
+			if len(b.Writes) >= goal {
 				return
 			}
 		}
@@ -138,7 +140,7 @@ func voyage(t *testing.T, rom []byte, loadout map[int]string, balances [3]byte, 
 				t.Fatalf("unknown key %q", key)
 			}
 			for i := range 8 {
-				b.controls[len(b.writes)+i] = button
+				b.Controls[len(b.Writes)+i] = button
 			}
 			run(24)
 		}

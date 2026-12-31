@@ -1,4 +1,4 @@
-package rombuild_test
+package redsuns_test
 
 import (
 	"bytes"
@@ -13,15 +13,16 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func redSunsProject(t *testing.T, name string) (string, rombuild.Manifest) {
 	t.Helper()
 	root := t.TempDir()
-	if err := os.CopyFS(root, os.DirFS(filepath.Join(filepath.Dir(mode4Example), "redsuns", name))); err != nil {
+	if err := os.CopyFS(root, os.DirFS(name)); err != nil {
 		t.Fatal(err)
 	}
-	manifest := filepath.Join(root, workspaceFilename)
+	manifest := filepath.Join(root, romtest.ManifestName)
 	project, err := rombuild.ReadProject(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -35,7 +36,7 @@ func redSunsProject(t *testing.T, name string) (string, rombuild.Manifest) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(image) != 32768 || !bytes.Equal(image, buildTestROM(t, manifest)) {
+	if len(image) != 32768 || !bytes.Equal(image, romtest.Build(t, manifest)) {
 		t.Fatal("expected two identical fixed cartridges")
 	}
 	t.Logf("%s %x, %s, %d B static RAM, %d B stack", name, sha256.Sum256(image), usage.String(), usage.StaticRAMBytes, usage.StackBudgetBytes)
@@ -44,11 +45,11 @@ func redSunsProject(t *testing.T, name string) (string, rombuild.Manifest) {
 
 func startRedSuns(t *testing.T, manifest string) *emulator.Machine {
 	t.Helper()
-	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, manifest))
+	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), romtest.Build(t, manifest))
 	if err != nil {
 		t.Fatal(err)
 	}
-	advanceRoom(t, machine, 0, 100)
+	romtest.Advance(t, machine, 0, 100)
 	return machine
 }
 
@@ -60,8 +61,8 @@ func TestRedSunsStarter(t *testing.T) {
 		t.Fatal(err)
 	}
 	for ink := range 16 {
-		checkRoomPixels(t, machine, 9, 8+ink, func(int) byte { return pair[0][ink] })
-		checkRoomPixels(t, machine, 13+2*(ink/8), 12+ink%8, func(int) byte {
+		romtest.CheckPixels(t, machine, 9, 8+ink, func(int) byte { return pair[0][ink] })
+		romtest.CheckPixels(t, machine, 13+2*(ink/8), 12+ink%8, func(int) byte {
 			if ink == 0 {
 				return pair[0][0]
 			}
@@ -71,7 +72,7 @@ func TestRedSunsStarter(t *testing.T) {
 }
 
 func TestRedSunsSpriteCheckpoint(t *testing.T) {
-	root := filepath.Join(filepath.Dir(mode4Example), "redsuns")
+	root := "."
 	read := func(path string) rombuild.Manifest {
 		t.Helper()
 		m, err := rombuild.ReadProject(filepath.Join(root, path))
@@ -143,7 +144,7 @@ func TestRedSunsCompleteGame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkSheetCoverage(t, graphics)
+	romtest.CheckSheetCoverage(t, graphics)
 	world, ok := graphics.SheetFor(graphics.SetForSlot(49).ID)
 	if !ok || graphics.SetForSlot(49).Name != "World" {
 		t.Fatal("expected World after Ink samples, Crew and Flight")
@@ -161,7 +162,7 @@ func TestRedSunsCompleteGame(t *testing.T) {
 			}
 			for column := range g.Width {
 				pattern := pixels[g.Y*world.Columns+g.X+column]
-				checkRoomPixels(t, m, row, 22+column, func(i int) byte { return pair[0][pattern[i]] })
+				romtest.CheckPixels(t, m, row, 22+column, func(i int) byte { return pair[0][pattern[i]] })
 			}
 			return
 		}
@@ -170,8 +171,8 @@ func TestRedSunsCompleteGame(t *testing.T) {
 	land := func(t *testing.T) *emulator.Machine {
 		t.Helper()
 		m := startRedSuns(t, manifest)
-		advanceRoom(t, m, input.Button1, 4)
-		advanceRoom(t, m, 0, 140)
+		romtest.Advance(t, m, input.Button1, 4)
+		romtest.Advance(t, m, 0, 140)
 		check(t, m, 1, "GET BOTH")
 		return m
 	}
@@ -188,12 +189,12 @@ func TestRedSunsCompleteGame(t *testing.T) {
 		// Compare every position with the same sky after the ship has vanished.
 		// Suit ink 0 must reveal even the nonuniform spiral behind the hull.
 		m := startRedSuns(t, manifest)
-		advanceRoom(t, m, input.Button1, 4)
-		advanceRoom(t, m, 0, 4)
+		romtest.Advance(t, m, input.Button1, 4)
+		romtest.Advance(t, m, 0, 4)
 		var frames [][]byte
 		for range 72 {
 			frames = append(frames, m.CompletedFrame().Pixels)
-			advanceRoom(t, m, 0, 1)
+			romtest.Advance(t, m, 0, 1)
 		}
 		sky := m.CompletedFrame()
 		for step, frame := range frames {
@@ -239,66 +240,66 @@ func TestRedSunsCompleteGame(t *testing.T) {
 			}
 		}
 		checkPose(32, 112, 0, false)
-		advanceRoom(t, m, input.ButtonLeft, 6)
+		romtest.Advance(t, m, input.ButtonLeft, 6)
 		checkPose(28, 112, 1, true)
-		advanceRoom(t, m, input.ButtonLeft, 10)
-		advanceRoom(t, m, 0, 12)
+		romtest.Advance(t, m, input.ButtonLeft, 10)
+		romtest.Advance(t, m, 0, 12)
 		checkPose(16, 112, 0, true)
-		advanceRoom(t, m, input.ButtonDown, 6)
+		romtest.Advance(t, m, input.ButtonDown, 6)
 		checkPose(16, 116, 1, true)
-		advanceRoom(t, m, input.ButtonDown, 2)
-		advanceRoom(t, m, 0, 8)
+		romtest.Advance(t, m, input.ButtonDown, 2)
+		romtest.Advance(t, m, 0, 8)
 		checkPose(16, 120, 0, true)
-		advanceRoom(t, m, input.ButtonRight, 6)
+		romtest.Advance(t, m, input.ButtonRight, 6)
 		checkPose(20, 120, 1, false)
-		advanceRoom(t, m, input.ButtonRight, 10)
-		advanceRoom(t, m, 0, 10)
+		romtest.Advance(t, m, input.ButtonRight, 10)
+		romtest.Advance(t, m, 0, 10)
 		checkPose(32, 120, 0, false)
 	})
 	t.Run("return below ridge", func(t *testing.T) {
 		m := land(t)
-		advanceRoom(t, m, 0, 8)
-		advanceRoom(t, m, input.ButtonRight, 32)
-		advanceRoom(t, m, input.ButtonUp, 40)
-		if !advanceRoom(t, m, input.ButtonRight, 16) {
+		romtest.Advance(t, m, 0, 8)
+		romtest.Advance(t, m, input.ButtonRight, 32)
+		romtest.Advance(t, m, input.ButtonUp, 40)
+		if !romtest.Advance(t, m, input.ButtonRight, 16) {
 			t.Fatal("missing ration sound")
 		}
 		check(t, m, 1, "GET AIR")
-		advanceRoom(t, m, input.ButtonRight, 120)
-		advanceRoom(t, m, input.ButtonDown, 80)
+		romtest.Advance(t, m, input.ButtonRight, 120)
+		romtest.Advance(t, m, input.ButtonDown, 80)
 		check(t, m, 1, "TO HATCH")
-		advanceRoom(t, m, input.ButtonLeft, 168)
-		advanceRoom(t, m, input.ButtonUp, 40)
-		advanceRoom(t, m, 0, 4)
+		romtest.Advance(t, m, input.ButtonLeft, 168)
+		romtest.Advance(t, m, input.ButtonUp, 40)
+		romtest.Advance(t, m, 0, 4)
 		check(t, m, 1, "1 LAUNCH")
 		// Hold through launch. Shoal must start with both slots empty.
-		if !advanceRoom(t, m, input.Button1, 164) {
+		if !romtest.Advance(t, m, input.Button1, 164) {
 			t.Fatal("missing launch sound")
 		}
 		check(t, m, 1, "GET BOTH")
-		advanceRoom(t, m, input.ButtonRight, 24)
-		advanceRoom(t, m, input.ButtonUp, 104)
-		advanceRoom(t, m, 0, 8)
+		romtest.Advance(t, m, input.ButtonRight, 24)
+		romtest.Advance(t, m, input.ButtonUp, 104)
+		romtest.Advance(t, m, 0, 8)
 		check(t, m, 1, "GET FOOD") // Oxygen is across Shoal's west bridge.
 	})
 	t.Run("contact and retry", func(t *testing.T) {
 		m := land(t)
-		advanceRoom(t, m, 0, 8)
-		advanceRoom(t, m, input.ButtonRight, 32)
-		advanceRoom(t, m, input.ButtonUp, 40)
-		advanceRoom(t, m, input.ButtonRight, 80)
-		advanceRoom(t, m, input.ButtonDown, 32)
-		advanceRoom(t, m, 0, 160)
+		romtest.Advance(t, m, 0, 8)
+		romtest.Advance(t, m, input.ButtonRight, 32)
+		romtest.Advance(t, m, input.ButtonUp, 40)
+		romtest.Advance(t, m, input.ButtonRight, 80)
+		romtest.Advance(t, m, input.ButtonDown, 32)
+		romtest.Advance(t, m, 0, 160)
 		check(t, m, 1, "CAUGHT")
 		check(t, m, 2, "1 RETRY")
-		advanceRoom(t, m, input.Button1, 4)
-		advanceRoom(t, m, 0, 50)
+		romtest.Advance(t, m, input.Button1, 4)
+		romtest.Advance(t, m, 0, 50)
 		check(t, m, 1, "GET BOTH")
-		advanceRoom(t, m, input.Button1, 2)
-		advanceRoom(t, m, 0, 60)
+		romtest.Advance(t, m, input.Button1, 2)
+		romtest.Advance(t, m, 0, 60)
 		check(t, m, 1, "GET BOTH")
 		if !testing.Short() {
-			advanceRoom(t, m, 0, 1750)
+			romtest.Advance(t, m, 0, 1750)
 			check(t, m, 1, "TOO LATE")
 			check(t, m, 2, "1 RETRY")
 		}
@@ -318,9 +319,9 @@ func TestRedSunsCompleteGame(t *testing.T) {
 			t.Fatal(err)
 		}
 		m := land(t)
-		advanceRoom(t, m, input.ButtonUp, 12) // The rocket blocks this step.
-		advanceRoom(t, m, input.ButtonDown, 8)
-		advanceRoom(t, m, 0, 4)
+		romtest.Advance(t, m, input.ButtonUp, 12) // The rocket blocks this step.
+		romtest.Advance(t, m, input.ButtonDown, 8)
+		romtest.Advance(t, m, 0, 4)
 		check(t, m, 1, "GET FOOD")
 	})
 }

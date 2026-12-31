@@ -2,55 +2,12 @@ package rombuild
 
 import (
 	"reflect"
-	"slices"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
-
-func TestGrimoiresSheetPaint(t *testing.T) {
-	m, err := ReadProject("../../../romkit/examples/grimoires/smsengine.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	g, _, err := m.Graphics()
-	if err != nil {
-		t.Fatal(err)
-	}
-	original := g.Clone()
-	set := g.Catalog.Sheets[0].Set
-	for i := range 2 {
-		pixels, err := g.SheetPixels(set)
-		if err != nil {
-			t.Fatal(err)
-		}
-		pixels[0][i] ^= 1
-		g, err = g.PaintSheet(set, pixels, nil, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		got, _ := g.SheetPixels(set)
-		if !slices.Equal(got, pixels) || !slices.Equal(g.Catalog.Slots, original.Catalog.Slots) {
-			t.Fatal("paint changed other cells or allocated slots")
-		}
-	}
-	before, err := m.BackgroundUsage()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = m.SetGraphics(g); err != nil {
-		t.Fatal(err)
-	}
-	after, err := m.BackgroundUsage()
-	if err != nil || before != after {
-		t.Fatal("unplaced change affected ROM", before, after, err)
-	}
-	if err := m.ValidateWorkspace(); err != nil {
-		t.Fatal(err)
-	}
-}
 
 func TestSheetExportRemapsOnlyNewSlots(t *testing.T) {
 	g := tile.NewProject()

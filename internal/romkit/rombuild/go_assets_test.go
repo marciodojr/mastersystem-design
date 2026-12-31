@@ -2,7 +2,6 @@ package rombuild_test
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,28 +11,10 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 const tileAssetManifest = `{"version":3,"sources":["main.go"],"assets":[{"name":"Patterns","type":"tiles","path":"tiles.bin"},{"name":"Colors","type":"palette","path":"colors.bin"}]}`
-
-func TestExampleAssetDeclarationsAreCurrent(t *testing.T) {
-	for _, example := range []string{"bernadete", "goassetpilot", "goassets", "golibraryroom", "gopickup", "gopickuproom", "gotiles", "grimoires", "mode4", "psg", "redsuns/starter", "redsuns/complete-game", "tidewatch/starter"} {
-		t.Run(example, func(t *testing.T) {
-			dir := filepath.Join(mode4Example, "..", example)
-			generated, err := rombuild.GoAssetDeclarations(filepath.Join(dir, workspaceFilename))
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkedIn, err := os.ReadFile(filepath.Join(dir, "cmd", "manifest_assets.go"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !bytes.Equal(generated, checkedIn) {
-				t.Fatal("regenerate manifest_assets.go with smsengine project declarations")
-			}
-		})
-	}
-}
 
 func TestGoROMTileAndCoordinateBounds(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
@@ -85,7 +66,7 @@ func TestGoROMTileAndCoordinateBounds(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(src), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			checkMode4Frame(t, buildTestROM(t, filepath.Join(dir, "project.json")), func(x, y int) [3]byte {
+			romtest.CheckMode4Frame(t, romtest.Build(t, filepath.Join(dir, "project.json")), func(x, y int) [3]byte {
 				if test.visible && x >= 248 && y >= 184 {
 					return [3]byte{255, 0, 0}
 				}
@@ -93,27 +74,6 @@ func TestGoROMTileAndCoordinateBounds(t *testing.T) {
 			})
 		})
 	}
-}
-
-func TestGoROMAssets(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
-	dir := t.TempDir()
-	stageExportTestProject(t, filepath.Join(mode4Example, "..", "goassets"), dir, "")
-	graphics, effect := pickupAssets(t, dir)
-	image := buildTestROM(t, filepath.Join(dir, "project.json"))
-	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), image)
-	if err != nil {
-		t.Fatal(err)
-	}
-	silent := [4]int{15, 15, 15, 15}
-	checkPSGWindow(t, machine, 2, silent, [4]int{})
-	checkCompletedFrame(t, machine, func(_, _ int) [3]byte { return [3]byte{} })
-	machine.SetState(input.Port1, input.ControllerState{Buttons: input.Buttons(input.Button1)})
-	end := checkPSGEffect(t, machine, effect, 3)
-	checkGem(t, machine, graphics, 11, 15)
-	checkPSGWindow(t, machine, end, silent, [4]int{})
-	checkPSGWindow(t, machine, end+1, silent, [4]int{})
-	t.Logf("verified Go asset upload, Button 1, and %d frames of PSG playback; ROM SHA-256 %x", end-3, sha256.Sum256(image))
 }
 
 func TestGoROMRejectsInvalidAssets(t *testing.T) {
@@ -204,7 +164,7 @@ func scrollMachine(t *testing.T, source string) *emulator.Machine {
 			t.Fatal(err)
 		}
 	}
-	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, filepath.Join(dir, "project.json")))
+	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), romtest.Build(t, filepath.Join(dir, "project.json")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,13 +204,13 @@ func main() {
 			return [3]byte{}
 		}
 	}
-	checkMode4Machine(t, m, spans(16, 11, 8, 11))
-	advanceRoom(t, m, input.ButtonLeft, 3)
-	checkCompletedFrame(t, m, spans(11, 11, 8, 11))
-	advanceRoom(t, m, input.ButtonRight, 3)
-	checkCompletedFrame(t, m, spans(16, 11, 3, 11))
-	advanceRoom(t, m, input.Button1, 3)
-	checkCompletedFrame(t, m, spans(16, 16, 8, 16))
+	romtest.CheckMode4Machine(t, m, spans(16, 11, 8, 11))
+	romtest.Advance(t, m, input.ButtonLeft, 3)
+	romtest.CheckFrame(t, m, spans(11, 11, 8, 11))
+	romtest.Advance(t, m, input.ButtonRight, 3)
+	romtest.CheckFrame(t, m, spans(16, 11, 3, 11))
+	romtest.Advance(t, m, input.Button1, 3)
+	romtest.CheckFrame(t, m, spans(16, 16, 8, 16))
 }
 
 func TestGoVerticalScroll(t *testing.T) {
@@ -287,13 +247,13 @@ func main() {
 			return [3]byte{}
 		}
 	}
-	checkMode4Machine(t, m, view(0, 0))
-	advanceRoom(t, m, input.Button1, 4)
-	checkCompletedFrame(t, m, view(8, 0))
-	advanceRoom(t, m, input.Button2, 4)
-	checkCompletedFrame(t, m, view(0, 0))
-	advanceRoom(t, m, input.ButtonLeft, 4)
-	checkCompletedFrame(t, m, view(0, 3))
+	romtest.CheckMode4Machine(t, m, view(0, 0))
+	romtest.Advance(t, m, input.Button1, 4)
+	romtest.CheckFrame(t, m, view(8, 0))
+	romtest.Advance(t, m, input.Button2, 4)
+	romtest.CheckFrame(t, m, view(0, 0))
+	romtest.Advance(t, m, input.ButtonLeft, 4)
+	romtest.CheckFrame(t, m, view(0, 3))
 }
 
 func TestGoPanHeader(t *testing.T) {
@@ -353,7 +313,7 @@ func main() {
 	// strip of scenery extends down to meet the moving fourth row.
 	check := func(lift, score, hint int) {
 		t.Helper()
-		checkCompletedFrame(t, m, func(x, y int) [3]byte {
+		romtest.CheckFrame(t, m, func(x, y int) [3]byte {
 			column := -1
 			switch {
 			case y < 8:
@@ -371,18 +331,18 @@ func main() {
 			return [3]byte{}
 		})
 	}
-	advanceRoom(t, m, 0, 44)
+	romtest.Advance(t, m, 0, 44)
 	check(low, 3, 4)
-	advanceRoom(t, m, input.Button1, 6)
+	romtest.Advance(t, m, input.Button1, 6)
 	if halfway != "" {
 		check(4, 31, 4)
 	} else {
 		check(low, 31, 4)
 	}
-	advanceRoom(t, m, input.Button2, 4)
+	romtest.Advance(t, m, input.Button2, 4)
 	check(high, 31, 4)
-	advanceRoom(t, m, input.ButtonLeft, 6)
+	romtest.Advance(t, m, input.ButtonLeft, 6)
 	check(8, 31, 0)
-	advanceRoom(t, m, input.ButtonRight, 6)
+	romtest.Advance(t, m, input.ButtonRight, 6)
 	check(0, 31, 0)
 }

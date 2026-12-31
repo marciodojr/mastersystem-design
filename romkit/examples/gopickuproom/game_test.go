@@ -1,4 +1,4 @@
-package rombuild_test
+package gopickuproom_test
 
 import (
 	"bytes"
@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
@@ -14,15 +15,16 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 	root := t.TempDir()
-	example := filepath.Join(filepath.Dir(mode4Example), "gopickuproom")
+	example := "."
 	if err := os.CopyFS(root, os.DirFS(example)); err != nil {
 		t.Fatal(err)
 	}
-	manifest := filepath.Join(root, workspaceFilename)
+	manifest := filepath.Join(root, romtest.ManifestName)
 	project, err := rombuild.ReadProject(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -33,8 +35,8 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	image := buildTestROM(t, manifest)
-	if again := buildTestROM(t, manifest); !bytes.Equal(image, again) {
+	image := romtest.Build(t, manifest)
+	if again := romtest.Build(t, manifest); !bytes.Equal(image, again) {
 		t.Fatal("independent builds produced different cartridges")
 	}
 	t.Logf("coin-tree cartridge SHA-256 %x", sha256.Sum256(image))
@@ -44,7 +46,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if advanceRoom(t, machine, 0, 50) {
+		if romtest.Advance(t, machine, 0, 50) {
 			t.Fatal("startup played a pickup chime")
 		}
 		return machine
@@ -63,7 +65,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 			t.Fatal(err)
 		}
 		priority := cell.Priority || scenery != nil && scenery.Priority
-		checkRoomPixels(t, machine, row, column, func(pixel int) byte {
+		romtest.CheckPixels(t, machine, row, column, func(pixel int) byte {
 			base := bg[pixel]
 			if sprite != 0 && (!priority || base == 0) {
 				if value := project.Tiles.Tiles[sprite][pixel]; value != 0 {
@@ -75,9 +77,9 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 	}
 	moveOne := func(t *testing.T, machine *emulator.Machine, direction input.Button) bool {
 		t.Helper()
-		advanceRoom(t, machine, 0, 7)
-		played := advanceRoom(t, machine, direction, 2)
-		return advanceRoom(t, machine, 0, 2) || played
+		romtest.Advance(t, machine, 0, 7)
+		played := romtest.Advance(t, machine, direction, 2)
+		return romtest.Advance(t, machine, 0, 2) || played
 	}
 	approach := func(t *testing.T, machine *emulator.Machine, row, column int) {
 		t.Helper()
@@ -98,13 +100,13 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 			moveOne(t, machine, input.ButtonUp)
 		}
 		check(t, machine, row, column, 3)
-		advanceRoom(t, machine, 0, 45)
+		romtest.Advance(t, machine, 0, 45)
 	}
 
 	checkCounterDigit := func(t *testing.T, machine *emulator.Machine, column, digit int) {
 		t.Helper()
-		advanceRoom(t, machine, 0, 2)
-		checkRoomPixels(t, machine, 23, column, func(pixel int) byte {
+		romtest.Advance(t, machine, 0, 2)
+		romtest.CheckPixels(t, machine, 23, column, func(pixel int) byte {
 			return pair[0][project.Tiles.Tiles[178+digit][pixel]]
 		})
 	}
@@ -135,7 +137,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		if err := os.WriteFile(manifest, encoded, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		cartridge := buildTestROM(t, manifest)
+		cartridge := romtest.Build(t, manifest)
 		machine := newGame(cartridge)
 		step := func(direction input.Button, count int) bool {
 			heard := false
@@ -146,7 +148,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		}
 		step(input.ButtonRight, 4)
 		checkCounterDigit(t, machine, 3, 2)
-		advanceRoom(t, machine, 0, 40)
+		romtest.Advance(t, machine, 0, 40)
 		if !step(input.ButtonUp, 1) {
 			t.Fatal("the relocated pickup did not play its chime")
 		}
@@ -162,14 +164,14 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		step(input.ButtonDown, 11)
 		checkCounterDigit(t, machine, 30, 4)
 		check(t, machine, 23, 11, 0)
-		advanceRoom(t, machine, 0, 40)
+		romtest.Advance(t, machine, 0, 40)
 		if !step(input.ButtonRight, 1) {
 			t.Fatal("the final pickup did not play its chime")
 		}
 		checkCounterDigit(t, machine, 30, 5)
 		clearSign := edited.ActorLibrary.Sprites[5]
 		for i, part := range clearSign.Parts {
-			checkRoomPixels(t, machine, 23, 11+i, func(pixel int) byte {
+			romtest.CheckPixels(t, machine, 23, 11+i, func(pixel int) byte {
 				return pair[0][project.Tiles.Tiles[part.Tile][pixel]]
 			})
 		}
@@ -183,7 +185,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		if err := os.CopyFS(dir, os.DirFS(example)); err != nil {
 			t.Fatal(err)
 		}
-		path := filepath.Join(dir, workspaceFilename)
+		path := filepath.Join(dir, romtest.ManifestName)
 		edited, err := rombuild.ReadProject(path)
 		if err != nil {
 			t.Fatal(err)
@@ -203,12 +205,12 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 			if err := os.WriteFile(path, data, 0o644); err != nil {
 				t.Fatal(err)
 			}
-			machine := newGame(buildTestROM(t, path))
+			machine := newGame(romtest.Build(t, path))
 			if got := moveOne(t, machine, input.ButtonRight); got != (attenuation < 15) {
 				t.Fatalf("Burst attenuation %d, heard pickup = %v", attenuation, got)
 			}
-			advanceRoom(t, machine, 0, 12)
-			if advanceRoom(t, machine, 0, 5) {
+			romtest.Advance(t, machine, 0, 12)
+			if romtest.Advance(t, machine, 0, 5) {
 				t.Fatal("Burst continued past its end")
 			}
 		}
@@ -242,7 +244,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		checkCounterDigit(t, machine, 3, 1)
 		checkCounterDigit(t, machine, 30, 0)
 		check(t, machine, 11, 12, 188)
-		advanceRoom(t, machine, 0, 45)
+		romtest.Advance(t, machine, 0, 45)
 		if !moveOne(t, machine, input.ButtonRight) {
 			t.Fatal("second gem did not play its chime")
 		}
@@ -273,13 +275,13 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		if err := os.WriteFile(manifest, encoded, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		machine := newGame(buildTestROM(t, manifest))
+		machine := newGame(romtest.Build(t, manifest))
 		check(t, machine, 11, 11, 1)
 		check(t, machine, 11, 12, 1)
 		moveOne(t, machine, input.ButtonRight)
 		checkCounterDigit(t, machine, 3, 2)
 		check(t, machine, 11, 12, 1)
-		advanceRoom(t, machine, 0, 45)
+		romtest.Advance(t, machine, 0, 45)
 		moveOne(t, machine, input.ButtonRight)
 		checkCounterDigit(t, machine, 3, 4)
 	})
@@ -294,7 +296,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		previous := pixel()
 		var transitions []uint64
 		for range 40 {
-			advanceRoom(t, machine, 0, 1)
+			romtest.Advance(t, machine, 0, 1)
 			next := pixel()
 			if next != previous {
 				transitions = append(transitions, machine.FrameNumber())
@@ -315,7 +317,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		}
 		checkCounterDigit(t, machine, 30, 1)
 		moveOne(t, machine, input.ButtonDown)
-		advanceRoom(t, machine, 0, 32)
+		romtest.Advance(t, machine, 0, 32)
 		check(t, machine, 10, 13, 0)
 	})
 
@@ -324,7 +326,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		if err := os.CopyFS(dir, os.DirFS(example)); err != nil {
 			t.Fatal(err)
 		}
-		path := filepath.Join(dir, workspaceFilename)
+		path := filepath.Join(dir, romtest.ManifestName)
 		edited, err := rombuild.ReadProject(path)
 		if err != nil {
 			t.Fatal(err)
@@ -346,10 +348,10 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		if err := os.WriteFile(path, data, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		machine := newGame(buildTestROM(t, path))
+		machine := newGame(romtest.Build(t, path))
 		check(t, machine, 11, 10, 190)
 		moveOne(t, machine, input.ButtonUp)
-		advanceRoom(t, machine, 0, 24)
+		romtest.Advance(t, machine, 0, 24)
 		check(t, machine, 11, 10, 0)
 		check(t, machine, 10, 10, 190)
 		check(t, machine, 10, 14, 190)
@@ -366,7 +368,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		checkCounterDigit(t, machine, 30, 1)
 		moveOne(t, machine, input.ButtonDown)
 		check(t, machine, 8, 6, 0)
-		advanceRoom(t, machine, 0, 45)
+		romtest.Advance(t, machine, 0, 45)
 		if moveOne(t, machine, input.ButtonUp) {
 			t.Fatal("re-entering a collected cell played the chime again")
 		}
@@ -378,7 +380,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		if !moveOne(t, machine, input.ButtonUp) {
 			t.Fatal("visible coin did not play its chime")
 		}
-		advanceRoom(t, machine, 0, 2)
+		romtest.Advance(t, machine, 0, 2)
 		check(t, machine, 8, 22, 3)
 		moveOne(t, machine, input.ButtonDown)
 		check(t, machine, 8, 22, 0)
@@ -408,7 +410,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		if err := os.WriteFile(manifest, encoded, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		checkBlocked(buildTestROM(t, manifest))
+		checkBlocked(romtest.Build(t, manifest))
 		cell.Priority = true
 		layers.Scenery[19][6].Priority = true
 		terrain := &project.Environment[19][6]
@@ -422,7 +424,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		if err := os.WriteFile(manifest, encoded, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		machine := newGame(buildTestROM(t, manifest))
+		machine := newGame(romtest.Build(t, manifest))
 		approach(t, machine, 20, 6)
 		moveOne(t, machine, input.ButtonUp)
 		check(t, machine, 19, 6, 3)
@@ -458,7 +460,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 			t.Fatal("partially hidden coin did not play its chime")
 		}
 		check(t, machine, 19, 22, 3)
-		advanceRoom(t, machine, 0, 45)
+		romtest.Advance(t, machine, 0, 45)
 		if !moveOne(t, machine, input.ButtonRight) {
 			t.Fatal("normal-priority coin did not play its chime")
 		}
@@ -469,34 +471,24 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 	})
 }
 
-func advanceRoom(t *testing.T, machine *emulator.Machine, buttons input.Button, frames int) bool {
-	t.Helper()
-	machine.SetState(input.Port1, input.ControllerState{Buttons: input.Buttons(buttons)})
-	machine.DrainAudio()
-	target := machine.FrameNumber() + uint64(frames)
-	for machine.FrameNumber() < target {
-		if _, err := machine.Step(); err != nil {
-			t.Fatal(err)
-		}
+func TestPickupRoomRejectsMissingMapID(t *testing.T) {
+	m, err := rombuild.ReadProject(romtest.ManifestName)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, sample := range machine.DrainAudio().Samples {
-		if sample != 0 {
-			return true
-		}
+	g, _, err := m.Graphics()
+	if err != nil {
+		t.Fatal(err)
 	}
-	return false
-}
-
-func checkRoomPixels(t *testing.T, machine *emulator.Machine, row, column int, colorAt func(int) byte) {
-	t.Helper()
-	frame := machine.CompletedFrame()
-	for index := range tile.Side * tile.Side {
-		value := colorAt(index)
-		want := [3]byte{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85}
-		x, y := column*tile.Side+index%tile.Side, row*tile.Side+index/tile.Side
-		offset := (y*int(frame.Width) + x) * 3
-		if got := [3]byte(frame.Pixels[offset : offset+3]); got != want {
-			t.Fatalf("cell (%d, %d) pixel %d = %v, want %v", row, column, index, got, want)
-		}
+	g.EnsureCatalog()
+	m.Tiles.Catalog = g.Catalog
+	(*m.Tilemap)[0][0] = tilemap.Cell{TileID: 9999}
+	if _, err := m.RoomLayers(); err == nil || !strings.Contains(err.Error(), "9999") {
+		t.Fatalf("missing map identity: %v", err)
+	}
+	room := tilemap.NewLayers()
+	room.Visual[0][0] = (*m.Tilemap)[0][0]
+	if _, err := room.WithTileIDs(g); err == nil || !strings.Contains(err.Error(), "9999") {
+		t.Fatalf("saved unresolved ID as slot zero: %v", err)
 	}
 }

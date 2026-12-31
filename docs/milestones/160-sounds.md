@@ -41,7 +41,7 @@ go test -short -tags smsrom ./romkit/examples/redsuns/...
 go test -tags 'smsrom probe' ./romkit/examples/redsuns/maps/cmd
 go test -tags 'smsrom quiet' ./romkit/examples/redsuns/maps/cmd
 CGO_ENABLED=0 go test -count=1 ./internal/romkit ./internal/romkit/sound ./internal/playback
-go test -count=1 ./internal/romkit/rombuild -run '^Test(RedSuns|ExampleAssetDeclarationsAreCurrent|ExampleSoundsMatchBundledLibrary)'
+go test -count=1 ./romkit/examples/redsuns ./romkit/examples -run '^Test(RedSuns|ExampleAssetDeclarationsAreCurrent|ExampleSoundsMatchBundledLibrary)'
 export EGL_PLATFORM=x11 LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=4
 xvfb-run -a -s '-screen 0 1280x960x24' go test -count=1 ./internal/smsengine/gui/editor/sound
 xvfb-run -a -s '-screen 0 1280x960x24' go test -short ./...

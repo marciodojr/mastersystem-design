@@ -43,11 +43,11 @@ For each lesson route, compared frames 100 through 320 in steps of 20, then 400,
 
 ## Limits and checks
 
-The fixed build uses 10,046 bytes of code, 12,645 bytes of assets and 10,061 free bytes before the header. Static RAM is 1,666 bytes, checked stack 76 bytes and uploaded patterns 322 of 448. All [16 shop and combat cases](../../internal/romkit/rombuild/tidewatch_towers_test.go) passed. The slowest measured update took 39,744 of 59,736 T-states during the Drum and Frost storm. Peak video data was 29 bytes and the latest data write reached 10,986 of 15,960 blanking T-states. The [eight-sprite row and 11-hit comparison](../../internal/romkit/rombuild/tidewatch_test.go) passed with the new shop. Remeasure before expanding the active roster or adding sound.
+The fixed build uses 10,046 bytes of code, 12,645 bytes of assets and 10,061 free bytes before the header. Static RAM is 1,666 bytes, checked stack 76 bytes and uploaded patterns 322 of 448. All [16 shop and combat cases](../../romkit/examples/tidewatch/towers_test.go) passed. The slowest measured update took 39,744 of 59,736 T-states during the Drum and Frost storm. Peak video data was 29 bytes and the latest data write reached 10,986 of 15,960 blanking T-states. The [eight-sprite row and 11-hit comparison](../../romkit/examples/tidewatch/game_test.go) passed with the new shop. Remeasure before expanding the active roster or adding sound.
 
 ```sh
 go run ./internal/uigen -all -check
-go test -count=1 -v ./internal/romkit/rombuild ./romkit/examples/tidewatch -run '^Test(Tidewatch|PierCheckpoint|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
+go test -count=1 -v ./romkit/examples ./romkit/examples/tidewatch -run '^Test(Tidewatch|PierCheckpoint|MaintainedWorkspacesBuildFromCopy|ExampleAssetDeclarationsAreCurrent)'
 go test -count=1 ./internal/romkit
 go vet ./internal/romkit/rombuild ./romkit/examples/tidewatch ./internal/smsengine/gui/editor/...
 env EGL_PLATFORM=x11 xvfb-run -a go test -count=1 ./internal/smsengine/... ./cmd/smsengine ./cmd/smsengine-cli

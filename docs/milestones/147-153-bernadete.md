@@ -1,6 +1,6 @@
 # 147–153. Bernadete's Adventures
 
-[Roadmap and dependencies](../roadmaps/v1.23.0.md) · [Game design](../games/bernadete/game-design.md) · [Play or edit a copy](../../romkit/examples/bernadete/README.md) · [Controller tests](../../internal/romkit/rombuild/bernadete_test.go)
+[Roadmap and dependencies](../roadmaps/v1.23.0.md) · [Game design](../games/bernadete/game-design.md) · [Play or edit a copy](../../romkit/examples/bernadete/README.md) · [Controller tests](../../romkit/examples/bernadete/game_test.go)
 
 The example runs from the prologue to the reunion. Milestones 147–152 have scripted evidence below. The remaining work for 153 is an unaided playtest.
 
@@ -10,7 +10,7 @@ Aunt meets Bernadete at the pharmacy after the second kitten’s rescue. The [fo
 
 ### Walking tick and Dot’s markings
 
-The [new poses](../games/bernadete/art/README.md#dots-rescue) give Dot a mostly black coat with a white blaze, muzzle, chest, paws and tail tip. The tick crosses the hill between volleys, alternating its outer feet. The [controller tests](../../internal/romkit/rombuild/bernadete_test.go) check all five shot positions from both sides, the moving shell and feet, the three openings and the rescue. A seated drop still counts only while the tick is exhausted.
+The [new poses](../games/bernadete/art/README.md#dots-rescue) give Dot a mostly black coat with a white blaze, muzzle, chest, paws and tail tip. The tick crosses the hill between volleys, alternating its outer feet. The [controller tests](../../romkit/examples/bernadete/game_test.go) check all five shot positions from both sides, the moving shell and feet, the three openings and the rescue. A seated drop still counts only while the tick is exhausted.
 
 The [16 × 16 sprite operation](../rom-development/20-go-rom-contract.md) updates each pose in two transfers. Its [bounds tests](../../internal/romkit/rombuild/go_assets_test.go) cover the last valid slots, the lower right tile, coordinate overflow and pattern overflow. In port traces, the latest name or sprite table writes on the two scoring routes were 15,539 and 15,522 T-states into the 15,732 T-state blank. A separate double jump into the rising diagonal at frame 18,181 took one heart at a height of 79 pixels.
 
@@ -28,7 +28,7 @@ Genesis Plus GX v1.7.4 20221128 ran the [same routes](#reproduce-the-two-scoring
 
 With the chapter and compiler changes on `b9a9923f`, two Go 1.27.4 CLI builds and Build & Play under Linux Xvfb with `EGL_PLATFORM=x11` produced the same 262,144 bytes. SHA-256 is `8c3d511c3f1de67e95df88d7605d34488b573e13f5ddb6b98d34d054d05bd1c7` and the kit checksum is `27af`. Code uses 31,875 bytes, resident assets 816 and the bank directory 45. That leaves **16 fixed bytes**. The three occupied asset banks have 632, 541 and 7,723 bytes free. Eleven more banks are available. RAM use is 5,170 bytes with a 188-byte stack estimate. The sheet contains 447 patterns, leaving one slot for the initial blank tile when imported into a new project.
 
-The [compiler tests](../../internal/romkit/rombuild/gocompile/compiler_test.go) exercise indexed stores, byte wraparound, unsigned comparisons and immediate arithmetic on the emulated Z80. Captions store a length and the visible characters. The game centers them at draw time. All twelve [controller tests](../../internal/romkit/rombuild/bernadete_test.go) passed. The two scoring routes each played twelve boss hit sounds and eight discovery fanfares. The direct route played ten chimes and the all-berry route played 46.
+The [compiler tests](../../internal/romkit/rombuild/gocompile/compiler_test.go) exercise indexed stores, byte wraparound, unsigned comparisons and immediate arithmetic on the emulated Z80. Captions store a length and the visible characters. The game centers them at draw time. All twelve [controller tests](../../romkit/examples/bernadete/game_test.go) passed. The two scoring routes each played twelve boss hit sounds and eight discovery fanfares. The direct route played ten chimes and the all-berry route played 46.
 
 Genesis Plus GX v1.7.4 20221128 used US NTSC Master System II settings with BIOS and overscan disabled. Title frames 100 and 200 matched across reset. The [replay commands](#reproduce-the-two-scoring-routes) exercise collection, combat, recovery and the reunion.
 
@@ -46,7 +46,7 @@ These earlier builds ended at the warehouse. The results cover the [animated ani
 
 ### Sorting floor rescue
 
-After the third hit the sorter falls through the floor. The [folded cloak](../games/bernadete/art/README.md#invisibility-cloak) floats over the hill until Bernadete walks into it. The game shows the pickup and the second cat's thank-you in the warehouse. The [controller tests](../../internal/romkit/rombuild/bernadete_test.go) check the beam, the cat behind it, both cat poses and the warehouse windows. Holding Button 2 through the fanfare leaves the sensor active. Holding it through the rescue leaves the dialogue open.
+After the third hit the sorter falls through the floor. The [folded cloak](../games/bernadete/art/README.md#invisibility-cloak) floats over the hill until Bernadete walks into it. The game shows the pickup and the second cat's thank-you in the warehouse. The [controller tests](../../romkit/examples/bernadete/game_test.go) check the beam, the cat behind it, both cat poses and the warehouse windows. Holding Button 2 through the fanfare leaves the sensor active. Holding it through the rescue leaves the dialogue open.
 
 With these changes on `b20a367f`, two Go 1.27.4 CLI builds and the editor build under Linux Xvfb with `EGL_PLATFORM=x11` produced the same 262,144 bytes. SHA-256 is `2388d1a73aa4ef073d9b945783e67751ea8eaed12a402834e3b76a8564ceb650` and the kit checksum is `8f8c`. All 12 SMS Engine routes passed. Both scoring routes played six discovery fanfares and nine boss hit sounds.
 
@@ -80,13 +80,13 @@ With these changes on `36e8b8a9f569f693d10d0eeaec7304405451bfbd3c7c92897cf4e167c
 
 The `camera` test checks every frame of a tap and a held jump against the same path. In the [stationary jump](#repeat-the-stationary-jump), Genesis Plus GX v1.7.4 20221128 showed the peak on frames 318–320 and the landing on frame 335. The same poses appeared one frame later in SMS Engine. The garden and status rows stayed fixed. GX used US NTSC Master System II settings with BIOS and overscan disabled. The title matched across reset. Physical hardware remains untested.
 
-All 12 [game replays](../../internal/romkit/rombuild/bernadete_test.go) passed. The cage jump reached 80 pixels above takeoff with a six-pixel camera lift. Both [scoring routes](#reproduce-the-two-scoring-routes) finished on the same frames as before, at 4,500 points on frame 15,242 and 7,200 on frame 16,754. The latest display-enabled name and sprite table writes on the direct, all-berry and roof retry routes were 15,237, 15,230 and 15,237 T-states into the 15,732-T-state blanking interval.
+All 12 [game replays](../../romkit/examples/bernadete/game_test.go) passed. The cage jump reached 80 pixels above takeoff with a six-pixel camera lift. Both [scoring routes](#reproduce-the-two-scoring-routes) finished on the same frames as before, at 4,500 points on frame 15,242 and 7,200 on frame 16,754. The latest display-enabled name and sprite table writes on the direct, all-berry and roof retry routes were 15,237, 15,230 and 15,237 T-states into the 15,732-T-state blanking interval.
 
 #### High double jumps
 
 With the camera changes on `16f719ec0fddda31bdcc2695257ca80d74d403e76c96a6654f93091467e31e40`, two clean Go 1.27.4 CLI builds and the desktop editor under Linux Xvfb with `EGL_PLATFORM=x11` produced identical 262,144-byte images. SHA-256 is `ae83c3f81ad9983e37ab86e61f48c17d9f06c7e28c984eb8b2f84f7f1986ee74` and the kit checksum is `2286`. The linker reported 31,100 code bytes, 810 resident asset bytes, a 30-byte directory, 812 fixed bytes free, 5,210 static RAM bytes and a 188-byte stack budget.
 
-All 12 [game replays](../../internal/romkit/rombuild/bernadete_test.go) passed. The [garden jump](#repeat-the-stationary-jump) left the skyline, spikes and status rows in place through takeoff, the 40-pixel crest and landing. In `boots`, pressing again 30 frames after takeoff produced a 48-pixel jump with no camera movement. Pressing again after 12 frames cleared the cage ledge. The scenery moved through 0, 2, 4, 6, 4, 2 and 0 pixels. The two status rows stayed fixed.
+All 12 [game replays](../../romkit/examples/bernadete/game_test.go) passed. The [garden jump](#repeat-the-stationary-jump) left the skyline, spikes and status rows in place through takeoff, the 40-pixel crest and landing. In `boots`, pressing again 30 frames after takeoff produced a 48-pixel jump with no camera movement. Pressing again after 12 frames cleared the cage ledge. The scenery moved through 0, 2, 4, 6, 4, 2 and 0 pixels. The two status rows stayed fixed.
 
 Genesis Plus GX v1.7.4 20221128 used US NTSC Master System II settings with BIOS and overscan disabled. The title matched across reset. The skyline stayed level on frames 302–342. On the [direct route](#reproduce-the-two-scoring-routes), capture frames 5,400–5,457 to see the camera lift at 5,422, 5,425 and 5,428 and settle at 5,442. Check frames 12,376–12,434 for the wide roof jump and 12,655 for the chimney. The direct and all-berry routes finished on frames 15,242 and 16,754 at 4,500 and 7,200 points. The latest display-enabled writes to the name and sprite tables were 15,233, 15,239 and 15,233 T-states into the 15,732-T-state blanking interval on the direct, all-berry and roof retry routes.
 
@@ -105,7 +105,7 @@ All 12 game replays passed. The direct and all-berry routes reached the reunion 
 Build the [example](../../romkit/examples/bernadete/README.md) and run the following from the repository root.
 
 ```sh
-go test -count=1 ./internal/romkit/rombuild -run '^Test(GoPanHeader|Bernadete)$/^(camera|boots|compact|two-pixel)$'
+go test -count=1 ./internal/romkit/rombuild ./romkit/examples/bernadete -run '^Test(GoPanHeader|Bernadete)$/^(camera|boots|compact|two-pixel)$'
 work=$(mktemp -d)
 python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 256 \
   romkit/build/bernadete.sms --out "$work/jump" \
@@ -189,7 +189,7 @@ With the new greeting on top of `b1404287f448264d4346bb4f98d8094baf2433f4f773fb4
 
 Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 262,144-byte ROM. Its kit checksum is `4c37` and SHA-256 is `4a9edd560669517e314f46bd5b9ab7797f6a56e51366377f36cd0081409e1def`. Code uses 22,318 bytes, resident assets 10,410 and the directory 20, leaving four fixed bytes free. Static RAM uses 4,082 bytes with a 172-byte stack budget.
 
-The [controller tests](../../internal/romkit/rombuild/bernadete_test.go) hold Button 2 through the map change, then check the text and both beige borders. After a fresh press, Right and Jump leave Bernadete in place while Gramma exits. The [scoring replays](#reproduce-the-two-scoring-routes) used Genesis Plus GX v1.7.4 20221128 with the US NTSC Master System II profile, BIOS and overscan disabled. Frames 100 and 200 matched across reset.
+The [controller tests](../../romkit/examples/bernadete/game_test.go) hold Button 2 through the map change, then check the text and both beige borders. After a fresh press, Right and Jump leave Bernadete in place while Gramma exits. The [scoring replays](#reproduce-the-two-scoring-routes) used Genesis Plus GX v1.7.4 20221128 with the US NTSC Master System II profile, BIOS and overscan disabled. Frames 100 and 200 matched across reset.
 
 | Direct | All berries | Observation |
 |---|---|---|
@@ -205,7 +205,7 @@ For a dock retry, follow the direct route through 11,455, then use `right:36 1:1
 
 ### Orchard exit
 
-On top of `70460cebfb878c0f4e6563d216de9ec649d004afbdb68514bf3fec6c312e99a1`, reaching the upper marker in 2–2 now plays the goal chime, awards 500 points and starts 2–3. The [controller test](../../internal/romkit/rombuild/bernadete_test.go) uses only movement and jumps to finish the orchard. It checks the new phase number, hint, starting position, score and lives before walking to the North Wind.
+On top of `70460cebfb878c0f4e6563d216de9ec649d004afbdb68514bf3fec6c312e99a1`, reaching the upper marker in 2–2 now plays the goal chime, awards 500 points and starts 2–3. The [controller test](../../romkit/examples/bernadete/game_test.go) uses only movement and jumps to finish the orchard. It checks the new phase number, hint, starting position, score and lives before walking to the North Wind.
 
 Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 262,144-byte ROM. Its kit checksum is `5319` and SHA-256 is `1742dca564412f782511186af4a52806a07388fa4a9ac35dd34cca07c2d8c7e0`. Code uses 22,227 bytes, resident assets 10,410 and the directory 20, leaving 95 fixed bytes free. Static RAM uses 4,026 bytes with a 172-byte stack budget.
 
@@ -224,7 +224,7 @@ The last display-enabled VDP writes fell within VBlank on both routes and on the
 
 ### Beige dialogue borders
 
-On top of `b4dd47cd09c53f01efeb7689dae5d00595e878949765578afeadd06a1df97034`, the game now uses pattern 183 above and below every conversation and equipment message. The [controller test](../../internal/romkit/rombuild/bernadete_test.go) checks all 28 cells of both borders against the tile pixels, including the wrap in the boss rooms. It compares the scenery before and after each boss conversation. The status rows remain visible.
+On top of `b4dd47cd09c53f01efeb7689dae5d00595e878949765578afeadd06a1df97034`, the game now uses pattern 183 above and below every conversation and equipment message. The [controller test](../../romkit/examples/bernadete/game_test.go) checks all 28 cells of both borders against the tile pixels, including the wrap in the boss rooms. It compares the scenery before and after each boss conversation. The status rows remain visible.
 
 Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 262,144-byte ROM. Its kit checksum is `57e2` and SHA-256 is `7e3d260339bf4d17741189841677371cc416dfb94782ff94f6d96ac55dc125f5`. Code uses 22,247 bytes, resident assets 10,410 and the directory 20, leaving 75 fixed bytes free. Static RAM uses 4,082 bytes with a 172-byte stack budget. In standalone desktop playback, two presses of X brought up Grandpa’s framed request above the garden.
 
@@ -558,7 +558,7 @@ Two clean copies of `471439ed1677fa4b0885d86496a0afc5c9e81fd630b70c27cd2050dac87
 | Switched ROM | 615 and 16,384 bytes free in banks 2 and 3 |
 | Static RAM and stack | 3,860 bytes of 4,096 static, 104 bytes of checked stack |
 
-The [controller test](../../internal/romkit/rombuild/bernadete_test.go) checked opening audio and silence at Game Over in SMS Engine. A separate Z80 bus replay of the same inputs supplied a ready VBlank on each wait and compared the PSG writes with the project steps. It followed the melody, bass and percussion through all three boss changes and the reunion. The harmony returned in time after each five-frame chime. There were nine chimes on the direct route, 36 with all berries and one across the three retry jumps.
+The [controller test](../../romkit/examples/bernadete/game_test.go) checked opening audio and silence at Game Over in SMS Engine. A separate Z80 bus replay of the same inputs supplied a ready VBlank on each wait and compared the PSG writes with the project steps. It followed the melody, bass and percussion through all three boss changes and the reunion. The harmony returned in time after each five-frame chime. There were nine chimes on the direct route, 36 with all berries and one across the three retry jumps.
 
 With music enabled, the first version of the scene redraw delayed the sorter landing. Rebuilding the hidden columns before the hint restored the timing. SMS Engine and Genesis Plus GX matched at all 175 checkpoints in the three routes above with the same settings, scores and lives. The timed port trace measured the latest display-enabled VDP data writes at 13,767, 13,768 and 13,766 T-states after the boundary. GX produced identical title images at frames 100 and 200 on `wait:100 reset:100`. The 44.1 kHz capture repeated the opening phrase after reset.
 
@@ -571,7 +571,7 @@ Run the [example build](../../romkit/examples/bernadete/README.md#build-without-
 ```sh
 work=$(mktemp -d)
 cp romkit/build/bernadete.sms "$work/game.sms"
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/routes.log"
+go test -count=1 -v ./romkit/examples/bernadete -run '^TestBernadete$' > "$work/routes.log"
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 6000, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 9600, route //p' "$work/routes.log")

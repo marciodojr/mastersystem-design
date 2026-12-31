@@ -12,6 +12,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 // Give the CLI the original PNG and an empty map with exactly four free slots.
@@ -77,11 +78,11 @@ func TestTileSetSkillScene(t *testing.T) {
 		}
 		return colors[pixels[y*32+x]-'0']
 	}
-	checkMode4Machine(t, machine, expected)
-	advanceRoom(t, machine, input.Button1, 4)
+	romtest.CheckMode4Machine(t, machine, expected)
+	romtest.Advance(t, machine, input.Button1, 4)
 	colors[1] = [3]byte{255, 255, 255}
-	checkCompletedFrame(t, machine, expected)
-	advanceRoom(t, machine, 0, 4)
+	romtest.CheckFrame(t, machine, expected)
+	romtest.Advance(t, machine, 0, 4)
 	colors[1] = [3]byte{255, 0, 0}
-	checkCompletedFrame(t, machine, expected)
+	romtest.CheckFrame(t, machine, expected)
 }

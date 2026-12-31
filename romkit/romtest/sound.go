@@ -1,68 +1,13 @@
-package rombuild_test
+package romtest
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"flag"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
 
-var soundProject = flag.String("sound-project", "", "saved sound editor project for the native export check")
-var soundEffect = flag.String("sound-effect", "", "effect name when the saved sound project has multiple effects")
-var soundExport = flag.String("sound-export", "", "matching sound editor export for the native export check")
-
-func TestPSGEffectROM(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
-	project := sound.Project{Steps: []sound.Step{
-		{Frames: 3},
-		{Frames: 5, Updates: []sound.Update{{Channel: 0, Value: 254, Attenuation: 4}}},
-		{Frames: 2},
-		{Frames: 4, Updates: []sound.Update{{Channel: 0, Value: 127, Attenuation: 0}}},
-		{Frames: 5, Updates: []sound.Update{{Channel: 0, Value: 127, Attenuation: 15}, {Channel: 3, Value: 4, Attenuation: 6}}},
-	}}
-	dir := t.TempDir()
-	dest := filepath.Join(dir, "effect.psg")
-	switch {
-	case *soundProject == "" && *soundExport == "":
-		path, err := project.Export(t.TempDir())
-		if err != nil {
-			t.Fatal(err)
-		}
-		copyExampleFile(t, path, dest)
-	case *soundProject != "" && *soundExport != "":
-		project = loadSoundEffect(t, *soundProject, *soundEffect)
-		copyExampleFile(t, *soundExport, dest)
-	default:
-		t.Fatal("supply both -sound-project and -sound-export")
-	}
-	want, err := project.Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	export, err := os.ReadFile(dest)
-	if err != nil || !bytes.Equal(export, want) {
-		t.Fatalf("effect export does not match the saved project: %v", err)
-	}
-
-	stageExportTestProject(t, filepath.Join(mode4Example, "..", "psg"), dir, "")
-	image := buildTestROM(t, filepath.Join(dir, "project.json"))
-	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), image)
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkPSGWindow(t, machine, -1, [4]int{15, 15, 15, 15}, [4]int{})
-	frame := checkPSGEffect(t, machine, project, 0)
-	checkPSGWindow(t, machine, frame, [4]int{15, 15, 15, 15}, [4]int{})
-	checkPSGWindow(t, machine, frame+1, [4]int{15, 15, 15, 15}, [4]int{})
-	t.Logf("verified %d frames of PSG playback and terminal silence; ROM SHA-256 %x", frame, sha256.Sum256(image))
-}
-
-func loadSoundEffect(t *testing.T, path, name string) sound.Project {
+func LoadEffect(t *testing.T, path, name string) sound.Project {
 	t.Helper()
 	library, err := sound.LoadLibrary(path)
 	if err != nil {
@@ -80,7 +25,7 @@ func loadSoundEffect(t *testing.T, path, name string) sound.Project {
 	return sound.Project{}
 }
 
-func checkPSGEffect(t *testing.T, machine *emulator.Machine, project sound.Project, frame int) int {
+func CheckPSGEffect(t *testing.T, machine *emulator.Machine, project sound.Project, frame int) int {
 	t.Helper()
 	volumes := [4]int{15, 15, 15, 15}
 	var periods [4]int
@@ -90,14 +35,14 @@ func checkPSGEffect(t *testing.T, machine *emulator.Machine, project sound.Proje
 			periods[update.Channel] = update.Value
 		}
 		for range step.Frames {
-			checkPSGWindow(t, machine, frame, volumes, periods)
+			CheckPSGWindow(t, machine, frame, volumes, periods)
 			frame++
 		}
 	}
 	return frame
 }
 
-func checkPSGWindow(t *testing.T, machine *emulator.Machine, frame int, levels [4]int, periods [4]int) {
+func CheckPSGWindow(t *testing.T, machine *emulator.Machine, frame int, levels [4]int, periods [4]int) {
 	t.Helper()
 	// The modeled VDP sets status bit 7 at line 193. Sample the middle of
 	// each VBlank-to-VBlank interval, after the ROM writes its PSG registers.

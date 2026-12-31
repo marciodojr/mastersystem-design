@@ -6,4 +6,4 @@
 
    ![Emulator frame filled with solid green](../images/first-go-rom.png)
 
-Verify the image headlessly with `go test -count=1 ./internal/romkit/rombuild -run '^TestGoFillROM$'`.
+Verify the image headlessly with `go test -count=1 ./romkit/examples/gofill -run '^TestGoFillROM$'`.
