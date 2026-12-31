@@ -3,6 +3,7 @@
   "name": "Woodland Crossing",
   "theme": "Woodland",
   "type": "Terrain",
+  "companion": "woodland-pines",
   "tags": ["forest", "bridge", "timber", "river", "stream", "bank", "path", "grass", "flowers", "lily pads", "mushrooms"],
   "description": "Bend a stream around a rocky bank and carry a woodland path across it on a timber bridge. Shorten the deck to cross a narrow channel.",
   "columns": 16,

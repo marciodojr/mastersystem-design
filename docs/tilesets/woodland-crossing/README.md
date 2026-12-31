@@ -6,6 +6,8 @@
 
 On GitHub, open the file and choose **Download raw file**. Use the 128 × 128 PNG for import. The [enlarged sheet](preview.png) shows the details at 4× and the picture above shows one finished map.
 
+Add [Woodland Pines](../woodland-pines/README.md) to put pine trees, bushes and a red fox beside this bridge. Both sheets use the same palette.
+
 ## Put the bridge in a new project
 
 1. Choose **New project** in SMS Engine. In **Palettes → Library → Browse**, find **Village daylight** and choose **Copy to project**. In **Palettes → Editor**, select the copy. Under **Game palettes**, choose **Assign here** beside **Slot 0** and confirm. Leave **Slot 1** on **Primary**. Assigning a slot affects existing artwork, so try this in a fresh project first.

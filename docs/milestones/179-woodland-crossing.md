@@ -17,7 +17,7 @@ The source PNG has SHA-256 `1eb26b4700f5e5acfb4d064adc1cfd18899bdec0a4218c22a147
 
 ## Repeat the checks
 
-Run from the repository root. The test normally uses a temporary directory. Setting the variable below leaves the two projects, a blank destination for the [CLI walkthrough](../guides/import-tile-sets.md) and two fixed 32 KiB cartridges in a fresh directory.
+Run from the repository root. The test normally uses a temporary directory. Setting the variable below keeps the two bridge projects, a blank destination for the [CLI walkthrough](../guides/import-tile-sets.md) and two fixed 32 KiB bridge cartridges. It also writes the [Woodland Pines examples](182-outdoor-themes.md) in the same directory.
 
 ```sh
 work=$(mktemp -d)

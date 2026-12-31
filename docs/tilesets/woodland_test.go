@@ -6,6 +6,7 @@ import (
 	"flag"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -24,9 +25,12 @@ import (
 	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
-const woodland = "woodland-crossing"
+const (
+	woodland = "woodland-crossing"
+	pines    = "woodland-pines"
+)
 
-var redraw = flag.Bool("redraw-woodland", false, "regenerate the Woodland Crossing PNGs from the sheet and map")
+var redraw = flag.Bool("redraw-woodland", false, "regenerate both Woodland sheets, previews and scenes")
 
 func check(t *testing.T, err error) {
 	t.Helper()
@@ -35,15 +39,15 @@ func check(t *testing.T, err error) {
 	}
 }
 
-func read(t *testing.T, name string) []byte {
+func read(t *testing.T, dir, name string) []byte {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(woodland, name))
+	b, err := os.ReadFile(filepath.Join(dir, name))
 	check(t, err)
 	return b
 }
 
 // The source uses one hex digit per ink. Whitespace divides the 16-pixel blocks.
-func render(t *testing.T, name string, w, h int, at func(x, y int) color.RGBA) []byte {
+func render(t *testing.T, dir, name string, w, h int, at func(x, y int) color.RGBA) []byte {
 	t.Helper()
 	if *redraw {
 		img := image.NewRGBA(image.Rect(0, 0, w, h))
@@ -54,9 +58,9 @@ func render(t *testing.T, name string, w, h int, at func(x, y int) color.RGBA) [
 		}
 		var out bytes.Buffer
 		check(t, png.Encode(&out, img))
-		check(t, os.WriteFile(filepath.Join(woodland, name), out.Bytes(), 0644))
+		check(t, os.WriteFile(filepath.Join(dir, name), out.Bytes(), 0644))
 	}
-	b := read(t, name)
+	b := read(t, dir, name)
 	img, err := png.Decode(bytes.NewReader(b))
 	check(t, err)
 	if img.Bounds() != image.Rect(0, 0, w, h) {
@@ -73,21 +77,29 @@ func render(t *testing.T, name string, w, h int, at func(x, y int) color.RGBA) [
 }
 
 type sheetRecord struct {
-	ID, Name, Download, Preview, Scene string
-	Columns, Rows, TileSize            int
-	Palette                            struct {
+	ID, Name, Download, Preview, Scene, Companion string
+	Columns, Rows, TileSize                       int
+	Palette                                       struct {
 		Name   string
 		Slot   byte
 		Colors []byte
 	}
+	Groups []struct {
+		tile.SheetGroup
+		Places [][2]int
+	}
+	colors [tile.Colors]byte
+	data   []byte
+	pixel  func(int, int) color.RGBA
 }
 
-func loadWoodland(t *testing.T) (sheetRecord, [tile.Colors]byte) {
+func loadWoodland(t *testing.T, id, companion string, rows int) sheetRecord {
+	t.Helper()
 	var record sheetRecord
-	check(t, json.Unmarshal(read(t, "tileset.json"), &record))
-	if record.ID != woodland || record.Download != woodland+".png" ||
-		record.Columns != 16 || record.Rows != 16 || record.TileSize != tile.Side || record.Palette.Slot != 0 {
-		t.Fatal("unexpected Woodland Crossing metadata")
+	check(t, json.Unmarshal(read(t, id, "tileset.json"), &record))
+	if record.ID != id || record.Companion != companion || record.Download != id+".png" ||
+		record.Columns != 16 || record.Rows != rows || record.TileSize != tile.Side || record.Palette.Slot != 0 {
+		t.Fatal("unexpected metadata for", id)
 	}
 	library := assetlibrary.Library{Dir: "../../romkit/library"}
 	entries, err := library.Palettes()
@@ -101,26 +113,28 @@ func loadWoodland(t *testing.T) (sheetRecord, [tile.Colors]byte) {
 	if !bytes.Equal(colors[:], record.Palette.Colors) {
 		t.Fatal("swatches differ from the bundled palette")
 	}
-	return record, colors
-}
-
-func TestWoodlandCrossing(t *testing.T) {
-	record, colors := loadWoodland(t)
-	inks := strings.Join(strings.Fields(string(read(t, "sheet.txt"))), "")
-	if len(inks) != 128*128 {
-		t.Fatal("expected 128 × 128 inks")
+	record.colors = colors
+	w, h := record.Columns*tile.Side, rows*tile.Side
+	inks := strings.Join(strings.Fields(string(read(t, id, "sheet.txt"))), "")
+	if len(inks) != w*h {
+		t.Fatalf("%s: expected %d × %d inks", id, w, h)
 	}
-	pixel := func(x, y int) color.RGBA {
-		i := strings.IndexByte("0123456789abcdef", inks[128*y+x])
+	record.pixel = func(x, y int) color.RGBA {
+		i := strings.IndexByte("0123456789abcdef", inks[w*y+x])
 		if i < 0 {
 			t.Fatalf("unknown ink at %d,%d", x, y)
 		}
 		v := colors[i]
 		return color.RGBA{R: (v & 3) * 85, G: (v >> 2 & 3) * 85, B: (v >> 4 & 3) * 85, A: 255}
 	}
-	data := render(t, record.Download, 128, 128, pixel)
-	render(t, record.Preview, 512, 512, func(x, y int) color.RGBA { return pixel(x/4, y/4) })
-	blocks := strings.Fields(string(read(t, "scene.txt")))
+	record.data = render(t, id, record.Download, w, h, record.pixel)
+	render(t, id, record.Preview, 4*w, 4*h, func(x, y int) color.RGBA { return record.pixel(x/4, y/4) })
+	return record
+}
+
+func TestWoodlandCrossing(t *testing.T) {
+	record := loadWoodland(t, woodland, pines, 16)
+	blocks := strings.Fields(string(read(t, woodland, "scene.txt")))
 	if len(blocks) != 16*12 {
 		t.Fatal("expected 16 × 12 blocks")
 	}
@@ -133,18 +147,18 @@ func TestWoodlandCrossing(t *testing.T) {
 	}
 	scene := func(x, y int) color.RGBA {
 		at := source(x/16, y/16)
-		return pixel(at.X*8+x%16, at.Y*8+y%16)
+		return record.pixel(at.X*8+x%16, at.Y*8+y%16)
 	}
-	render(t, record.Scene, 256, 192, scene)
+	terrain := render(t, woodland, record.Scene, 256, 192, scene)
 	root := os.Getenv("SMS_WOODLAND_OUTPUT")
 	if root == "" {
 		root = t.TempDir()
 	} else {
 		// Empty destination for a separate CLI replay.
-		freshRoom(t, filepath.Join(root, "blank"), record.Palette.Name, colors)
+		freshRoom(t, filepath.Join(root, "blank"), record.Palette.Name, record.colors)
 	}
-	p := freshRoom(t, filepath.Join(root, woodland), record.Palette.Name, colors)
-	g, set := importWoodland(t, p, record, colors, data, pixel)
+	p := freshRoom(t, filepath.Join(root, woodland), record.Palette.Name, record.colors)
+	g, set := record.importInto(t, p)
 	bridge := tile.SheetGroup{ID: 1, Name: "Timber bridge", X: 0, Y: 8, Width: 12, Height: 6}
 	g, err := g.WithGroups(set, []tile.SheetGroup{bridge})
 	check(t, err)
@@ -169,7 +183,10 @@ func TestWoodlandCrossing(t *testing.T) {
 		}
 	}
 	stamp(bridge.Bounds(), bridgeArea.Min)
-	verifyRoom(t, p, g, layers, "crossing", scene)
+	verifyRoom(t, p, g, layers, "crossing", 222, scene)
+	t.Run("WoodlandPines", func(t *testing.T) {
+		verifyPines(t, root, p, terrain)
+	})
 	// In a second project, narrow the banks and omit the four center columns.
 	// Each code gives the row and column of a 2 × 2 block in the sheet.
 	for i, row := range []string{
@@ -190,29 +207,83 @@ func TestWoodlandCrossing(t *testing.T) {
 	stamp(image.Rect(0, 8, 4, 14), image.Pt(12, 10))
 	stamp(image.Rect(8, 8, 12, 14), image.Pt(16, 10))
 	stamp(image.Rect(8, 0, 10, 6), image.Pt(20, 10))
-	short := freshRoom(t, filepath.Join(root, "short"), record.Palette.Name, colors)
-	verifyRoom(t, short, g, layers, "short", scene)
+	short := freshRoom(t, filepath.Join(root, "short"), record.Palette.Name, record.colors)
+	verifyRoom(t, short, g, layers, "short", 222, scene)
 }
 
-func importWoodland(t *testing.T, p project.Project, record sheetRecord, colors [tile.Colors]byte, data []byte, pixel func(int, int) color.RGBA) (tile.Project, tile.SetID) {
+func verifyPines(t *testing.T, root string, crossing project.Project, terrain []byte) {
+	record := loadWoodland(t, pines, woodland, 8)
+	alone := freshRoom(t, filepath.Join(root, "objects"), record.Palette.Name, record.colors)
+	record.importInto(t, alone)
+
+	// Start with a copy of the saved crossing so the original stays usable on its own.
+	m, err := crossing.ReadConfig()
+	check(t, err)
+	p := freshRoom(t, filepath.Join(root, pines), record.Palette.Name, record.colors)
+	check(t, p.SaveConfig(m))
+	g, set := record.importInto(t, p)
+	m, err = p.ReadConfig()
+	check(t, err)
+	layers, err := tilemap.LoadLayers(*m.Tilemap, nil, nil, nil)
+	check(t, err)
+	check(t, layers.ResolveTileIDs(g))
+	var groups []tile.SheetGroup
+	for _, group := range record.Groups {
+		groups = append(groups, group.SheetGroup)
+	}
+	g, err = g.WithGroups(set, groups)
+	check(t, err)
+
+	// Compare map stamps with direct pixel copies from the two native PNGs.
+	base, err := png.Decode(bytes.NewReader(terrain))
+	check(t, err)
+	objects, err := png.Decode(bytes.NewReader(record.data))
+	check(t, err)
+	want := image.NewRGBA(base.Bounds())
+	draw.Draw(want, want.Bounds(), base, image.Point{}, draw.Src)
+	for _, group := range record.Groups {
+		if len(group.Places) == 0 {
+			continue
+		}
+		brush, next, err := tilemap.SheetStamp(g, set, group.Bounds(), tile.Identity, nil, false, false)
+		check(t, err)
+		g = next
+		for _, place := range group.Places {
+			at := image.Pt(place[0], place[1])
+			if !brush.Fits(at) {
+				t.Fatalf("%s outside Map at %v", group.Name, at)
+			}
+			brush.Paint(layers, at, false, func() {})
+			dest := image.Rectangle{Min: at.Mul(8), Max: at.Add(group.Bounds().Size()).Mul(8)}
+			draw.Draw(want, dest, objects, group.Bounds().Min.Mul(8), draw.Src)
+		}
+	}
+	render(t, pines, record.Scene, 256, 192, want.RGBAAt)
+	verifyRoom(t, p, g, layers, "pines", 326, want.RGBAAt)
+}
+
+func (record sheetRecord) importInto(t *testing.T, p project.Project) (tile.Project, tile.SetID) {
 	t.Helper()
 	m, err := p.ReadConfig()
 	check(t, err)
 	recipe := artwork.Recipe{
 		Name: record.Name, Native: true, Columns: record.Columns, Rows: record.Rows,
-		Optimize: true, Palette: colors, Slot: record.Palette.Slot,
+		Optimize: true, Palette: record.colors, Slot: record.Palette.Slot,
 	}
-	result, err := artwork.Convert(data, nil, recipe, nil)
+	result, err := artwork.Convert(record.data, nil, recipe, nil)
 	check(t, err)
 	if result.ColorRMSE != 0 || len(result.Ambiguities) != 0 {
 		t.Fatal("conversion changed the artwork")
 	}
+	before, _, err := m.Graphics()
+	check(t, err)
 	plan, err := tileset.PlanImport(m, tileset.Converted(result), nil)
 	check(t, err)
-	if len(plan.Changes) != 0 || plan.Stored != 0 {
-		t.Fatal("expected an allocated sheet with no map changes")
+	// The editor may defer allocation for the second sheet until a group is placed.
+	if len(plan.Changes) != 0 || (plan.Stored != 0 && !before.HasMovableTail()) {
+		t.Fatal("unexpected map changes or deferred patterns on import")
 	}
-	t.Logf("Sheet %+v, project %+v", result.Usage, plan.Budget)
+	t.Logf("%s %+v, stored %d, project %+v", record.Name, result.Usage, plan.Stored, plan.Budget)
 	check(t, p.SaveConfig(plan.Manifest))
 	p, err = project.Existing(p.Root)
 	check(t, err)
@@ -224,9 +295,9 @@ func importWoodland(t *testing.T, p project.Project, record sheetRecord, colors 
 	check(t, err)
 	preview, err := saved.Preview()
 	check(t, err)
-	for y := range 128 {
-		for x := range 128 {
-			if preview.RGBAAt(x, y) != pixel(x, y) {
+	for y := range record.Rows * tile.Side {
+		for x := range record.Columns * tile.Side {
+			if preview.RGBAAt(x, y) != record.pixel(x, y) {
 				t.Fatalf("reopened sheet differs at %d,%d", x, y)
 			}
 		}
@@ -254,7 +325,7 @@ func freshRoom(t *testing.T, folder, palette string, colors [tile.Colors]byte) p
 	return p
 }
 
-func verifyRoom(t *testing.T, p project.Project, g tile.Project, layers tilemap.Layers, name string, want func(int, int) color.RGBA) {
+func verifyRoom(t *testing.T, p project.Project, g tile.Project, layers tilemap.Layers, name string, maxSlots int, want func(int, int) color.RGBA) {
 	t.Helper()
 	m, err := p.ReadConfig()
 	check(t, err)
@@ -267,9 +338,17 @@ func verifyRoom(t *testing.T, p project.Project, g tile.Project, layers tilemap.
 	check(t, err)
 	cfg, err := reopened.ReadConfig()
 	check(t, err)
+	saved, _, err := cfg.Graphics()
+	check(t, err)
+	for _, sheet := range g.Catalog.Sheets {
+		got, ok := saved.SheetFor(sheet.Set)
+		if !ok || !slices.Equal(got.Groups, sheet.Groups) {
+			t.Fatalf("%s: groups on sheet %d changed after reopening", name, sheet.Set)
+		}
+	}
 	usage, err := cfg.BackgroundUsage()
 	check(t, err)
-	if usage.Slots > 222 {
+	if usage.Slots > maxSlots {
 		t.Fatalf("%s exceeds the reviewed pattern count: %+v", name, usage)
 	}
 	t.Logf("%s %+v", name, usage)

@@ -163,7 +163,9 @@ Open **romkit/build/website/index.html**. Rerun the last two commands after edit
 
 The [Woodland Crossing download](docs/tilesets/woodland-crossing/README.md) uses the bundled **Village daylight** palette. Each digit in [sheet.txt](docs/tilesets/woodland-crossing/sheet.txt) is a hexadecimal ink index. Spaces divide 16-pixel blocks. Each pair of digits in [scene.txt](docs/tilesets/woodland-crossing/scene.txt) selects a block by row and column. Keep the [catalog record](docs/tilesets/woodland-crossing/tileset.json) and its ordered SMS color values in sync with the art.
 
-Run `CGO_ENABLED=0 go test -count=1 -v ./docs/tilesets` to check the download, enlarged preview, saved sheet and both bridge lengths. After editing the source grids, append `-redraw-woodland` to regenerate the three PNGs. Review them at native size and rerun without the flag. See the [independent replay](docs/milestones/179-woodland-crossing.md#repeat-the-checks) before changing the recorded cartridge results.
+The [Woodland Pines record](docs/tilesets/woodland-pines/tileset.json) defines rectangular groups on its [objects sheet](docs/tilesets/woodland-pines/sheet.txt). Each entry in `places` gives a top-left column and row in 8 × 8 tiles on the crossing. An empty list keeps an alternate pose off the sample map.
+
+Run `CGO_ENABLED=0 go test -count=1 -v ./docs/tilesets` to check both native downloads, previews, saved sheets, bridge lengths and the combined scene. After editing the source grids, append `-redraw-woodland` to regenerate all six PNGs. Review them at native size and rerun without the flag. See the [bridge](docs/milestones/179-woodland-crossing.md#repeat-the-checks) and [paired scene](docs/milestones/182-outdoor-themes.md#repeat-the-checks) replays before changing the recorded cartridge results.
 
 ### Check the sitemap
 
