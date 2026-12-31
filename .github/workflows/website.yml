@@ -11,6 +11,8 @@ on:
       - 'docs/guides/red-suns/**'
       - 'docs/guides/tidewatch/**'
       - 'docs/images/frontend/map-1160.png'
+      - 'docs/images/frontend/library-browse-848.png'
+      - 'docs/images/frontend/group-colors-848.png'
       - '.github/workflows/website.yml'
 
 permissions:

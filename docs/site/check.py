@@ -127,6 +127,18 @@ def check_catalog(source):
     return len(records)
 
 
+def check_import_guide():
+    source = ROOT / "docs/tilesets"
+    original = BeautifulSoup(MARKDOWN.render((source / "README.md").read_text(encoding="utf-8")), "html.parser")
+    page = BeautifulSoup((OUTPUT / "import-tilesets.html").read_text(encoding="utf-8"), "html.parser")
+    if list(page.article.stripped_strings) != list(original.stripped_strings):
+        raise ValueError("Tile Set import instructions differ from the guide")
+    for before, after in zip(original.select("img"), page.article.select("img"), strict=True):
+        if (not after.get("alt") or before["alt"] != after["alt"]
+                or not cmp(source / before["src"], OUTPUT / after["src"], shallow=False)):
+            raise ValueError(f"Tile Set tutorial illustration changed: {before['src']}")
+
+
 def check_lesson(game, source):
     path = OUTPUT / game.page(source.name)
     lesson = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser").select_one("#lesson")
@@ -165,6 +177,7 @@ if __name__ == "__main__":
     check_sitemap(urls)
     print(f"Sitemap and robots.txt match {len(urls)} canonical pages.")
     count = check_catalog(ROOT / "docs/tilesets")
+    check_import_guide()
     print(f"Catalog, search data and {count} Tile Set downloads match the records.")
     install = BeautifulSoup((OUTPUT / "install.html").read_text(encoding="utf-8"), "html.parser")
     check_signing_policy(install)

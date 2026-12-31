@@ -80,7 +80,7 @@ def package_game(game):
         archive.writestr(ZipInfo(f"{game.folder}/LICENSE"), (ROOT / "LICENSE").read_bytes(), ZIP_DEFLATED)
 
 
-def read_guide(game, source):
+def read_markdown(source):
     doc = BeautifulSoup(MARKDOWN.render(source.read_text(encoding="utf-8")), "html.parser")
     # Match the heading fragments already used by the guide on GitHub.
     ids = set()
@@ -93,6 +93,11 @@ def read_guide(game, source):
             anchor = f"{slug}-{n}"
         heading["id"] = anchor
         ids.add(anchor)
+    return doc
+
+
+def read_guide(game, source):
+    doc = read_markdown(source)
     for a in doc.select("a[href]"):
         # Keep the repository guide's public links usable in an offline preview.
         if a["href"] == WEBSITE + "install.html":
@@ -301,7 +306,10 @@ def main():
     descriptions = {
         "index.html": "Draw, build and play Master System games in one desktop editor and emulator.",
         "install.html": "Download SMS Engine for Windows, macOS or Linux and try the complete Escape the Red Suns game.",
+        "import-tilesets.html": "Import a PNG or copy a Tile Set from the SMS Engine library. Check colors, place a named group in Map and reuse it in another project.",
     }
+    guide = read_markdown(ROOT / "docs/tilesets/README.md")
+    pages["import-tilesets.html"] = tilesets.import_guide(template(layout, "tilesets"), guide, OUTPUT)
     for name, doc, description in tilesets.pages(template(layout, "tilesets"), ROOT / "docs/tilesets", OUTPUT):
         pages[name] = doc
         descriptions[name] = description

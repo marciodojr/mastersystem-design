@@ -127,6 +127,41 @@ def render_sheet(card, detail, sheet, companion, folder, output):
             f'To follow the sample map, place the top left of {first["name"]} at column {x}, row {y}.')
 
 
+def import_guide(doc, guide, output):
+    # Use the same guide on GitHub and in the extracted website preview.
+    for link in guide.select('a[href$="/README.md"]'):
+        link["href"] = f'tileset-{Path(link["href"]).parent.name}.html'
+    for image in guide.select("img"):
+        src = image["src"]
+        # Reserve space before scrolling to a route below the fold.
+        with (SITE.parent / "tilesets" / src).open("rb") as f:
+            image["width"], image["height"] = unpack(">II", f.read(24)[16:])
+        if src.startswith("../images/frontend/"):
+            name = Path(src).name
+            dest = Path("images/frontend") / name
+            (output / dest).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(SITE.parent / "images/frontend" / name, output / dest)
+            image["src"] = dest.as_posix()
+        else:
+            image["src"] = "tilesets/" + src
+        image["loading"] = "lazy"
+
+    panel = doc.select_one("#tilesets")
+    panel["class"].append("import-guide")
+    nav = doc.new_tag("nav", attrs={"aria-label": "Import guide"})
+    back = doc.new_tag("a", href="tilesets.html")
+    back.string = "← All Tile Sets"
+    nav.append(back)
+    for heading in guide.select("h2"):
+        link = doc.new_tag("a", href="#" + heading["id"])
+        link.string = heading.get_text()
+        nav.append(link)
+    article = doc.new_tag("article")
+    article.append(guide)
+    panel.extend([nav, article])
+    return doc
+
+
 def pages(shell, source, output):
     records = read_records(source)
     markup = BeautifulSoup((SITE / "tilesets.html").read_text(encoding="utf-8"), "html.parser")

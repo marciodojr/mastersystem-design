@@ -165,6 +165,8 @@ Add a folder under [docs/tilesets](docs/tilesets/) named for a stable lowercase 
 
 Run the [preview commands](#preview-the-course-website) and `romkit/build/site-env/bin/python -m unittest discover -s docs/site`. In the extracted preview, open **Tile Sets**, search for “bridge”, select **Woodland**, follow the result and save the PNG. Compare the file with the source. Return to the catalog, try a missing object and choose **Clear filters**. With JavaScript off, follow each card and save the image from its download link. See [milestone 180](docs/milestones/180-tile-set-catalog.md) for the browser checks.
 
+Edit the [illustrated import tutorial](docs/tilesets/README.md) once for the repository and website. Under **How to import**, test both **From a PNG** and **From the library** in the extracted preview. The website renders the Markdown as `import-tilesets.html`, rewrites the sheet links and copies the referenced editor images. Include any additional source images in the [website workflow](.github/workflows/website.yml). See the [library round trip](docs/milestones/181-import-tile-sets.md#verification).
+
 ### Check Woodland Crossing
 
 The [Woodland Crossing download](docs/tilesets/woodland-crossing/README.md) uses the bundled **Village daylight** palette. Each digit in [sheet.txt](docs/tilesets/woodland-crossing/sheet.txt) is a hexadecimal ink index. Spaces divide 16-pixel blocks. Each pair of digits in [scene.txt](docs/tilesets/woodland-crossing/scene.txt) selects a block by row and column. Keep the [catalog record](docs/tilesets/woodland-crossing/tileset.json) and its ordered SMS color values in sync with the art.

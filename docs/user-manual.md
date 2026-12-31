@@ -450,7 +450,12 @@ In **Log**, open the dropdown on the right of the secondary toolbar and check an
 
 ## Import artwork into Tiles
 
-In the website preview, choose **Tile Sets**. Search for an object such as “bridge” or “fox” and select a theme. Open a result to check its grid, palette and group coordinates. **Download PNG** saves the original sheet. If your browser opens the image, save it at its original size. Choose **How to import** for the steps in SMS Engine. With JavaScript disabled, browse the full list and open a sheet directly.
+The [illustrated Tile Set tutorial](tilesets/README.md) covers two starting points.
+
+- **[From the library](tilesets/README.md#from-the-library)**. In **Tiles → Library → Browse**, select a bundled or previously published sheet, preview its colors and choose **Import set and open in Editor**. The editable copy includes any saved groups. Import leaves your game palette slots and map unchanged.
+- **[From a PNG](tilesets/README.md#from-a-png)**. In the website preview, choose **Tile Sets** and search for “bridge” or “fox”. Open a result to check its grid, palette and group coordinates. **Download PNG** saves the original sheet. If your browser opens the image, save it at its original size. Choose **Tiles → Import** in SMS Engine.
+
+To use the same groups in another project, [publish a copy to your library](tilesets/README.md#reuse-a-sheet-in-another-project). Downloading the PNG alone leaves your library unchanged.
 
 Try [Woodland Crossing](tilesets/woodland-crossing/README.md) to download a sheet, match its colors with a bundled palette and place a timber bridge in a new map. Use [Woodland Pines](tilesets/woodland-pines/README.md) to plant pines and berry bushes, then place a fox on the bank. Both sheets use **Village daylight** in slot 0.
 

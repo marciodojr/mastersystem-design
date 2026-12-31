@@ -96,6 +96,28 @@ class TestTileSets(TestCase):
                 self.assertNotIn("data-local", link.attrs)
                 self.assertEqual(link["href"], "tilesets/woodland-crossing/woodland-crossing.png")
 
+    def test_import_guide_links_both_routes_and_preserves_offline_images(self):
+        self.add_sheet("woodland-pines")
+        pages = self.render()
+        layout = (build.SITE / "layout.html").read_text(encoding="utf-8")
+        guide = build.read_markdown(build.ROOT / "docs/tilesets/README.md")
+        doc = tilesets.import_guide(build.template(layout, "tilesets"), guide, self.site)
+        (self.site / "import-tilesets.html").write_text(str(doc), encoding="utf-8")
+        check.check_import_guide()
+        for anchor in ("from-a-png", "from-the-library", "reuse-a-sheet-in-another-project"):
+            self.assertIsNotNone(doc.article.find(id=anchor))
+            for page in pages.values():
+                self.assertIsNotNone(page.find("a", href="import-tilesets.html#" + anchor))
+        self.assertIn("Import set and open in Editor", doc.article.get_text())
+        self.assertIsNotNone(doc.article.find("a", href="tileset-woodland-crossing.html"))
+        self.assertIsNotNone(doc.article.find("a", href="tileset-woodland-pines.html"))
+        for image in doc.article.select("img"):
+            self.assertGreater(int(image["height"]), 0)
+            self.assertGreater(int(image["width"]), 0)
+        (self.site / "images/frontend/library-browse-848.png").write_bytes(b"wrong")
+        with self.assertRaisesRegex(ValueError, "illustration changed"):
+            check.check_import_guide()
+
     def test_reject_changed_download(self):
         self.render()
         (self.site / "tilesets/woodland-crossing/woodland-crossing.png").write_bytes(b"wrong PNG")
