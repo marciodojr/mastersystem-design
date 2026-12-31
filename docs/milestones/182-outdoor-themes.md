@@ -17,30 +17,32 @@
 
 ## Seaside
 
-![Stone steps lead down to the beach and a fishing pier. A striped sailboat and a rowboat float on opposite sides of the landing.](../tilesets/seaside-pier/scene.png)
+![A seagull stands on a rock beside the rowboat. Another flies over the water between the pier and a sailboat.](../tilesets/seaside-pier/scene.png)
 
-[Seaside Shore](../tilesets/seaside-shore/README.md) uses **Design review**. The [layout](../tilesets/seaside-shore/scene.txt) joins straight surf to inside and outside bends. Two stair sections connect the grass to the sand. [Seaside Pier](../tilesets/seaside-pier/README.md) adds 12 groups in 16 placements. The entrance crosses the surf. Three repeats of the span connect it to the landing. The combined room used **293 of 448 slots**, leaving **155 free**.
+[Seaside Shore](../tilesets/seaside-shore/README.md) uses **Design review**. The [layout](../tilesets/seaside-shore/scene.txt) joins straight surf to inside and outside bends. Two stair sections connect the grass to the sand. [Seaside Pier](../tilesets/seaside-pier/README.md) adds 17 groups in 21 placements. The entrance crosses the surf. Three repeats of the span connect it to the landing. The perched and flying seagulls each fit a 4 × 4 group. Three rock groups distinguish beach boulders, tall sea stacks and a low reef. The combined room used **351 of 448 slots**, leaving **97 free**.
 
 ## Desert
 
-![A striped tent overlooks an oasis between sandstone cliffs. Date palms flank the water and a pack camel stands on the right.](../tilesets/desert-oasis/scene.png)
+![Two pyramids stand on the canyon rim. Red and blue scorpions flank the pool below.](../tilesets/desert-oasis/scene.png)
 
-[Desert Canyon](../tilesets/desert-canyon/README.md) uses **Village daylight**. Its [layout](../tilesets/desert-canyon/scene.txt) closes a pool with curved banks, repeats the sandstone ledges around three sides and joins two blocks to form a dune. [Desert Oasis](../tilesets/desert-oasis/README.md) adds 10 groups in 12 placements. Both sizes of palm, the tent, well, pots and camel sit on dry sand. The combined room used **274 of 448 slots**, leaving **174 free**.
+[Desert Canyon](../tilesets/desert-canyon/README.md) uses **Village daylight**. Its [layout](../tilesets/desert-canyon/scene.txt) closes a pool with curved banks, repeats the sandstone ledges around three sides and joins two blocks to form a dune. [Desert Oasis](../tilesets/desert-oasis/README.md) adds 14 groups in 16 placements. The two pyramids use the gold of the plateau. The scorpions face opposite directions on the orange sand below. The combined room used **321 of 448 slots**, leaving **127 free**.
 
 ## Import and catalog checks
 
-SMS Engine at `51506d64` with the new assets and tests imported each sheet at original size. The editor project tests saved and reopened the sheets and maps. The CLI independently converted each new PNG, replayed the recipe and inspected the saved sheet. The previews matched the native PNGs byte for byte. There were no color errors, palette ties or map changes on import.
+The expanded Seaside and Desert object sheets keep the first eight tile rows and all original group rectangles from `5cf503c7`. Four new rows bring each sheet to 128 × 96 pixels. The left cactus moved up one tile on the sample map to clear the red scorpion.
+
+SMS Engine at `5cf503c7` with the revised assets and tests imported each sheet at original size. The editor project tests saved and reopened the sheets and maps. The CLI independently converted each new PNG, replayed the recipe and inspected the saved sheet. The previews matched the native PNGs byte for byte. There were no color errors, palette ties or map changes on import.
 
 | Native sheet | Tiles | Exact patterns | Optimized patterns | Bytes saved | Slots used alone, including blank |
 |---|---|---|---|---|---|
 | [Seaside Shore](../tilesets/seaside-shore/seaside-shore.png) | 16 × 12 | 173 | 173 | 0 | 174 |
-| [Seaside Pier](../tilesets/seaside-pier/seaside-pier.png) | 16 × 8 | 123 | 121 | 64 | 122 |
+| [Seaside Pier](../tilesets/seaside-pier/seaside-pier.png) | 16 × 12 | 181 | 179 | 64 | 180 |
 | [Desert Canyon](../tilesets/desert-canyon/desert-canyon.png) | 16 × 12 | 166 | 164 | 64 | 165 |
-| [Desert Oasis](../tilesets/desert-oasis/desert-oasis.png) | 16 × 8 | 115 | 110 | 160 | 111 |
+| [Desert Oasis](../tilesets/desert-oasis/desert-oasis.png) | 16 × 12 | 163 | 158 | 160 | 159 |
 
-Reviewed the joins at native size and enlarged. The tests stamp the named terrain features as units and compare the result against the block layout. They then import the objects into a copy of the saved terrain, stamp the listed groups and check the result against direct copies from the two PNGs. The three Woodland builds retained their recorded digests.
+Reviewed the joins at native size and enlarged. The tests stamp the named terrain features as units and compare the result against the block layout. They then import the objects into a copy of the saved terrain, stamp the listed groups and check the result against direct copies from the two PNGs. The three Woodland builds and both terrain-only builds retained their recorded digests.
 
-In Chrome, “boat”, “palm” and “fox” each returned the correct objects sheet with all themes selected and with its own theme selected. Switching to an unrelated theme gave zero results. **Clear filters** restored all six. Checked the local file preview at 1180 × 900 and HTTP at 390 × 844, including all six detail pages and PNGs with JavaScript enabled and disabled. The [website checks](../../CONTRIBUTING.md#preview-the-course-website) verified six downloads and 29 canonical pages in the sitemap.
+In Chrome, “seagull”, “rocks”, “pyramid”, “scorpion”, “boat”, “palm” and “fox” each returned the correct objects sheet with all themes selected and with its own theme selected. Switching to an unrelated theme gave zero results. **Clear filters** restored all six. Catalog cards show the full image, including the new bottom rows. Checked the local file preview at 1180 × 900 and HTTP at 390 × 844, including all six detail pages and PNGs with JavaScript enabled and disabled. The [website checks](../../CONTRIBUTING.md#preview-the-course-website) verified six downloads and 29 canonical pages in the sitemap.
 
 ## Repeat the checks
 
@@ -60,9 +62,9 @@ done
 | 32 KiB ROM | SHA-256 of both builds | Kit checksum |
 |---|---|---|
 | Shore | `0d93f30a2e897c5c2cc6139a37ec4794a32e5ab1d194d9ab155d263d299323ce` | `4a04` |
-| Pier | `04b767c2e957dd50bc9782fb3daa51cbf250214b695a14ceb9662446d7a0be52` | `4991` |
+| Pier | `6e360cd8f3c89470b4bcf186dcf2db3e6750046a168dad19f180a743001d52bd` | `b8a0` |
 | Canyon | `1945ffe335be30889b232236158f49b043a6a4df34b045fd4d01bc57dc371745` | `0fdd` |
-| Oasis | `8073bae4b95d2e80a882b6422c4bd15fc171393a63310d6043b913258a770a2f` | `e67a` |
+| Oasis | `dac6becdcc528e4a328789ce35c259411d3b4c4f67aed5d90ec129c4e2dfd344` | `7ff9` |
 
 SMS Engine matched the terrain and paired maps after 100 frames and after a reset and another 100 frames. Genesis Plus GX v1.7.4 20221128 used Master System II, NTSC-U, BIOS off and overscan off. Each capture matched all 49,152 pixels of the corresponding `scene.png` after RGB565 conversion. All four recordings were silent. These were automated checks. The new scenes have not been tested on physical hardware or by an independent reader.
 

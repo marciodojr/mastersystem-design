@@ -4,10 +4,10 @@
   "theme": "Seaside",
   "type": "Objects",
   "companion": "seaside-shore",
-  "tags": ["jetty", "dock", "pier", "fishing", "net", "boats", "sailboat", "rowboat", "buoy", "gull", "crab", "parasol"],
-  "description": "Extend a timber pier one span at a time. Moor a rowboat by the landing and hang a fishing net to dry on shore.",
+  "tags": ["jetty", "dock", "pier", "fishing", "net", "boats", "sailboat", "rowboat", "buoy", "gull", "crab", "parasol", "seagulls", "rocks", "boulders", "sea stacks", "reef"],
+  "description": "Build a timber pier between the boats. Set a seagull on a rock, send another soaring over the water and line the beach with boulders.",
   "columns": 16,
-  "rows": 8,
+  "rows": 12,
   "tileSize": 8,
   "palette": {
     "name": "Design review",
@@ -17,8 +17,8 @@
   "download": "seaside-pier.png",
   "preview": "preview.png",
   "scene": "scene.png",
-  "sceneAlt": "A wooden pier divides a striped sailboat and a rowboat. A fishing net, crabs and a parasol line the beach.",
-  "sheetAlt": "Jetty entrance, span and landing, two boats, a buoy, gull, crab, fish, wake, net and striped parasol.",
+  "sceneAlt": "A gull perches on a rock beside a wooden pier. Another flies between the sailboat and pier. A fishing net, crabs, a parasol and boulders line the beach.",
+  "sheetAlt": "Pier sections, two boats, buoy, distant gull, crab, fish, wake, fishing net, parasol, perched and flying seagulls, sea stacks, beach rocks and reef rocks.",
   "groups": [
     {"id": 1, "name": "Jetty entrance", "x": 0, "y": 0, "width": 4, "height": 4, "places": [[14, 8]]},
     {"id": 2, "name": "Pier span", "x": 0, "y": 4, "width": 4, "height": 2, "places": [[14, 12], [14, 14], [14, 16]]},
@@ -31,7 +31,12 @@
     {"id": 9, "name": "Fish", "x": 12, "y": 3, "width": 2, "height": 1, "places": [[13, 22]]},
     {"id": 10, "name": "Wake", "x": 14, "y": 3, "width": 2, "height": 1, "places": [[22, 19]]},
     {"id": 11, "name": "Fishing net", "x": 8, "y": 4, "width": 4, "height": 4, "places": [[2, 6]]},
-    {"id": 12, "name": "Parasol", "x": 12, "y": 4, "width": 4, "height": 4, "places": [[18, 5]]}
+    {"id": 12, "name": "Parasol", "x": 12, "y": 4, "width": 4, "height": 4, "places": [[18, 5]]},
+    {"id": 13, "name": "Perched seagull", "x": 0, "y": 8, "width": 4, "height": 4, "places": [[28, 18]]},
+    {"id": 14, "name": "Sea stacks", "x": 4, "y": 8, "width": 4, "height": 4, "places": [[0, 17]]},
+    {"id": 15, "name": "Flying seagull", "x": 8, "y": 8, "width": 4, "height": 4, "places": [[9, 12]]},
+    {"id": 16, "name": "Beach rocks", "x": 12, "y": 8, "width": 4, "height": 2, "places": [[24, 6]]},
+    {"id": 17, "name": "Reef rocks", "x": 12, "y": 10, "width": 4, "height": 2, "places": [[25, 13]]}
   ],
   "creator": "SMS Engine contributors",
   "license": "MIT"

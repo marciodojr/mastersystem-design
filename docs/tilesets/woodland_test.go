@@ -138,15 +138,15 @@ func TestWoodlandCrossing(t *testing.T) {
 	if len(record.Groups) != 1 || len(record.Groups[0].Places) != 1 {
 		t.Fatal("expected one bridge group and placement")
 	}
-	verifyPair(t, record, "crossing", "pines", 222, 326)
+	verifyPair(t, record, "crossing", "pines", 8, 222, 326)
 }
 
 func TestSeaside(t *testing.T) {
-	verifyPair(t, loadSheet(t, "seaside-shore", "seaside-pier", 12), "shore", "pier", 174, 293)
+	verifyPair(t, loadSheet(t, "seaside-shore", "seaside-pier", 12), "shore", "pier", 12, 174, 351)
 }
 
 func TestDesert(t *testing.T) {
-	verifyPair(t, loadSheet(t, "desert-canyon", "desert-oasis", 12), "canyon", "oasis", 165, 274)
+	verifyPair(t, loadSheet(t, "desert-canyon", "desert-oasis", 12), "canyon", "oasis", 12, 165, 321)
 }
 
 func outputDir() string {
@@ -156,7 +156,7 @@ func outputDir() string {
 	return os.Getenv("SMS_WOODLAND_OUTPUT")
 }
 
-func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, baseSlots, pairSlots int) {
+func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, objectRows, baseSlots, pairSlots int) {
 	t.Helper()
 	blocks := strings.Fields(string(read(t, record.ID, "scene.txt")))
 	if len(blocks) != 16*12 {
@@ -224,7 +224,7 @@ func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, bas
 	}
 	verifyRoom(t, p, g, layers, baseName, baseSlots, scene)
 	t.Run(record.Companion, func(t *testing.T) {
-		objects := loadSheet(t, record.Companion, record.ID, 8)
+		objects := loadSheet(t, record.Companion, record.ID, objectRows)
 		if objects.colors != record.colors {
 			t.Fatal("mismatched companion palette")
 		}
