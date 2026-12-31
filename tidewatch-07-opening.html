@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="dark" name="color-scheme"/>
+<meta content="#101521" name="theme-color"/>
+<title>7 · Design a wave in Go · SMS Engine</title>
+<link href="favicon.ico" rel="icon" sizes="16x16 32x32 48x48"/>
+<link href="icons/icon-16.png" rel="icon" sizes="16x16" type="image/png"/>
+<link href="icons/icon-32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="icons/icon-48.png" rel="icon" sizes="48x48" type="image/png"/>
+<link href="icons/icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
+<link href="icons/icon-512.png" rel="icon" sizes="512x512" type="image/png"/>
+<link href="icons/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180"/>
+<link href="website.css" rel="stylesheet"/>
+<link href="https://omg.xyz.br/tidewatch-07-opening.html" rel="canonical"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." name="description"/><meta content="SMS Engine" property="og:site_name"/><meta content="article" property="og:type"/><meta content="https://omg.xyz.br/tidewatch-07-opening.html" property="og:url"/><meta content="7 · Design a wave in Go · SMS Engine" property="og:title"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." property="og:description"/><meta content="https://omg.xyz.br/icons/sms-engine.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="https://omg.xyz.br/icons/sms-engine-square.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="630" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="summary_large_image" name="twitter:card"/><meta content="7 · Design a wave in Go · SMS Engine" name="twitter:title"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." name="twitter:description"/><meta content="https://omg.xyz.br/icons/sms-engine-wide.png" name="twitter:image"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." name="twitter:image:alt"/></head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.27.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside><a href="tutorials.html">Switch to Escape the Red Suns →</a>
+<details class="syllabus" open="">
+<summary>Tidewatch</summary>
+<nav aria-label="Course"><a href="tidewatch.html">Play first</a><a href="tidewatch-01-pier.html">1 · Draw a route and defend it</a><a href="tidewatch-02-towers.html">2 · Choose a tower</a><a href="tidewatch-03-enemies.html">3 · Read the next wave</a><a href="tidewatch-04-upgrades.html">4 · Specialize a tower</a><a href="tidewatch-05-items.html">5 · Pack for a siege</a><a href="tidewatch-06-fleet.html">6 · Bring the fleet home</a><a aria-current="page" href="tidewatch-07-opening.html">7 · Design a wave in Go</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#make-a-copy-called-long-pier">Make a copy called Long Pier</a></li><li><a href="#follow-one-skitter-into-the-wave">Follow one Skitter into the wave</a></li><li><a href="#run-the-original-wave">Run the original wave</a></li><li><a href="#change-the-distance-and-the-price">Change the distance and the price</a></li><li><a href="#fix-a-broken-name-in-log">Fix a broken name in Log</a></li><li><a href="#compare-the-two-runs">Compare the two runs</a></li><li><a href="#return-to-practice">Return to Practice</a></li><li><a href="#recover-the-experiment">Recover the experiment</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Seven lessons and a 30-wave campaign. Choose Tidewatch on Welcome to set up your own Practice project.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 7 of 7</p>
+<div id="lesson"><h1 id="7--design-a-wave-in-go">7 · Design a wave in Go</h1>
+<p><a href="tidewatch.html">Tidewatch</a> · <a href="tidewatch-06-fleet.html">Bring the fleet home</a> · <a href="#recover-the-experiment">Recover the experiment</a></p>
+<p>What happens if you give the first Skitter twice as much of a head start? On the left, four Skitters march in a tight line. On the right, the leader reaches the same plank while the fourth Skitter is still waiting to enter.</p>
+<details class="recording"><summary>recording</summary><img alt="Two runs with the same Bolt at the bend. The right column spreads out, the last Skitter falls later and the player finishes with one fewer coin." height="500" loading="lazy" src="tidewatch/images/07-opening/opening.gif" width="1060"/></details>
+<p><em>Both players use the same buttons. Watch the road just below the empty pad, then compare the coin counters. The recording skips some of the waiting between shots.</em></p>
+<p>In this lesson you'll change two numbers in <strong>Visual Studio Code</strong> or any <strong>plain-text editor</strong>. SMS Engine includes the compiler. You can skip the terminal, Go installation and editor extensions.</p>
+<h2 id="make-a-copy-called-long-pier">Make a copy called Long Pier</h2>
+<ol>
+<li>Open <strong>Practice</strong> after <a href="tidewatch-06-fleet.html">Lesson 6</a>. In <strong>Entities</strong>, select <strong>Skitter</strong>. Look for <strong>Animation · Patter</strong> under <strong>Graphic</strong> and <strong>Lantern Pier (1,14)</strong> under <strong>Used in maps</strong>. Check your pennant in <strong>Tiles → Editor → Fleet</strong> and choose <strong>Save</strong>.</li>
+<li>Choose <strong>Open folder → Save a project copy</strong>. Type <strong>Long Pier</strong> in <strong>Project name</strong>. Take note of the parent folder. If the name is taken, use a fresh name. Choose <strong>Save a copy</strong>.</li>
+<li>Look at the bottom left. The original is still open. Choose <strong>Open folder</strong> and select <strong>Long Pier</strong> under <strong>Recent projects</strong>. Check the name again.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Save Practice 06 as Long Pier, return to Welcome and open Long Pier from Recent projects." height="702" loading="lazy" src="tidewatch/images/07-opening/duplicate.gif" width="928"/></details>
+<p><em>This example starts from a recovered Practice 06. A project you've used since Lesson 1 can simply be called Practice.</em></p>
+<ol start="4">
+<li>In VS Code choose <strong>File → Open File</strong>. In another editor use <strong>File → Open</strong>. Browse to <strong>Long Pier → cmd → opening.go</strong>. Check that the path includes <strong>Long Pier</strong>. You can stay in Restricted Mode in VS Code.</li>
+<li>Find these three lines between <code>const (</code> and <code>)</code>. A constant gives a value a name. Text after <code>//</code> is a note for the reader.</li>
+</ol>
+<pre><code class="language-go">openingGroup = runners // PIER 01 uses the Skitter walk
+openingGap   = 20      // pixels of road before the next Skitter
+piercePrice  = 1       // coins for Pierce wherever it is sold
+</code></pre>
+<p><strong>Missing opening.go?</strong> An earlier preview may lack these rules. <a href="tidewatch-06-fleet.html#recover-the-fleet">Recover Lesson 6</a> in SMS Engine v1.27.0 or later and make a new copy. Keep your older project for its artwork.</p>
+<h2 id="follow-one-skitter-into-the-wave">Follow one Skitter into the wave</h2>
+<p>The entity you saved in <a href="tidewatch-03-enemies.html#give-skitter-the-new-walk">Lesson 3</a> supplies the walk. The wave decides how many times to use it. Open these files in the same <strong>cmd</strong> folder. Use <strong>Ctrl+F</strong> or <strong>Command+F</strong> on Mac to find each name. Press <strong>Esc</strong> to close Find.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Look in</th>
+<th>Find</th>
+<th>What to follow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>walk.go</strong></td>
+<td><code>readWalk</code></td>
+<td><code>Markers</code> locates the one Skitter at the entrance. <code>Walkers</code> supplies its two Patter poses and their durations.</td>
+</tr>
+<tr>
+<td><strong>scout.go</strong></td>
+<td><code>runners</code></td>
+<td>This is the game's name for the Skitter group. Its number is 1. The <code>groups</code> list starts at zero, so the second number, <strong>4</strong>, is the group size.</td>
+</tr>
+<tr>
+<td><strong>voyage.go</strong></td>
+<td><code>firstGroup</code></td>
+<td>The list starts with a spare zero for practice. The next entry, <code>openingGroup</code>, is <strong>PIER 01</strong>. In <code>brief</code> the game reads that entry into <code>trial</code>.</td>
+</tr>
+<tr>
+<td><strong>game.go</strong></td>
+<td><code>groups[trial]</code></td>
+<td><code>start</code> sends the first walker. In <code>walk</code>, <code>stage == 1</code> selects <code>openingGap</code>. The next walker enters once the previous one has walked that many pixels or has fallen.</td>
+</tr>
+<tr>
+<td><strong>display.go</strong></td>
+<td><code>steps[stride]</code></td>
+<td>Each walking Skitter uses the current pose from the saved animation.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Return to <strong>opening.go</strong>. Leave <strong>manifest_assets.go</strong> alone. SMS Engine generates that file from the project and can replace it during a build.</p>
+<h2 id="run-the-original-wave">Run the original wave</h2>
+<p>Use this sequence for <strong>every</strong> comparison. Release each key and wait for the new prompt. Z is Button 1 and X is Button 2.</p>
+<ol>
+<li>In <strong>Long Pier</strong>, choose <strong>Emulator → Build &amp; Play</strong>. From the empty left pad press <strong>X</strong>. Wait for <strong>PIER 01</strong>, <strong>11</strong> coins and <strong>REFIT</strong>.</li>
+<li>Press <strong>Z, Z</strong> for a Bolt at the bend. From <strong>START</strong> press <strong>Left</strong>, then <strong>Up</strong>. Read the price beside <strong>PIERCE</strong>. It should be <strong>1</strong>.</li>
+<li>Press <strong>Z</strong> to buy. You have <strong>4</strong> coins. Press <strong>Right</strong> for <strong>START</strong>, then <strong>Z</strong> to launch. Leave the second pad empty.</li>
+<li>Watch the last Skitter enter. At <strong>WIN</strong> check for <strong>8</strong> coins and both hearts. Choose <strong>Pause</strong> on the emulator toolbar.</li>
+</ol>
+<h2 id="change-the-distance-and-the-price">Change the distance and the price</h2>
+<p>A plank is eight pixels wide. A gap of 20 pixels gives the leader two and a half planks before the next Skitter enters. At 40 it gets five. The Bolt still fires at the same rate. Pierce can hit a second target only when another walker is in range.</p>
+<p><strong>Predict the outcome.</strong> Will the last walker enter sooner or later? If Pierce costs one more coin and you still stop all four Skitters, how many coins will you take home?</p>
+<ol>
+<li>Switch to <strong>Long Pier → cmd → opening.go</strong>. Double-click <strong>20</strong> beside <code>openingGap</code> and type <strong>40</strong>. Double-click <strong>1</strong> beside <code>piercePrice</code> and type <strong>2</strong>.</li>
+<li>Press <strong>Ctrl+S</strong> or <strong>Command+S</strong> on Mac in the text editor. Keep the <strong>.go</strong> extension. Check the three lines against this result.</li>
+</ol>
+<pre><code class="language-go">openingGroup = runners // PIER 01 uses the Skitter walk
+openingGap   = 40      // pixels of road before the next Skitter
+piercePrice  = 2       // coins for Pierce wherever it is sold
+</code></pre>
+<details class="recording"><summary>recording</summary><img alt="In Long Pier's opening.go select 20 and type 40, then replace Pierce's 1 with 2 and save." height="702" loading="lazy" src="tidewatch/images/07-opening/write.gif" width="928"/></details>
+<p><em>Only the first campaign wave gets this gap. The price follows Pierce into every shop that sells the upgrade. Chisel still costs one coin.</em></p>
+<h2 id="fix-a-broken-name-in-log">Fix a broken name in Log</h2>
+<ol>
+<li>Try one deliberate mistake. Double-click <code>runners</code>, type <code>runnners</code> with <strong>three</strong> n's and save in the text editor. Return to <strong>Emulator → Build &amp; Play</strong>.</li>
+<li>Click <strong>Log</strong>. Find the latest <strong>ERROR</strong> row. In the example, <code>opening.go:7:17</code> means file <strong>opening.go</strong>, line <strong>7</strong>, column <strong>17</strong>. Your line may differ. The message <code>undefined: runnners</code> means Go couldn't find a group with that spelling.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Introduce the extra n, save, try Build &amp; Play and find the misspelled group and file in Log." height="702" loading="lazy" src="tidewatch/images/07-opening/typo.gif" width="928"/></details>
+<p><em>The paused game can still show the previous build. Check Log before judging your new rules.</em></p>
+<ol start="3">
+<li>Switch to <strong>opening.go</strong> and replace <code>runnners</code> with <code>runners</code>. Keep <strong>40</strong> and <strong>2</strong>. Save again. Return to <strong>Emulator → Build &amp; Play</strong> and wait for the six-coin pier.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Correct the group to runners, save, switch back to Emulator and rebuild Long Pier successfully." height="702" loading="lazy" src="tidewatch/images/07-opening/mend.gif" width="928"/></details>
+<p><em>The opening board still looks the same. The new rules take effect when you enter the campaign and buy Pierce.</em></p>
+<h2 id="compare-the-two-runs">Compare the two runs</h2>
+<p>Repeat <a href="#run-the-original-wave">the original inputs</a> starting from the rebuilt six-coin board. Stop at <strong>PIERCE</strong> to read the new price. After the first Skitter passes the empty pad, look back toward the entrance.</p>
+<details class="recording"><summary>recording</summary><img alt="In Long Pier, press X, build at the bend, choose Pierce for two coins and launch with three coins left." height="702" loading="lazy" src="tidewatch/images/07-opening/pricecheck.gif" width="928"/></details>
+<p><em>Check for the arrow badge you made in Lesson 4. The counter at the top names all four Skitters even before they enter.</em></p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Practice</th>
+<th>Long Pier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Price of Pierce</td>
+<td>1 coin</td>
+<td>2 coins</td>
+</tr>
+<tr>
+<td>After buying Bolt and Pierce</td>
+<td>4 coins</td>
+<td>3 coins</td>
+</tr>
+<tr>
+<td>When the leader is about halfway along the straight</td>
+<td>Four Skitters on the road</td>
+<td>Three on the road, one waiting</td>
+</tr>
+<tr>
+<td>After four kills</td>
+<td>8 coins and two hearts</td>
+<td>7 coins and two hearts</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each kill earns one coin. The wider gap delays the last kill. The extra coin you spent explains the final balance. Press <strong>Z</strong> at the result to retry. Both versions return to eleven coins and two empty pads.</p>
+<p><strong>Try one change at a time.</strong> Put only <code>piercePrice</code> back to <strong>1</strong>. Save, rebuild and repeat. You should see the wide gaps and finish with <strong>8</strong> coins. Now put the price back to <strong>2</strong> and change only the gap to <strong>20</strong>. The tight group returns and you finish with <strong>7</strong>. Restore <strong>40</strong> and <strong>2</strong> and save.</p>
+<h2 id="return-to-practice">Return to Practice</h2>
+<ol>
+<li>Pause, close the file in your text editor and return to <strong>Open folder → Tidewatch → Open Practice</strong>. Check the name at the bottom left. Look for your painted Fleet pennant and Skitter's <strong>Patter</strong> walk.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Pause the seven-coin victory in Long Pier and return through Tidewatch to Practice 06. Skitter still has the Patter animation." height="702" loading="lazy" src="tidewatch/images/07-opening/back.gif" width="928"/></details>
+<p><em>The Practice shortcut still leads to the project you copied. Recovering a lesson changes that shortcut.</em></p>
+<ol start="2">
+<li>Open that original project's <strong>cmd → opening.go</strong> in your text editor. Check for <code>runners</code>, <strong>20</strong> and <strong>1</strong>. Rebuild in SMS Engine and repeat the same wave. The four Skitters should bunch up again and leave you <strong>8</strong> coins.</li>
+<li>Reopen <strong>Long Pier</strong> from <strong>Recent projects</strong>. Open its file again and check <strong>40</strong> and <strong>2</strong>. To share the experiment, save the code and project, then use <strong>Save a project copy</strong> and share the whole new folder. The private library holds reusable art and sound. The wave rules travel with the project.</li>
+</ol>
+<h2 id="recover-the-experiment">Recover the experiment</h2>
+<p>Choose <strong>Open folder → Tidewatch → … → Recover Tidewatch → 7 · Design a wave in Go</strong>. Choose <strong>Open as new practice</strong> with an unused name. This moves the Practice shortcut to a fresh project with the Lesson 6 artwork, the <strong>40</strong>-pixel gap and <strong>2</strong>-coin Pierce. Earlier projects stay in <strong>Recent projects</strong>. To start from <strong>20</strong> and <strong>1</strong> again, recover <strong>6 · Bring the fleet home</strong>.</p>
+<p><a href="tidewatch.html">Return to Tidewatch</a> · <a href="tidewatch-06-fleet.html#start-the-voyage">Try the full campaign</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/smsengine-workspace.md">Build and play in SMS Engine</a></p>
+</div>
+<div class="links" id="paging"><a href="tidewatch-06-fleet.html">← 6 · Bring the fleet home</a><a class="button" href="tidewatch.html">Course home →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.27.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

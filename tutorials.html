@@ -21,14 +21,14 @@
 <div class="wrap row">
 <a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
 <nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
-<span class="badge">v1.26.0</span>
+<span class="badge">v1.27.0</span>
 </div>
 </header>
 <main>
 
 
 <section class="wrap tutorial" id="tutorials">
-<aside>
+<aside><a href="tidewatch.html">Switch to Tidewatch →</a>
 <details class="syllabus" open="">
 <summary>Escape the Red Suns</summary>
 <nav aria-label="Course"><a aria-current="page" href="tutorials.html">Play first</a><a href="01-palettes.html">1 · Palettes</a><a href="02-tiles.html">2 · Tiles</a><a href="03-maps.html">3 · Maps</a><a href="04-sprites-and-animations.html">4 · Sprites and animations</a><a href="05-entities.html">5 · Entities</a><a href="06-sounds.html">6 · Sounds</a><a href="from-editor-to-go.html">7 · Go code</a></nav>
@@ -51,13 +51,13 @@
 <p><strong>What do I need?</strong> Lessons 1–6 use <strong>SMS Engine</strong> alone. In <a href="from-editor-to-go.html">Lesson 7</a>, you’ll save two lines of Go in <strong>VS Code</strong> or a plain-text editor you already have. To play the finished version first, get the <strong>Red Suns project</strong> too. You can skip straight to <a href="#set-up-your-own-copies">Set up your own copies</a> after installing the app.</p>
 <ol>
 <li>On the SMS Engine website, choose <a href="install.html"><strong>Install</strong></a>. Pick the package for your operating system and processor, extract it and launch the app. If you already have this version, keep it. The library, starter projects and Go compiler are included. VS Code is a separate app.</li>
-<li>For this flight, get the <a download="red-suns-complete-game.zip" href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.26.0/red-suns-complete-game.zip">complete-game project</a> from <strong>Install → Play first</strong>. Extract <strong>red-suns-complete-game.zip</strong> with your computer’s file manager into a writable location such as Documents. The same project works on every platform.</li>
+<li>For this flight, get the <a download="red-suns-complete-game.zip" href="https://github.com/marciodojr/mastersystem-design/releases/download/v1.27.0/red-suns-complete-game.zip">complete-game project</a> from <strong>Install → Play first</strong>. Extract <strong>red-suns-complete-game.zip</strong> with your computer’s file manager into a writable location such as Documents. The same project works on every platform.</li>
 <li>Choose <strong>Open project</strong> on Welcome or <strong>Open folder</strong> in v1.24.0. Select <strong>complete-game</strong>. On Welcome, keep the rocket or choose <strong>Change icon → Use icon</strong>, then confirm <strong>Open project</strong>. You should see Cinder, Shoal and Shard under <strong>Map → Project maps</strong>. If you see a blank project prompt, cancel and open the folder inside the extracted archive that contains <strong>smsengine.json</strong>.</li>
 <li>Choose <strong>Emulator → Build &amp; Play</strong>. Tap <strong>Z</strong> at Earth. Walk with the <strong>arrow keys</strong>. Collect food and oxygen, return to the cyan hatch and tap <strong>Z</strong> to launch. Get caught or run out of time? Release <strong>Z</strong> and tap it again to retry that planet.</li>
 </ol>
-<p><strong>Seeing a list called Choose a project?</strong> The recordings below show Welcome in v1.25.0. With the v1.24.0 download, choose <strong>Practice</strong> wherever a lesson says <strong>Open Practice</strong>. Choose <strong>Imports</strong> or <strong>Recover a checkpoint</strong> directly from the list and skip the <strong>…</strong> step.</p>
+<p><strong>Seeing a list called Choose a project?</strong> The two-game selector is available from v1.27.0. In v1.26.0, Red Suns is already selected. With the v1.24.0 download, choose <strong>Practice</strong> wherever a lesson says <strong>Open Practice</strong>. Choose <strong>Imports</strong> or <strong>Recover a checkpoint</strong> directly from the list and skip the <strong>…</strong> step.</p>
 <p>The game includes all three worlds, the flight scenes, five sounds and editable Go source. Keep this project for comparison. Your lessons will use a separate project.</p>
-<details class="recording"><summary>recording</summary><img alt="Choose the extracted complete-game folder, confirm the project icon, open Emulator, build the game and launch with Z." height="892" loading="lazy" src="images/00-getting-started/open-and-play.gif" width="1160"/></details>
+<details class="recording"><summary>recording</summary><img alt="Choose the extracted complete-game folder, confirm the project icon, open Emulator, build the game and launch with Z." height="702" loading="lazy" src="images/00-getting-started/open-and-play.gif" width="928"/></details>
 <p><a href="#escape-from-cinder">Escape from Cinder</a> · <a href="#change-the-color-of-both-suns">Try a color change</a> · <a href="01-palettes.html">Start Lesson 1</a></p>
 <h2 id="course">Course</h2>
 <div class="table-scroll" tabindex="0"><table>
@@ -109,11 +109,11 @@
 <p><strong>How does your artwork become a game?</strong> <a href="from-editor-to-go.html">Follow a ration from Map into Go</a>. Move it on Cinder, halve the countdown in code and compare the results with the recording. You can use your Lesson 6 project or the finished checkpoint.</p>
 <h2 id="set-up-your-own-copies">Set up your own copies</h2>
 <ol>
-<li>Start SMS Engine and choose <strong>Set up Red Suns</strong>. If the game is open, pause it and choose <strong>Open folder → Set up Red Suns</strong>. You can start here without the game download.</li>
-<li>Choose <strong>Browse</strong> to select a writable parent folder, check the proposed <strong>Red Suns</strong> location and choose <strong>Create course</strong>. If that folder already has a course, choose <strong>Resume</strong> to keep going or pick a new location to start over.</li>
+<li>Start SMS Engine. If two games appear beside <strong>Walkthroughs</strong>, select <strong>Red Suns</strong>. Choose <strong>Set up Red Suns</strong>. If a game is open, pause it and choose <strong>Open folder</strong> to return to Welcome. Already see <strong>Open Practice</strong>? Choose it to continue, or choose <strong>… → Set up Red Suns</strong> for a separate course.</li>
+<li>Keep the rocket or choose <strong>Change icon → Use icon</strong>. Choose <strong>Browse</strong> to select a writable parent folder, check the proposed <strong>Red Suns</strong> location and choose <strong>Create course</strong>. If that folder already has a course, choose <strong>Resume</strong> to keep going or pick a new location to start over.</li>
 <li>Check that <strong>Practice</strong> is open. In <strong>Tiles</strong>, look for <strong>Ink samples</strong>. Choose <strong>Emulator → Build &amp; Play</strong>. One long strip and two short rows of color mean you’re ready. Pause and <a href="01-palettes.html">make your palettes</a>.</li>
 </ol>
-<details class="recording"><summary>recording</summary><img alt="Set up Red Suns, choose the parent folder, create the course and run the starter in Practice." height="892" loading="lazy" src="images/00-getting-started/create-course.gif" width="1160"/></details>
+<details class="recording"><summary>recording</summary><img alt="Set up Red Suns, choose the parent folder, create the course and run the starter in Practice." height="702" loading="lazy" src="images/00-getting-started/create-course.gif" width="928"/></details>
 <p><strong>Find the right button.</strong> The <strong>Open folder</strong> button at the top right returns to Welcome. Choose <strong>Open project</strong> to browse the disk. Click the landscape above <strong>Open Practice</strong> to open the lesson list. The <strong>…</strong> button beside <strong>Open Practice</strong> opens the course options. In <strong>Emulator</strong>, look at the bottom right for <strong>Red Suns</strong>. In the library browsers the same corner switches between your own publications and the included artwork and effects.</p>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
@@ -146,8 +146,8 @@
 </tbody>
 </table></div>
 <p><strong>Coming back tomorrow?</strong> Choose <strong>Open Practice</strong> on Welcome or select the saved folder under <strong>Recent projects</strong>. Use <strong>View all</strong> if you have more than four projects. If you skipped a lesson, use its recovery step. All six checkpoints come with SMS Engine. No extra files, account or Go installation are required.</p>
-<details class="recording"><summary>recording</summary><img alt="Open a fresh Lesson 1 copy and return to it with the Practice shortcut on the next launch." height="892" loading="lazy" src="images/00-getting-started/recover.gif" width="1160"/></details>
-<p>A recovered folder gets a name such as <strong>Practice 01</strong>. Throughout the course, <strong>Practice</strong> means the current shortcut, including a recovered copy. Check the name at the bottom left and the full path in the window title. When testing again, SMS Engine suggests a free name such as <strong>Map test (2)</strong>.</p>
+<details class="recording"><summary>recording</summary><img alt="Open a fresh Lesson 1 copy and return to it with the Practice shortcut on the next launch." height="702" loading="lazy" src="images/00-getting-started/recover.gif" width="928"/></details>
+<p>A recovered folder gets a name such as <strong>Practice 01</strong>. Throughout the course, <strong>Practice</strong> means the current shortcut, including a recovered copy. The bottom left shows the folder name when you open it and may show <strong>Red Suns practice</strong> after a save. Check the full path in the window title to tell copies apart. When testing again, SMS Engine suggests a free name such as <strong>Map test (2)</strong>.</p>
 <h2 id="escape-from-cinder">Escape from Cinder</h2>
 <p>Open the <strong>complete-game</strong> project from <a href="#play-the-finished-game-first">Play first</a>. Choose <strong>Emulator → Build &amp; Play</strong>, then press and release <strong>Z</strong> at Earth. The six lights start counting down when you land. You can also use this route in your own game in Lessons 5–7.</p>
 <ol>
@@ -183,7 +183,7 @@
 </section>
 </main>
 <footer class="wrap row">
-<span>SMS Engine   /   v1.26.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+<span>SMS Engine   /   v1.27.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')

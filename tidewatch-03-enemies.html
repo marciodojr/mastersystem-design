@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="dark" name="color-scheme"/>
+<meta content="#101521" name="theme-color"/>
+<title>3 · Read the next wave · SMS Engine</title>
+<link href="favicon.ico" rel="icon" sizes="16x16 32x32 48x48"/>
+<link href="icons/icon-16.png" rel="icon" sizes="16x16" type="image/png"/>
+<link href="icons/icon-32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="icons/icon-48.png" rel="icon" sizes="48x48" type="image/png"/>
+<link href="icons/icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
+<link href="icons/icon-512.png" rel="icon" sizes="512x512" type="image/png"/>
+<link href="icons/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180"/>
+<link href="website.css" rel="stylesheet"/>
+<link href="https://omg.xyz.br/tidewatch-03-enemies.html" rel="canonical"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." name="description"/><meta content="SMS Engine" property="og:site_name"/><meta content="article" property="og:type"/><meta content="https://omg.xyz.br/tidewatch-03-enemies.html" property="og:url"/><meta content="3 · Read the next wave · SMS Engine" property="og:title"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." property="og:description"/><meta content="https://omg.xyz.br/icons/sms-engine.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="https://omg.xyz.br/icons/sms-engine-square.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="630" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="summary_large_image" name="twitter:card"/><meta content="3 · Read the next wave · SMS Engine" name="twitter:title"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." name="twitter:description"/><meta content="https://omg.xyz.br/icons/sms-engine-wide.png" name="twitter:image"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." name="twitter:image:alt"/></head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.27.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside><a href="tutorials.html">Switch to Escape the Red Suns →</a>
+<details class="syllabus" open="">
+<summary>Tidewatch</summary>
+<nav aria-label="Course"><a href="tidewatch.html">Play first</a><a href="tidewatch-01-pier.html">1 · Draw a route and defend it</a><a href="tidewatch-02-towers.html">2 · Choose a tower</a><a aria-current="page" href="tidewatch-03-enemies.html">3 · Read the next wave</a><a href="tidewatch-04-upgrades.html">4 · Specialize a tower</a><a href="tidewatch-05-items.html">5 · Pack for a siege</a><a href="tidewatch-06-fleet.html">6 · Bring the fleet home</a><a href="tidewatch-07-opening.html">7 · Design a wave in Go</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#make-two-poses">Make two poses</a></li><li><a href="#make-the-feet-move">Make the feet move</a></li><li><a href="#give-skitter-the-new-walk">Give Skitter the new walk</a></li><li><a href="#catch-a-still-picture">Catch a still picture</a></li><li><a href="#scout-before-buying">Scout before buying</a></li><li><a href="#try-all-twelve-encounters">Try all twelve encounters</a></li><li><a href="#try-your-own-rhythm">Try your own rhythm</a></li><li><a href="#recover-the-walk">Recover the walk</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Seven lessons and a 30-wave campaign. Choose Tidewatch on Welcome to set up your own Practice project.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 3 of 7</p>
+<div id="lesson"><h1 id="3--read-the-next-wave">3 · Read the next wave</h1>
+<p><a href="tidewatch.html">Tidewatch</a> · <a href="tidewatch-02-towers.html">Choose a tower</a> · <a href="#recover-the-walk">Recover the walk</a></p>
+<p><img alt="Four pink Skitters walk toward the Bolt at the bend, wearing the two new Dart poses." loading="lazy" src="tidewatch/images/03-enemies/patter.png"/></p>
+<p>The orange Skitters have a new walk. You'll build it from two poses, give it to the whole group and try twelve short fights. Watch for a pod that splits in two. Which tower can hit both hatchlings before they reach the light?</p>
+<p>Open <strong>Practice</strong> after <a href="tidewatch-02-towers.html">Lesson 2</a>. Look for <strong>Skitter A</strong> and <strong>Skitter B</strong> in <strong>Sprites</strong>. If you have an older preview without those cards, <a href="tidewatch-02-towers.html#recover-the-towers">recover the towers</a> in SMS Engine v1.27.0 or later. Your older project stays in its folder.</p>
+<h2 id="make-two-poses">Make two poses</h2>
+<p>A <strong>pose</strong> is one still picture. Each Dart pose fits on one 8 × 8 tile. The first has its feet apart and the second tucks them in.</p>
+<ol>
+<li>Open <strong>Sprites</strong> at the top, then <strong>Sprites</strong> on the left. Under <strong>Sprite source</strong>, choose <strong>Groups</strong>. Leave <strong>All tile sets</strong> selected and type <strong>Dart</strong> in <strong>Find group</strong>.</li>
+<li>Select <strong>Dart A</strong>. Click the <strong>+</strong> in <strong>Project sprites</strong> at the bottom. Look for the new card beside Skitter B. Leave the part at <strong>(0,0)</strong>.</li>
+<li>Choose <strong>Dart B</strong> in the group picker. Click the bottom <strong>+</strong> again. Check for four cards. Save with <strong>Ctrl+S</strong> or <strong>Command+S</strong> on Mac.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Filter the groups to Dart and create two single-part sprites with the plus above the cards." height="702" loading="lazy" src="tidewatch/images/03-enemies/poses.gif" width="928"/></details>
+<p><em>If both pictures end up in one pose, undo the stamp. Click the plus above the cards after each selection. A click on the canvas adds to the active pose.</em></p>
+<h2 id="make-the-feet-move">Make the feet move</h2>
+<ol>
+<li>Choose <strong>Animations</strong> on the left. Click <strong>Dart A</strong> in the bottom row. Hold <strong>Shift</strong>, click <strong>Dart B</strong> and release Shift. Check the order numbers on the two cards.</li>
+<li>Click the <strong>+</strong> beside the sprite browser. Find <strong>New animation</strong> with two blocks of <strong>8 t</strong> each. The <strong>Loop</strong> arrow should be on.</li>
+<li>Click the pencil in the <strong>top</strong> toolbar. Type <strong>Patter</strong> and press <strong>Enter</strong>. Move the pointer over the preview. Press <strong>Space</strong> to play and again to pause. Save.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Select both Dart cards with Shift, create the animation, rename it Patter, play, pause and save." height="702" loading="lazy" src="tidewatch/images/03-enemies/anim.gif" width="928"/></details>
+<p><em>One tick is one refresh of the game. The feet change every eight ticks. Keep both frame offsets at (0,0) so the body stays level.</em></p>
+<h2 id="give-skitter-the-new-walk">Give Skitter the new walk</h2>
+<ol>
+<li>Open <strong>Entities</strong> and select <strong>Skitter</strong>. Under <strong>Definition</strong>, open <strong>Graphic</strong>, type <strong>Patter</strong> and choose <strong>Animation · Patter</strong> with <strong>Enter</strong>.</li>
+<li>Click <strong>Next frame</strong> above the preview. Check that the feet change inside the same yellow square. Keep the hitbox at <strong>(0,0)</strong> and <strong>8 × 8</strong>.</li>
+<li>Expand <strong>Used in maps</strong> if necessary. Look for one placement at <strong>Lantern Pier (1,14)</strong>. Save, close, then reopen <strong>Practice</strong> and check <strong>Patter</strong> again.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Assign Animation Patter, step to the second frame, check the entrance and save." height="702" loading="lazy" src="tidewatch/images/03-enemies/actor.gif" width="928"/></details>
+<p><em>Leave Kind on Player. Tidewatch uses that spawn to select a walk. The supplied rules send a whole column from the same entrance. The first Solid plank is one cell to the right at (2,14).</em></p>
+<h2 id="catch-a-still-picture">Catch a still picture</h2>
+<ol>
+<li>In <strong>Entities</strong>, change <strong>Graphic</strong> to <strong>Sprite · Dart A</strong>. Save. Choose <strong>Emulator → Build &amp; Play</strong>. The pier appears with <strong>CHECK WALK</strong>. The game needs two frames before it can release a Skitter.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="After reopening, select just Dart A. Build and see CHECK WALK in the game." height="702" loading="lazy" src="tidewatch/images/03-enemies/mistake.gif" width="928"/></details>
+<p><em>Dart A looks right in the square. The missing second frame is easiest to spot in the Graphic field.</em></p>
+<ol start="2">
+<li>Click <strong>Pause</strong> in Emulator. Go back to <strong>Entities → Graphic</strong>. Select <strong>Animation · Patter</strong>. Save, return to <strong>Emulator</strong> and choose <strong>Build &amp; Play</strong> again. Check for <strong>BUILD BOLT</strong> and six coins.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Pause playback, restore the animation and rebuild to return to the ordinary shop." height="702" loading="lazy" src="tidewatch/images/03-enemies/repair.gif" width="928"/></details>
+<p><em>Still seeing CHECK WALK? Check the single placement, two looping frames and one part per pose. Each hold can be 1–255 ticks. Keep part and frame offsets at zero.</em></p>
+<h2 id="scout-before-buying">Scout before buying</h2>
+<p>Scouting lends you towers for one fight. The practice purse starts at <strong>three coins</strong>. You can switch defenses and repeat the wave without spending anything. Use the arrow keys, <strong>Z</strong> and <strong>X</strong>, or the D-pad and controller buttons <strong>1</strong> and <strong>2</strong>. Release each button between taps.</p>
+<ol>
+<li>With both pads empty and the arrow over the left pad, press <strong>Left</strong>. Find the enemy name at the top, its picture on the first plank and the stars along its route. The bottom right names the loan. A Bolt is already standing at the bend.</li>
+<li>Tap <strong>Right</strong> three times. Stop on <strong>POD 3 FRY</strong>. The yellow pod leads three small fry. The loan changes to <strong>COIL</strong>.</li>
+<li>Tap <strong>X</strong> for <strong>BEND BOLT</strong>. Compare the tower on the pad. Tap <strong>X</strong> again for <strong>COIL</strong> and press <strong>Z</strong> to send the group.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Enter scouting from the empty left pad, find the pod and switch between a Bolt and a Coil before sending the wave." height="702" loading="lazy" src="tidewatch/images/03-enemies/scout.gif" width="928"/></details>
+<p><em>Left and Right wrap around the list. During a fight the towers fire automatically. Wait for the result before pressing Z to return to the same preview.</em></p>
+<p><img alt="The pod has opened. Two hatchlings travel side by side just ahead of the three fry." loading="lazy" src="tidewatch/images/03-enemies/split.png"/></p>
+<ol start="4">
+<li>Watch the coin total jump from three to four when the pod opens. The two hatchlings are level with each other. The Coil can strike both. Stop the five remaining enemies and you'll reach <strong>nine coins and two hearts</strong>.</li>
+<li>Press <strong>Z</strong> to retry, <strong>X</strong> for the plain Bolt and <strong>Z</strong> to play. One hatchling slips through. Look for <strong>eight coins and one heart</strong>.</li>
+<li>Press <strong>Z</strong> to return to the preview. Press <strong>Up</strong> to exit to the shop. Your six coins and two empty pads return.</li>
+</ol>
+<h2 id="try-all-twelve-encounters">Try all twelve encounters</h2>
+<p>Enter scouting again with <strong>Left</strong>. Each <strong>Right</strong> moves down one row. The suggested defense is on when you enter. <strong>X</strong> switches between it and a plain Bolt. That choice carries over when you change rows. The last column gives the result with the plain Bolt. With the suggested defense you can keep <strong>both hearts</strong> every time.</p>
+<p><img alt="The twelve preview sprites in scouting order. The first row shows Skitter, Barnacle, Shellback and Broodpod. The second shows Ray, Inkling, Mender and Courier. The third shows Jammer, Burrower, Leech and Conductor." loading="lazy" src="tidewatch/images/03-enemies/visitors.svg"/></p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Enemy</th>
+<th>What to watch</th>
+<th>Suggested defense</th>
+<th>Plain Bolt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skitter</td>
+<td>The last walker runs out of range on the straight.</td>
+<td>Bolt at the bend covers the climb.</td>
+<td>1 heart</td>
+</tr>
+<tr>
+<td>Barnacle</td>
+<td>Five crowd together, only 12 pixels apart.</td>
+<td>Mortar hits the next one in the same blast.</td>
+<td>1 heart</td>
+</tr>
+<tr>
+<td>Shellback</td>
+<td>The shell turns away light shots.</td>
+<td>Chisel breaks the shell. Two more hits finish the walker.</td>
+<td>Light out</td>
+</tr>
+<tr>
+<td>Broodpod</td>
+<td>The pair splits off at the same point on the road.</td>
+<td>Coil hits both hatchlings.</td>
+<td>1 heart</td>
+</tr>
+<tr>
+<td>Ray</td>
+<td>The last stars cut across the water toward the door.</td>
+<td>Flare can hit a flier on the shortcut.</td>
+<td>Light out</td>
+</tr>
+<tr>
+<td>Inkling</td>
+<td>A ripple hides the body.</td>
+<td>Flare reveals the target inside its range.</td>
+<td>Light out</td>
+</tr>
+<tr>
+<td>Mender</td>
+<td>A white cross flashes behind the wounded leader.</td>
+<td>A Bolt with Salt Tip prevents healing.</td>
+<td>Light out</td>
+</tr>
+<tr>
+<td>Courier</td>
+<td>A lone courier doubles its speed on an empty lane.</td>
+<td>Frost slows it. Drum shortens the wait between shots.</td>
+<td>1 heart</td>
+</tr>
+<tr>
+<td>Jammer</td>
+<td>A yellow flash warns that the gun will fall silent.</td>
+<td>A Drum with Ward protects the Bolt.</td>
+<td>1 heart</td>
+</tr>
+<tr>
+<td>Burrower</td>
+<td>A down arrow marks where the ripple surfaces.</td>
+<td>Put the Bolt at the bend, beyond the exit.</td>
+<td>Light out</td>
+</tr>
+<tr>
+<td>Leech</td>
+<td>A leak steals a coin as well as a heart.</td>
+<td>A Net catches the pair while Frost keeps firing.</td>
+<td>1 heart</td>
+</tr>
+<tr>
+<td>Conductor</td>
+<td>A pair of blue shields flashes over the walkers.</td>
+<td>Frost breaks the link on its first hit.</td>
+<td>Light out</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Chisel</strong>, <strong>Ward</strong>, <strong>Salt Tip</strong> and <strong>Net</strong> come fitted or ready to use in these trials. The Net opens automatically when the leader reaches the bend approach. The regular six-coin shop still sells base towers.</p>
+<h2 id="try-your-own-rhythm">Try your own rhythm</h2>
+<p>The <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/smsengine-workspace.md#create-sprites-and-entities">poses</a> share their source tiles. Every Skitter uses the same <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/smsengine-workspace.md#edit-entity-definitions">entity definition</a>. To share the tiles, poses and walk together, save <strong>Practice</strong> and choose <strong>Open folder → Save a project copy</strong>. Name it <strong>Patter timing</strong>, choose <strong>Save a copy</strong> and open it from <strong>Recent projects</strong>. Practice stays available with the original timing.</p>
+<p>In the copy, open <strong>Sprites → Animations</strong> and select <strong>Patter</strong>. Select just the first block and set <strong>Frame → Duration</strong> to <strong>3</strong> ticks. Select just the second and set it to <strong>11</strong>. Keep Loop on. Save and rebuild. Watch which pose lasts longer. Compare the Skitter fight again. The walk still takes 16 ticks, and the enemies travel at the same speed. Reopen <strong>Practice</strong> to return to the two eight-tick poses.</p>
+<h2 id="recover-the-walk">Recover the walk</h2>
+<p>Choose <strong>Open folder → Tidewatch → … → Recover Tidewatch → 3 · Read the next wave</strong>. Keep the fresh name and choose <strong>Open as new practice</strong>. Check <strong>Skitter · Patter</strong> in Entities and the moved bend in Map. Build and press <strong>Left</strong> on the first pad. Your earlier folder remains available through <strong>Open project</strong>.</p>
+<p><a href="tidewatch-04-upgrades.html">Next · Specialize a tower</a> · <a href="tidewatch.html">Return to Tidewatch</a> · <a href="tidewatch-02-towers.html#test-the-six-roles">Compare tower prices and cooldowns</a></p>
+</div>
+<div class="links" id="paging"><a href="tidewatch-02-towers.html">← 2 · Choose a tower</a><a class="button" href="tidewatch-04-upgrades.html">4 · Specialize a tower →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.27.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

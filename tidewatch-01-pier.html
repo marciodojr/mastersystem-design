@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="dark" name="color-scheme"/>
+<meta content="#101521" name="theme-color"/>
+<title>1 · Draw a route and defend it · SMS Engine</title>
+<link href="favicon.ico" rel="icon" sizes="16x16 32x32 48x48"/>
+<link href="icons/icon-16.png" rel="icon" sizes="16x16" type="image/png"/>
+<link href="icons/icon-32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="icons/icon-48.png" rel="icon" sizes="48x48" type="image/png"/>
+<link href="icons/icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
+<link href="icons/icon-512.png" rel="icon" sizes="512x512" type="image/png"/>
+<link href="icons/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180"/>
+<link href="website.css" rel="stylesheet"/>
+<link href="https://omg.xyz.br/tidewatch-01-pier.html" rel="canonical"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." name="description"/><meta content="SMS Engine" property="og:site_name"/><meta content="article" property="og:type"/><meta content="https://omg.xyz.br/tidewatch-01-pier.html" property="og:url"/><meta content="1 · Draw a route and defend it · SMS Engine" property="og:title"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." property="og:description"/><meta content="https://omg.xyz.br/icons/sms-engine.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="https://omg.xyz.br/icons/sms-engine-square.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="630" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="summary_large_image" name="twitter:card"/><meta content="1 · Draw a route and defend it · SMS Engine" name="twitter:title"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." name="twitter:description"/><meta content="https://omg.xyz.br/icons/sms-engine-wide.png" name="twitter:image"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." name="twitter:image:alt"/></head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.27.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside><a href="tutorials.html">Switch to Escape the Red Suns →</a>
+<details class="syllabus" open="">
+<summary>Tidewatch</summary>
+<nav aria-label="Course"><a href="tidewatch.html">Play first</a><a aria-current="page" href="tidewatch-01-pier.html">1 · Draw a route and defend it</a><a href="tidewatch-02-towers.html">2 · Choose a tower</a><a href="tidewatch-03-enemies.html">3 · Read the next wave</a><a href="tidewatch-04-upgrades.html">4 · Specialize a tower</a><a href="tidewatch-05-items.html">5 · Pack for a siege</a><a href="tidewatch-06-fleet.html">6 · Bring the fleet home</a><a href="tidewatch-07-opening.html">7 · Design a wave in Go</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#light-the-shore">Light the shore</a></li><li><a href="#draw-the-turn">Draw the turn</a></li><li><a href="#check-the-map">Check the map</a></li><li><a href="#break-the-road-on-purpose">Break the road on purpose</a></li><li><a href="#move-the-bend">Move the bend</a></li><li><a href="#keep-a-reusable-copy">Keep a reusable copy</a></li><li><a href="#recover-the-finished-pier">Recover the finished pier</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Seven lessons and a 30-wave campaign. Choose Tidewatch on Welcome to set up your own Practice project.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 1 of 7</p>
+<div id="lesson"><h1 id="1--draw-a-route-and-defend-it">1 · Draw a route and defend it</h1>
+<p><a href="tidewatch.html">Tidewatch</a> · <a href="tidewatch-first-wave.html">Play the first wave</a> · <a href="#recover-the-finished-pier">Recover the finished pier</a></p>
+<p><img alt="The new blue sky, lit beacon and black arrow on the planks. All four Skitters have fallen and both hearts remain." loading="lazy" src="tidewatch/images/01-pier/win.png"/></p>
+<p>Move the turn one plank to the left. The Skitters will climb at your new arrow, then step right to reach the lighthouse. You'll also learn to read a broken path directly from the game screen.</p>
+<p>Start in the original <a href="tidewatch.html#set-up-practice">Practice folder</a>. Keep the supplied Bolt, Skitters and two build pads. Try the <a href="tidewatch-first-wave.html">first wave</a> once before drawing. Pause playback to return to the editors. Use <strong>Ctrl+S</strong> to save on Windows or Linux and <strong>Command+S</strong> on Mac.</p>
+<h2 id="light-the-shore">Light the shore</h2>
+<p>A tile is an eight-by-eight square. Its pixels store ink numbers. A palette assigns a color to each number. One palette edit can change hundreds of pixels across the map.</p>
+<ol>
+<li>Open <strong>Palettes → Editor</strong>. In <strong>Project palettes</strong>, select <strong>Coast</strong>, assigned to <strong>Slot 0</strong>.</li>
+<li>In the small strip below the master colors, click ink <strong>3</strong>, fourth from the left on the top row.</li>
+<li>In <strong>SMS master colors</strong>, click the sixth square of the sixth row, counting from one. Check <strong>Index 3 · SMS $35</strong> under <strong>Selected color</strong>. Save.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="In Palettes, select Coast ink 3, choose the sixth square of row six and save." height="702" loading="lazy" src="tidewatch/images/01-pier/coast.gif" width="928"/></details>
+<p><em>The pale purple sky turns a deeper blue. Crew stays in slot 1 for the moving sprites.</em></p>
+<h2 id="draw-the-turn">Draw the turn</h2>
+<p>Open <strong>Tiles → Editor</strong> and choose <strong>Pier details</strong> in the bottom gallery. This 4 × 4 sheet holds three groups. The beacon fills the top half. The shore is at bottom left and the corner at bottom right.</p>
+<ol>
+<li>Move the pointer to the center of the drawing. Press <strong>F</strong> to fit. Press <strong>=</strong> to zoom in until you can see individual pixels. The recording uses 8×.</li>
+<li>Select <strong>Pencil</strong>, <strong>1 px</strong> and ink <strong>1</strong>, the black square in the first row. Use the <strong>Background</strong> palette.</li>
+<li>Point inside the brown plank at the bottom right. The status line should read <strong>Tile (3,3)</strong>. Count pixels across the <strong>whole sheet</strong> from <strong>(0,0)</strong> at the top left. Click <strong>(26,28)</strong>, <strong>(27,27)</strong>, <strong>(28,26)</strong>, <strong>(29,27)</strong> and <strong>(30,28)</strong>. Check for a small upward arrow.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Select Pier details, fit and zoom, then click five black pixels on the final plank." height="702" loading="lazy" src="tidewatch/images/01-pier/arrow.gif" width="928"/></details>
+<p><em>The tile already appears on the map. Editing these five pixels changes the sign that players see.</em></p>
+<ol start="4">
+<li>Choose ink <strong>7</strong>. Click <strong>(3,27)</strong>, <strong>(2,28)</strong>, <strong>(4,28)</strong> and <strong>(3,29)</strong> on the green shore. Choose ink <strong>6</strong> and click <strong>(3,28)</strong> for the flower center.</li>
+<li>Choose ink <strong>5</strong>. Draw a vertical line from <strong>(16,3)</strong> to <strong>(16,5)</strong> for a glint in the lantern glass. Save and open <strong>Map → Visual</strong>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Paint four yellow petals, a white center and a three-pixel reflection in the lantern. Save the project." height="702" loading="lazy" src="tidewatch/images/01-pier/details.gif" width="928"/></details>
+<p><em>Look for the flower on the right island and the glint above the lighthouse door.</em></p>
+<h2 id="check-the-map">Check the map</h2>
+<p>Map coordinates count <strong>cells</strong>, starting at <strong>(0,0)</strong> in the upper left. X goes right and Y goes down. The map has 32 columns and 24 rows. On <strong>Visual</strong>, the supplied groups already cover these cells. To repair the picture, choose a group in the brush gallery and align the top left of its outline with the listed cell before clicking. Keep priority at 0.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Tile Set</th>
+<th>Group</th>
+<th>Top left</th>
+<th>Size in cells</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pier details</td>
+<td>Beacon</td>
+<td>(23,4)</td>
+<td>4 × 2</td>
+</tr>
+<tr>
+<td>Pier details</td>
+<td>Shore</td>
+<td>(18,11)</td>
+<td>2 × 2</td>
+</tr>
+<tr>
+<td>Pier details</td>
+<td>Corner</td>
+<td>(23,13)</td>
+<td>2 × 2</td>
+</tr>
+<tr>
+<td>Bolt</td>
+<td>Open pad</td>
+<td>(8,10) and (21,10)</td>
+<td>2 × 2 each</td>
+</tr>
+</tbody>
+</table></div>
+<p>The supplied rules draw a Bolt over either open pad. Those two positions are fixed. Moving the picture of a pad alone won't move its build button.</p>
+<h2 id="break-the-road-on-purpose">Break the road on purpose</h2>
+<p>Choose <strong>Env.</strong> on the left. Red hatching marks <strong>Solid</strong> cells. Tidewatch treats them as planks that can carry a walker. The game starts at <strong>(2,14)</strong> and reads a chain of neighboring cells leading right or up to <strong>(25,8)</strong>. Each step needs exactly one way forward. The route and the picture are saved separately.</p>
+<ol>
+<li>Under <strong>Environment brush</strong>, choose <strong>Erase</strong>. Use <strong>Cell</strong> under <strong>Brush settings</strong>. Click the old elbow at <strong>(25,14)</strong>. Confirm X and Y under <strong>Cell inspector</strong>.</li>
+<li>Save. Choose <strong>Emulator → Build &amp; Play</strong>. The arrow marks the gap. <strong>PAINT CELL X25 Y14</strong> tells you how to restore the original corner.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Erase the old elbow. Save, build and see the error arrow at X25 Y14." height="702" loading="lazy" src="tidewatch/images/01-pier/gap.gif" width="928"/></details>
+<p><em>The plank is still visible. Its route marking is gone.</em></p>
+<h2 id="move-the-bend">Move the bend</h2>
+<ol>
+<li>Pause the emulator. Return to <strong>Map → Env.</strong>. Select <strong>Paint</strong>. Leave <strong>(25,14)</strong> empty. Click <strong>(24,13)</strong>, one cell up and left from the gap. Check <strong>X 24 Y 13</strong> and <strong>Solid</strong>. Save.</li>
+<li>If you see <strong>ERASE CELL X25 Y14</strong>, both corners are marked. Erase only <strong>(25,14)</strong>, save and build again. If you painted the wrong cell, use <strong>Undo</strong> before saving or erase that cell.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Paint cell 24,13 and check Solid in the Environment inspector before saving." height="702" loading="lazy" src="tidewatch/images/01-pier/repair.gif" width="928"/></details>
+<p><em>The last part of the route now visits (24,14), (24,13), (25,13) and (25,12), in order.</em></p>
+<ol start="3">
+<li>Close and reopen <strong>Practice</strong>. Check the new bend in <strong>Map → Env.</strong> Choose <strong>Emulator → Build &amp; Play</strong>. Press <strong>Right</strong> twice and <strong>Z</strong> to send the wave without a tower. Watch the leader climb at the new arrow.</li>
+</ol>
+<p><img alt="The first unopposed Skitter climbing one plank before the original corner." loading="lazy" src="tidewatch/images/01-pier/bend.png"/></p>
+<ol start="4">
+<li>After <strong>LIGHT OUT</strong>, tap <strong>Z</strong> to retry. Tap <strong>Right</strong> once. Tap <strong>Z</strong> to build, <strong>Z</strong> to confirm and <strong>Z</strong> to send the wave. Release the key after each press. Check <strong>WIN</strong>, four coins and two hearts.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Reopen the changed pier, check its route and build. Choose the right pad, confirm the Bolt and send the wave." height="702" loading="lazy" src="tidewatch/images/01-pier/play.gif" width="928"/></details>
+<p><em>Controller players use the D-pad and Button 1. Button 2 cancels before the wave starts.</em></p>
+<p>Try a longer climb. From the finished route, erase <strong>(25,13)</strong> and paint <strong>(24,12)</strong>. Predict where the second right turn will happen. Save, rebuild, then undo the experiment by restoring those two marks.</p>
+<h2 id="keep-a-reusable-copy">Keep a reusable copy</h2>
+<ol>
+<li>In <strong>Practice</strong>, open <strong>Palettes → Library</strong> and check <strong>Course library</strong>. Choose <strong>Publish</strong>, select <strong>Coast</strong> and click <strong>Publish</strong> on the right. Enter <strong>Dusk coast</strong> and confirm.</li>
+<li>Select <strong>Pier details</strong> in <strong>Tiles → Editor</strong>. In <strong>Library → Source → Publish</strong> enter <strong>Pier lights</strong>. Choose <strong>Review publication</strong> and confirm the publication. Check for the 4 × 4 sheet and three groups.</li>
+<li>Choose <strong>Open folder → Tidewatch → … → Imports</strong>. In <strong>Palettes → Library → Browse</strong>, select <strong>Dusk coast</strong> and choose <strong>Copy to project</strong>. Confirm the new name. In <strong>Tiles → Library → Browse</strong>, select <strong>Pier lights</strong>, then <strong>Import set and open in Editor</strong>.</li>
+<li>Paint over the arrow on the imported sheet and save. Check the library preview again. The original arrow remains. Return to <strong>Practice</strong> through Tidewatch and check its arrow too.</li>
+</ol>
+<p>The library stores reusable palettes and Tile Sets. To keep the map and game rules together, save and choose <strong>Open folder → Save a project copy</strong>. Use a fresh name. Open that copy separately and try <strong>Build &amp; Play</strong>. See <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/use-asset-library.md">library controls</a> and <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/smsengine-workspace.md#work-with-map-layers">map layers</a>.</p>
+<h2 id="recover-the-finished-pier">Recover the finished pier</h2>
+<p>Choose <strong>Open folder → Tidewatch → … → Recover Tidewatch → Lantern Pier · First wave</strong>. Choose <strong>Open as new practice</strong>. The new folder contains the edited sky, flower, beacon, arrow and bend. Your previous folder remains available through <strong>Open project</strong>.</p>
+<p><a href="tidewatch-02-towers.html">Choose a tower</a> · <a href="tidewatch.html">Return to Tidewatch</a></p>
+</div>
+<div class="links" id="paging"><a href="tidewatch.html">← Play first</a><a class="button" href="tidewatch-02-towers.html">2 · Choose a tower →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.27.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="dark" name="color-scheme"/>
+<meta content="#101521" name="theme-color"/>
+<title>4 · Specialize a tower · SMS Engine</title>
+<link href="favicon.ico" rel="icon" sizes="16x16 32x32 48x48"/>
+<link href="icons/icon-16.png" rel="icon" sizes="16x16" type="image/png"/>
+<link href="icons/icon-32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="icons/icon-48.png" rel="icon" sizes="48x48" type="image/png"/>
+<link href="icons/icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
+<link href="icons/icon-512.png" rel="icon" sizes="512x512" type="image/png"/>
+<link href="icons/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180"/>
+<link href="website.css" rel="stylesheet"/>
+<link href="https://omg.xyz.br/tidewatch-04-upgrades.html" rel="canonical"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." name="description"/><meta content="SMS Engine" property="og:site_name"/><meta content="article" property="og:type"/><meta content="https://omg.xyz.br/tidewatch-04-upgrades.html" property="og:url"/><meta content="4 · Specialize a tower · SMS Engine" property="og:title"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." property="og:description"/><meta content="https://omg.xyz.br/icons/sms-engine.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="https://omg.xyz.br/icons/sms-engine-square.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="630" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="summary_large_image" name="twitter:card"/><meta content="4 · Specialize a tower · SMS Engine" name="twitter:title"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." name="twitter:description"/><meta content="https://omg.xyz.br/icons/sms-engine-wide.png" name="twitter:image"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." name="twitter:image:alt"/></head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.27.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside><a href="tutorials.html">Switch to Escape the Red Suns →</a>
+<details class="syllabus" open="">
+<summary>Tidewatch</summary>
+<nav aria-label="Course"><a href="tidewatch.html">Play first</a><a href="tidewatch-01-pier.html">1 · Draw a route and defend it</a><a href="tidewatch-02-towers.html">2 · Choose a tower</a><a href="tidewatch-03-enemies.html">3 · Read the next wave</a><a aria-current="page" href="tidewatch-04-upgrades.html">4 · Specialize a tower</a><a href="tidewatch-05-items.html">5 · Pack for a siege</a><a href="tidewatch-06-fleet.html">6 · Bring the fleet home</a><a href="tidewatch-07-opening.html">7 · Design a wave in Go</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#paint-two-bolt-badges">Paint two Bolt badges</a></li><li><a href="#trade-the-loan-for-a-budget">Trade the loan for a budget</a></li><li><a href="#buy-pierce">Buy Pierce</a></li><li><a href="#test-the-lock-and-finish-the-branch">Test the lock and finish the branch</a></li><li><a href="#switch-branches-with-a-sale">Switch branches with a sale</a></li><li><a href="#try-the-same-fight-both-ways">Try the same fight both ways</a></li><li><a href="#try-all-24-upgrades">Try all 24 upgrades</a></li><li><a href="#recover-the-badges">Recover the badges</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Seven lessons and a 30-wave campaign. Choose Tidewatch on Welcome to set up your own Practice project.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 4 of 7</p>
+<div id="lesson"><h1 id="4--specialize-a-tower">4 · Specialize a tower</h1>
+<p><a href="tidewatch.html">Tidewatch</a> · <a href="tidewatch-03-enemies.html">Read the next wave</a> · <a href="#recover-the-badges">Recover the badges</a></p>
+<p><img alt="A Bolt with the painted arrow and a second star stops all five Barnacles. Seven coins and two hearts remain." loading="lazy" src="tidewatch/images/04-upgrades/skewer.png"/></p>
+<p>Five Barnacles, one Bolt and two ways to spend three coins. An arrow lets the shot pass through a crowd. A chisel breaks a shell. Try both against exactly the same enemies and see which one saves the second heart.</p>
+<p>Open <strong>Practice</strong> after <a href="tidewatch-03-enemies.html">Lesson 3</a>. Look for <strong>Badges</strong> under <strong>Tiles → Editor</strong>. If you're using an earlier preview without that set, <a href="tidewatch-03-enemies.html#recover-the-walk">recover the walk</a> in SMS Engine v1.27.0 or later. Keep your old project in its own folder.</p>
+<h2 id="paint-two-bolt-badges">Paint two Bolt badges</h2>
+<p>Each row on the <strong>Badges</strong> sheet belongs to a tower. Read down from Bolt through Mortar, Frost, Coil, Flare and Drum. The two columns show the two ways to specialize each one. The game draws one of these tiles beside your tower and adds a star for the second purchase.</p>
+<ol>
+<li>Open <strong>Tiles → Editor</strong>. Move over <strong>Project tile sets</strong> and scroll down one page. Choose <strong>Badges</strong>.</li>
+<li>Press <strong>F</strong> to fit the sheet. Point just above the two top tiles and press <strong>=</strong> to zoom in. Stop at <strong>8×</strong> with the whole top row visible.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Scroll down to Badges, select the sheet, fit it and zoom to the top row." height="702" loading="lazy" src="tidewatch/images/04-upgrades/findbadge.gif" width="928"/></details>
+<p><em>Look for the gold arrow on the left and the pale blue chisel on the right. Count from (0,0) at the top left of the whole sheet.</em></p>
+<ol start="3">
+<li>Use <strong>Background</strong>, <strong>0 · Coast</strong>, <strong>Pencil</strong> and <strong>1 px</strong>. Select orange <strong>8</strong>. Drag from <strong>(1,2)</strong> to <strong>(1,4)</strong> and release. Draw a second stripe from <strong>(2,2)</strong> to <strong>(2,4)</strong>.</li>
+<li>Select white <strong>6</strong>. Drag from <strong>(10,4)</strong> to <strong>(13,1)</strong> for the cutting edge. Release and add one dot at <strong>(4,3)</strong> to the arrow. Click <strong>Save</strong>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Draw two orange stripes on the tail, a diagonal edge on the chisel and a white glint on the arrow. Save both badges." height="702" loading="lazy" src="tidewatch/images/04-upgrades/newbadge.gif" width="928"/></details>
+<p><em>The orange tail makes the arrow easier to recognize at game size. If the white edge crosses the tile seam, undo the stroke and count again from the left edge of the arrow.</em></p>
+<p>Close and reopen your project. Check the two drawings in <strong>Badges</strong>. To share them as a pair of columns, publish the whole <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/use-asset-library.md">Tile Set</a> with its palettes. Save a project copy to keep the rules and your walking Skitter with it.</p>
+<h2 id="trade-the-loan-for-a-budget">Trade the loan for a budget</h2>
+<ol>
+<li>Choose <strong>Emulator → Build &amp; Play</strong>. At the first empty pad, press <strong>Left</strong> to scout and <strong>Right</strong> once for <strong>5 BARNACLE</strong>. The loan is a Mortar.</li>
+<li>Press <strong>Down</strong>. The Mortar disappears and your pointer jumps to the bend. Look for <strong>REFIT</strong> and <strong>11</strong> coins. Release the button and wait for the new prompt between taps.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Reopen the saved project, build it and switch from the Barnacle preview to two empty pads and eleven coins." height="702" loading="lazy" src="tidewatch/images/04-upgrades/refitstart.gif" width="928"/></details>
+<p><em>Down in a scouting preview opens the upgrade exercise. Down on the ordinary six-coin pier toggles the effects. If the little star disappears, press Down again, then Left to scout.</em></p>
+<h2 id="buy-pierce">Buy Pierce</h2>
+<p>Use <strong>Z</strong> for Button 1 and <strong>X</strong> for Button 2. The first purchase on either branch costs <strong>one coin</strong>. The next costs <strong>two</strong>. Both purchases stay on that tower until you sell it or restart the exercise.</p>
+<ol>
+<li>Tap <strong>Z</strong> twice to buy the Bolt on the bend. Check for <strong>05</strong> coins. The pointer moves to <strong>START</strong>.</li>
+<li>Press <strong>Left</strong> once to select the Bolt again. Press <strong>Up</strong> to tune the Bolt. Check your arrow beside <strong>PIERCE</strong>. <strong>HIT TWO</strong> tells you what changes.</li>
+<li>Press <strong>Right</strong>. Look for the white edge on <strong>CHISEL</strong> and the hint <strong>CUT SHELL</strong>. Press <strong>Left</strong> to return to Pierce.</li>
+<li>Press <strong>Z</strong>. You have <strong>04</strong> coins. Your orange arrow now sits beside the Bolt.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Compare the badges and hints in the shop. Buy Pierce and check the four coins and arrow beside the Bolt." height="702" loading="lazy" src="tidewatch/images/04-upgrades/spend.gif" width="928"/></details>
+<p><em>If you see SELL? you pressed Z on the tower. Tap X to cancel the sale. Press Up while the pointer is over the Bolt.</em></p>
+<h2 id="test-the-lock-and-finish-the-branch">Test the lock and finish the branch</h2>
+<ol>
+<li>Press <strong>Up</strong> again. The next offer is <strong>SKEWER</strong> for two coins. Press <strong>Right</strong> to try Chisel. <strong>LOCKED</strong> appears. Press <strong>Z</strong> and check that you still have four coins.</li>
+<li>Press <strong>Left</strong>, then <strong>Z</strong> to buy Skewer. The little star beside the arrow means the second purchase is fitted. Check for <strong>02</strong> coins.</li>
+<li>Tap <strong>Right</strong> for <strong>START</strong>, then <strong>Z</strong>. Watch the front ranks fall together. Five kills take the balance to <strong>07</strong>. Both hearts survive.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Try the locked branch, return to Skewer, buy the second rank and send the wave." height="702" loading="lazy" src="tidewatch/images/04-upgrades/nowlocked.gif" width="928"/></details>
+<p><em>Up on the fully upgraded tower shows AT MAX. Pressing Z again leaves your balance unchanged. Listen for the purchase sound when you spend coins. Read the badges, coins and hearts to compare runs.</em></p>
+<h2 id="switch-branches-with-a-sale">Switch branches with a sale</h2>
+<ol>
+<li>After the win press <strong>Z</strong> to retry. You get the same opponents, two empty pads and all eleven coins back.</li>
+<li>Buy the bend Bolt with <strong>Z</strong>, <strong>Z</strong>. Press <strong>Left</strong>, <strong>Up</strong>, <strong>Right</strong>, <strong>Z</strong> to buy Chisel this time. Check the blue badge and <strong>04</strong> coins.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="From the empty pads, select the bend Bolt and choose the blue Chisel branch." height="702" loading="lazy" src="tidewatch/images/04-upgrades/switchback.gif" width="928"/></details>
+<p><em>The retry starts before your purchases. The game keeps the group you chose.</em></p>
+<ol start="3">
+<li>With the pointer on the Bolt, press <strong>Z</strong> to see <strong>SELL?</strong> and <strong>07 REFUND</strong>. Press <strong>X</strong> to keep the tower. Press <strong>Z</strong> twice to sell. The badge clears and the purse returns to <strong>11</strong>.</li>
+<li>Tap <strong>Down</strong> to return to the three-coin loan. Tap <strong>Up</strong> in that preview to return to the regular six-coin shop.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Preview seven coins, cancel, confirm the sale, return to scouting and exit to the six-coin pier." height="702" loading="lazy" src="tidewatch/images/04-upgrades/sellbadge.gif" width="928"/></details>
+<p><em>The refund includes the tower and every upgrade. In planning, X over an occupied pad immediately undoes the whole purchase. Use Z to see the amount first.</em></p>
+<h2 id="try-the-same-fight-both-ways">Try the same fight both ways</h2>
+<p>Scout <strong>5 BARNACLE</strong> again and press <strong>Down</strong>. Buy a Bolt at the bend, press <strong>Left</strong> and choose <strong>Up</strong>, <strong>Right</strong>, <strong>Z</strong> for Chisel. Press <strong>Up</strong>, <strong>Z</strong> again for Breach. Press <strong>Right</strong>, <strong>Z</strong> to send the wave. Compare the result with Skewer. Now repeat both plans against <strong>SHELLBACK</strong>, one scouting step farther right.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Same nine coins spent on the bend</th>
+<th>Skewer</th>
+<th>Breach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Five Barnacles</td>
+<td>7 coins, 2 hearts</td>
+<td>6 coins, 1 heart</td>
+</tr>
+<tr>
+<td>Two Shellbacks</td>
+<td>2 coins, light out</td>
+<td>4 coins, 2 hearts</td>
+</tr>
+</tbody>
+</table></div>
+<p>Count the enemies behind the leader first. A packed line gives Skewer several targets at once. A Shellback can turn away the entire shot. Chisel strips that armor. Try spending the last two coins on a Drum at the other pad to help Breach finish the exposed walker.</p>
+<h2 id="try-all-24-upgrades">Try all 24 upgrades</h2>
+<p>Read each cell from the first purchase to the second. Every row uses the same <strong>Up</strong> menu. Pick a group with <strong>Left / Right</strong> while scouting, then press <strong>Down</strong> to build. Buy a Drum on the other pad when a test calls for support. Moving from <strong>START</strong> to the straight takes two presses of <strong>Left</strong>.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Tower</th>
+<th>Gold branch · 1 then 2 coins</th>
+<th>Blue branch · 1 then 2 coins</th>
+<th>Try it against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bolt</td>
+<td><strong>Pierce</strong> hits two in range. <strong>Skewer</strong> hits the whole line in range.</td>
+<td><strong>Chisel</strong> strips armor. <strong>Breach</strong> lets a Drum land an extra hit on an exposed Shellback.</td>
+<td>Barnacle, then Shellback</td>
+</tr>
+<tr>
+<td>Mortar</td>
+<td><strong>Wide Shell</strong> reaches 42 pixels along the route. <strong>Aftershock</strong> repeats that blast 18 ticks later.</td>
+<td><strong>Ember</strong> burns the struck tile. <strong>Fire Trail</strong> spreads the burn up to 24 pixels either way.</td>
+<td>The five Barnacles</td>
+</tr>
+<tr>
+<td>Frost</td>
+<td><strong>Deep Chill</strong> cuts walking speed to a quarter during the chill. <strong>Freeze</strong> stops the target for 48 ticks.</td>
+<td><strong>Mist</strong> chills neighbors within 24 pixels. <strong>Cold Front</strong> leaves a patch to catch the next arrivals.</td>
+<td>Courier for speed, Barnacle for groups</td>
+</tr>
+<tr>
+<td>Coil</td>
+<td><strong>Relay</strong> can strike three targets. <strong>Fork</strong> can reach four.</td>
+<td><strong>Charge</strong> adds a hit after 70 idle ticks. <strong>Surge</strong> also stops healing for 120 ticks.</td>
+<td>Barnacle for jumps, Mender for healing</td>
+</tr>
+<tr>
+<td>Flare</td>
+<td><strong>Searchlight</strong> (SEARCHLITE) extends detection by 16 pixels. <strong>Mark</strong> keeps a spotted walker in sight past the edge of the beam.</td>
+<td><strong>Sky Shot</strong> bursts among Rays within 24 pixels. <strong>Grounding</strong> lets the Drum hit a surviving Ray.</td>
+<td>Inkling on the straight, Ray at the bend</td>
+</tr>
+<tr>
+<td>Drum</td>
+<td><strong>Cadence</strong> shortens reloads by another six ticks. <strong>Double Time</strong> (DBL TIME) adds a shot after every fourth beat.</td>
+<td><strong>Ward</strong> protects against the first half of the jam. <strong>Echo</strong> extends protection to the gun for the second half.</td>
+<td>Bolt at the bend against Barnacle or Jammer</td>
+</tr>
+</tbody>
+</table></div>
+<p>Try <strong>Mist</strong> alone against the five Barnacles. Retry with <strong>Cold Front</strong>. Both runs can finish on nine coins. Check the hearts before you decide which defense worked.</p>
+<h2 id="recover-the-badges">Recover the badges</h2>
+<p>Choose <strong>Open folder → Tidewatch → … → Recover Tidewatch → 4 · Specialize a tower</strong>. Keep the fresh name and choose <strong>Open as new practice</strong>. Check the orange tail and white edge in Tiles and <strong>Patter</strong> in Entities. Build, press <strong>Left</strong>, <strong>Right</strong>, <strong>Down</strong> and check for <strong>11</strong> coins. Your earlier project stays in its folder.</p>
+<p><a href="tidewatch-05-items.html">Next · Pack for a siege</a> · <a href="tidewatch.html">Return to Tidewatch</a> · <a href="tidewatch-03-enemies.html#try-all-twelve-encounters">Review the twelve encounters</a></p>
+</div>
+<div class="links" id="paging"><a href="tidewatch-03-enemies.html">← 3 · Read the next wave</a><a class="button" href="tidewatch-05-items.html">5 · Pack for a siege →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.27.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

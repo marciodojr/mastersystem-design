@@ -63,7 +63,9 @@ figcaption { margin-top: 16px; color: var(--muted) }
 .spotlight a { display: inline-block; margin-top: 16px; background: var(--course) }
 .button:hover, .spotlight a:hover { background: var(--text); color: var(--ink) }
 .maps, .packages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
-.maps img { image-rendering: pixelated }
+.maps img, .pier, #lesson img[src^="tidewatch/"][src$=".png"] { image-rendering: pixelated }
+.pier, #lesson img[src^="tidewatch/"][src$=".png"] { width: min(100%, 512px); justify-self: center }
+aside > a { display: block; margin-bottom: 18px; font-size: 16px }
 .notice { border-left: 4px solid var(--primary); background: var(--card); margin-top: 26px; padding: 15px }
 #code-signing-policy { margin-bottom: 26px; scroll-margin-top: 18px }
 #code-signing-policy h2 { margin-top: 0; font-size: 26px }

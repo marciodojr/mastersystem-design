@@ -21,14 +21,14 @@
 <div class="wrap row">
 <a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
 <nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
-<span class="badge">v1.26.0</span>
+<span class="badge">v1.27.0</span>
 </div>
 </header>
 <main>
 
 
 <section class="wrap tutorial" id="tutorials">
-<aside>
+<aside><a href="tidewatch.html">Switch to Tidewatch →</a>
 <details class="syllabus" open="">
 <summary>Escape the Red Suns</summary>
 <nav aria-label="Course"><a href="tutorials.html">Play first</a><a href="01-palettes.html">1 · Palettes</a><a href="02-tiles.html">2 · Tiles</a><a href="03-maps.html">3 · Maps</a><a href="04-sprites-and-animations.html">4 · Sprites and animations</a><a href="05-entities.html">5 · Entities</a><a aria-current="page" href="06-sounds.html">6 · Sounds</a><a href="from-editor-to-go.html">7 · Go code</a></nav>
@@ -43,7 +43,7 @@
 <article>
 <p class="kicker" id="step">Lesson 6 of 7</p>
 <div id="lesson"><h1 id="6-hear-the-last-light">6. Hear the last light</h1>
-<p><a href="tutorials.html">Course</a> · <a href="05-entities.html">5. Entities</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/cac05c125548886b29045be6d8ff28c73c2237ccfa65dfb320e0077912590724/docs/guides/smssound.md">Sound controls</a> · <a href="#recover-the-finished-sounds">Play from the checkpoint</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="05-entities.html">5. Entities</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/smssound.md">Sound controls</a> · <a href="#recover-the-finished-sounds">Play from the checkpoint</a></p>
 <p>You’re back at the hatch. Both cargo slots are full. Can you tell when you have five seconds left without looking at the lights?</p>
 <p><a href="audio/06-sounds/effects.wav">Listen to all five effects in order (WAV, 5 seconds)</a>. You’ll hear a ration crunch, an oxygen hiss, two warning pulses, a low thud on contact and a rising rocket roar. Listen for the little pause between the warning pulses. That pause is the first thing we’ll make.</p><audio aria-label="Listen to all five effects in order (WAV, 5 seconds)" controls="" preload="metadata" src="audio/06-sounds/effects.wav"></audio>
 <details class="recording"><summary>recording</summary><img alt="At the hatch the countdown drops to one light. Two pulses are labeled, then the light blinks silently. Button 1 stays down through liftoff and is released on Shoal." height="660" loading="lazy" src="images/06-sounds/escape.gif" width="768"/></details>
@@ -51,6 +51,7 @@
 <h2 id="start-from-the-saved-entities">Start from the saved entities</h2>
 <p>Choose <strong>Open folder → Open Practice</strong>. Check for three actor cards and nine placements. If you skipped Lesson 5, <a href="05-entities.html#recover-the-finished-entities">recover its checkpoint</a>. Keep the silent <strong>Entity test</strong> for comparison.</p>
 <p>Choose <strong>Sound → Editor</strong>. Look for <strong>Effect 1</strong> at the bottom and one blue block on <strong>Tone 1</strong>. Press <strong>Space</strong> once at a comfortable listening volume. The starter tone lasts about half a second. If you see several named effects, check the path you opened.</p>
+<p>The first editor recording uses <strong>Practice 05</strong>, a recovered copy of Lesson 5. The later previews use <strong>Practice 06</strong> with all five effects. Keep working in your own <strong>Practice</strong>. At the bottom right, check that <strong>Course library</strong> is selected before you publish or import sounds.</p>
 <h2 id="read-the-timeline">Read the timeline</h2>
 <p>The Master System’s <strong>programmable sound generator</strong> (PSG) combines four channels. <strong>Tone 1</strong>, <strong>Tone 2</strong> and <strong>Tone 3</strong> make square waves. <strong>Noise</strong> makes a repeating or irregular signal. We’ll pair one tone with white noise for the landing hazards and the engine. The other two tone channels can stay silent throughout.</p>
 <div class="table-scroll" tabindex="0"><table>
@@ -128,7 +129,7 @@
 <li>Click <strong>Rename</strong> in the field above the cards. Type <code>Warning</code> and press <strong>Enter</strong>. Use this spelling for the game.</li>
 <li>Set <strong>Frames</strong> to <strong>10</strong>. In <strong>Tone 1</strong>, change <strong>Period</strong> to <strong>127</strong> and <strong>Attenuation</strong> to <strong>5</strong>. Press <strong>Space</strong> to hear the first pulse.</li>
 </ol>
-<details class="recording"><summary>recording</summary><img alt="Rename changes Effect 1 to Warning. Typing in Frames, Period and Attenuation sets the first step to 10, 127 and 5." height="904" loading="lazy" src="images/06-sounds/tone.gif" width="1160"/></details>
+<details class="recording"><summary>recording</summary><img alt="Rename changes Effect 1 to Warning. Typing in Frames, Period and Attenuation sets the first step to 10, 127 and 5." height="892" loading="lazy" src="images/06-sounds/tone.gif" width="1160"/></details>
 <p><em>The original half-second tone becomes a short, higher beep. The waveform above the timeline shows just those ten frames.</em></p>
 <h3 id="why-is-the-gap-still-ringing">Why is the gap still ringing?</h3>
 <ol>
@@ -136,12 +137,12 @@
 <li>With step 2 selected, click <strong>Hold</strong> beside Tone 1. The editor brings forward period 127. Set <strong>Attenuation</strong> to <strong>15</strong>. The block darkens and the waveform goes flat for six frames.</li>
 <li>Click <strong>Add step</strong> again. Set <strong>Frames</strong> to <strong>10</strong>. Switch Tone 1 to <strong>Update</strong> and set <strong>106 / 5</strong>. Check that you changed the inherited 15 back to <strong>5</strong>. Save with <strong>Ctrl+S</strong> (<strong>Command+S</strong> on macOS).</li>
 </ol>
-<details class="recording"><summary>recording</summary><img alt="A six-frame Hold extends the blue block. Click Hold and type 15 in Attenuation to turn it into six silent frames." height="904" loading="lazy" src="images/06-sounds/gap.gif" width="1160"/></details>
+<details class="recording"><summary>recording</summary><img alt="A six-frame Hold extends the blue block. Click Hold and type 15 in Attenuation to turn it into six silent frames." height="892" loading="lazy" src="images/06-sounds/gap.gif" width="1160"/></details>
 <p><em>The first pulse now ends at frame 10. The second one starts at frame 16 once you add step 3.</em></p>
 <h3 id="check-the-two-pulses">Check the two pulses</h3>
 <p>Choose <strong>Piano Roll</strong> beside the step arrows and press <strong>Space</strong>. You should hear two separate beeps. Look for a lower bar, a gap, then a higher bar. Click either bar to see the actual PSG values. Switch back with <strong>PSG Timeline</strong> to edit.</p>
-<details class="recording"><summary>recording</summary><img alt="Clicking Piano Roll reveals two blue bars separated by six frames. Space previews the effect. PSG Timeline restores the editable steps." height="904" loading="lazy" src="images/06-sounds/roll.gif" width="1160"/></details>
-<p><em>The second beep climbs because its period is shorter. <a href="https://github.com/marciodojr/mastersystem-design/blob/cac05c125548886b29045be6d8ff28c73c2237ccfa65dfb320e0077912590724/docs/guides/smssound.md#see-the-melody-in-piano-roll">Piano Roll</a> shows approximate pitches and leaves the saved periods intact.</em></p>
+<details class="recording"><summary>recording</summary><img alt="Clicking Piano Roll reveals two blue bars separated by six frames. Space previews the effect. PSG Timeline restores the editable steps." height="892" loading="lazy" src="images/06-sounds/roll.gif" width="1160"/></details>
+<p><em>The second beep climbs because its period is shorter. <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/smssound.md#see-the-melody-in-piano-roll">Piano Roll</a> shows approximate pitches and leaves the saved periods intact.</em></p>
 <h2 id="give-each-supply-a-different-sound">Give each supply a different sound</h2>
 <p>For each remaining effect, click <strong>Add effect</strong> above the cards, type the exact name and press <strong>Enter</strong>. Each new effect starts with its own 30-frame tone. Edit that first step, then use <strong>Add step</strong> for each following row. Keep <strong>Loop preview</strong> off. Save after each table.</p>
 <h3 id="ration">Ration</h3>
@@ -180,7 +181,7 @@
 </tr>
 </tbody>
 </table></div>
-<details class="recording"><summary>recording</summary><img alt="The default tone switches to Hold. The cursor sets three frames, enables Noise and chooses White at rate 64." height="904" loading="lazy" src="images/06-sounds/noise.gif" width="1160"/></details>
+<details class="recording"><summary>recording</summary><img alt="The default tone switches to Hold. The cursor sets three frames, enables Noise and chooses White at rate 64." height="892" loading="lazy" src="images/06-sounds/noise.gif" width="1160"/></details>
 <p><em>Press Space after step 3. The whole crunch takes about 0.15 seconds. If you hear a pitched beep underneath it, check Tone 1 in the first step.</em></p>
 <h3 id="oxygen">Oxygen</h3>
 <p>Create <code>Oxygen</code>. Switch Tone 1 to <strong>Hold</strong> on the first step. Set Noise to <strong>Update</strong> on all three steps. Keep the noise clock fixed and increase attenuation as the cylinder empties into the hold.</p>
@@ -287,7 +288,7 @@
 <li>On <strong>Launch</strong>, click the first blue block. Hover over the toolbar icons to find <strong>Play selected step</strong>. Click it to hear just ten frames of rumble.</li>
 <li>Click the third orange block on <strong>Noise</strong>. Click <strong>Play selected channel</strong>. Listen to the noise across all four steps. Press <strong>Space</strong> for the whole mix. You should now hear the tone climb through the noise.</li>
 </ol>
-<details class="recording"><summary>recording</summary><img alt="The first blue block and Play selected step isolate the opening rumble. Selecting Noise and Play selected channel isolates the exhaust. Space restores the mix." height="904" loading="lazy" src="images/06-sounds/audition.gif" width="1160"/></details>
+<details class="recording"><summary>recording</summary><img alt="The first blue block and Play selected step isolate the opening rumble. Selecting Noise and Play selected channel isolates the exhaust. Space restores the mix." height="892" loading="lazy" src="images/06-sounds/audition.gif" width="1160"/></details>
 <p><em>The exhaust grows brighter as the pitch rises. Both fade at the end. If a channel is missing from the full preview, clear any active M or S buttons.</em></p>
 <h2 id="publish-all-five-effects">Publish all five effects</h2>
 <ol>
@@ -295,7 +296,7 @@
 <li>Click <strong>Publish copy</strong>. Choose <strong>Browse</strong> and find Warning under <strong>Shared sounds</strong>.</li>
 <li>Go back to <strong>Publish</strong>. Select <strong>Ration</strong>, click <strong>Publish copy</strong> and repeat for <strong>Oxygen</strong>, <strong>Contact</strong> and <strong>Launch</strong>. Return to <strong>Browse</strong>. You should have five new entries in the private course library.</li>
 </ol>
-<details class="recording"><summary>recording</summary><img alt="Library opens the private catalog. Publish shows the local effects. Publishing Warning and switching to Browse shows the new shared copy." height="904" loading="lazy" src="images/06-sounds/publish.gif" width="1160"/></details>
+<details class="recording"><summary>recording</summary><img alt="Library opens the private catalog. Publish shows the local effects. Publishing Warning and switching to Browse shows the new shared copy." height="892" loading="lazy" src="images/06-sounds/publish.gif" width="1160"/></details>
 <p><em>Publishing is silent. Choose Preview on the shared Warning to hear the same two beeps. If the name already exists, give the publication a unique name such as Red Suns Warning. Keep the local effect named Warning.</em></p>
 <h3 id="check-an-independent-import">Check an independent import</h3>
 <p>Save and choose <strong>Open folder → … → Imports</strong>. Select <strong>Course library</strong>, the same one you published to in Practice.</p>
@@ -304,8 +305,8 @@
 <li>Click <strong>Import and edit</strong>. The editor opens a new local card in <strong>PSG Timeline</strong>. If a local Warning already exists, the new card gets a suffix such as <strong>Warning 2</strong>. Existing game bindings still point to their original effects.</li>
 <li>Change the imported first step to <strong>12</strong> frames and save. Its total should now be <strong>28</strong>. Revisit the publication in <strong>Browse</strong> and check for <strong>26</strong>. Return to <strong>Open folder → Open Practice</strong>. The first pulse of Warning still lasts ten frames.</li>
 </ol>
-<details class="recording"><summary>recording</summary><img alt="Typing warn finds Warning in the second project. Preview auditions the shared effect and Import and edit opens a separate card beside Effect 1." height="904" loading="lazy" src="images/06-sounds/import.gif" width="1160"/></details>
-<p><em>The imported sound starts with the original timing. Lengthening the first pulse affects only the local copy. <a href="https://github.com/marciodojr/mastersystem-design/blob/cac05c125548886b29045be6d8ff28c73c2237ccfa65dfb320e0077912590724/docs/guides/use-asset-library.md#reuse-a-sound">Publishing and importing sounds</a> also works between unrelated games.</em></p>
+<details class="recording"><summary>recording</summary><img alt="Typing warn finds Warning in the second project. Preview auditions the shared effect and Import and edit opens a separate card beside Effect 1." height="892" loading="lazy" src="images/06-sounds/import.gif" width="1160"/></details>
+<p><em>The imported sound starts with the original timing. Lengthening the first pulse affects only the local copy. <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/guides/use-asset-library.md#reuse-a-sound">Publishing and importing sounds</a> also works between unrelated games.</em></p>
 <h2 id="connect-the-sounds-to-the-game">Connect the sounds to the game</h2>
 <p>In <strong>Practice</strong>, save all five effects. Choose <strong>Emulator → Red Suns → Test sounds</strong>. Check the five names against the table below and choose <strong>Create and open</strong>. The new <strong>Sound test</strong> includes your three maps, actors, game rules and sound bindings.</p>
 <details class="recording"><summary>recording</summary><img alt="Read the five saved cue names in Test sounds, create a Sound test and choose Build and Play." height="892" loading="lazy" src="images/06-sounds/test-sounds.gif" width="1160"/></details>
@@ -352,7 +353,7 @@
 <p>The sound advances once per video frame, even when the game is waiting for a retry. A new cue replaces the previous one. Launch immediately on the last light and the roar can cut the warning short.</p>
 <h2 id="test-the-escape-by-ear">Test the escape by ear</h2>
 <p>Choose <strong>Emulator → Build &amp; Play</strong>. Press <strong>Z</strong> for <strong>Button 1</strong> at <strong>START</strong>, then release. The flight from Earth is quiet. On Cinder, tap <strong>Z</strong> at the empty hatch. The outlines blink without the launch sound.</p>
-<details class="recording"><summary>recording</summary><img alt="Clicking Emulator and Build and Play builds the sound project. Button 1 or Z takes the rocket through the wormhole to Cinder." height="904" loading="lazy" src="images/06-sounds/build.gif" width="1160"/></details>
+<details class="recording"><summary>recording</summary><img alt="In Sound test, choose Emulator and Build &amp; Play. Press Z to leave Earth, then tap Z at the hatch on Cinder. The cargo slots blink and GET BOTH stays on screen." height="892" loading="lazy" src="images/06-sounds/build.gif" width="1160"/></details>
 <p><em>Listen for silence here. Launch belongs to a successful departure from a planet with both supplies.</em></p>
 <p>Walk <strong>right 4</strong> cells and <strong>up 5</strong>. Listen for the crunch and check for <strong>GET AIR</strong>. Head <strong>right 17</strong> along the gap, waiting for the alien to pass if necessary. Listen for the hiss as the prompt changes to <strong>TO HATCH</strong>.</p>
 <details class="recording"><summary>recording</summary><img alt="D-pad and arrow labels track the astronaut moving right and up to the ration, right to oxygen and down to begin the return. The cargo slots fill in turn." height="660" loading="lazy" src="images/06-sounds/supplies.gif" width="768"/></details>
@@ -368,14 +369,14 @@
 <h2 id="recover-the-finished-sounds">Recover the finished sounds</h2>
 <p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → … → Recover a checkpoint → 6 · Sounds → Open as new practice</strong>. This copy includes the maps, crew and five effects. Your library publications stay separate.</p>
 <p>Check the five cards in <strong>Sound → Editor</strong>. <a href="#connect-the-sounds-to-the-game">Connect the sounds to the game</a> to hear them or go straight to <a href="from-editor-to-go.html">Lesson 7</a>.</p>
-<p><a href="tutorials.html">Course</a> · <a href="05-entities.html">5. Entities</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/cac05c125548886b29045be6d8ff28c73c2237ccfa65dfb320e0077912590724/docs/games/red-suns/game-design.md">Game design</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/cac05c125548886b29045be6d8ff28c73c2237ccfa65dfb320e0077912590724/docs/roadmaps/v1.24.0.md#161-follow-the-course-and-fly-home">Full course replay</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="05-entities.html">5. Entities</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/games/red-suns/game-design.md">Game design</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5c31e63752b7396e5c411beecd1eb034e9f5b991c841022ef46a2035ec6c23d8/docs/roadmaps/v1.24.0.md#161-follow-the-course-and-fly-home">Full course replay</a></p>
 </div>
 <div class="links" id="paging"><a href="05-entities.html">← 5 · Entities</a><a class="button" href="from-editor-to-go.html">7 · Go code →</a></div>
 </article>
 </section>
 </main>
 <footer class="wrap row">
-<span>SMS Engine   /   v1.26.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+<span>SMS Engine   /   v1.27.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')

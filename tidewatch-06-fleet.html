@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="dark" name="color-scheme"/>
+<meta content="#101521" name="theme-color"/>
+<title>6 · Bring the fleet home · SMS Engine</title>
+<link href="favicon.ico" rel="icon" sizes="16x16 32x32 48x48"/>
+<link href="icons/icon-16.png" rel="icon" sizes="16x16" type="image/png"/>
+<link href="icons/icon-32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="icons/icon-48.png" rel="icon" sizes="48x48" type="image/png"/>
+<link href="icons/icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
+<link href="icons/icon-512.png" rel="icon" sizes="512x512" type="image/png"/>
+<link href="icons/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180"/>
+<link href="website.css" rel="stylesheet"/>
+<link href="https://omg.xyz.br/tidewatch-06-fleet.html" rel="canonical"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." name="description"/><meta content="SMS Engine" property="og:site_name"/><meta content="article" property="og:type"/><meta content="https://omg.xyz.br/tidewatch-06-fleet.html" property="og:url"/><meta content="6 · Bring the fleet home · SMS Engine" property="og:title"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." property="og:description"/><meta content="https://omg.xyz.br/icons/sms-engine.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="https://omg.xyz.br/icons/sms-engine-square.png" property="og:image"/><meta content="image/png" property="og:image:type"/><meta content="630" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." property="og:image:alt"/><meta content="summary_large_image" name="twitter:card"/><meta content="6 · Bring the fleet home · SMS Engine" name="twitter:title"/><meta content="Defend three shores through 30 waves with six towers, 24 upgrades and 18 items." name="twitter:description"/><meta content="https://omg.xyz.br/icons/sms-engine-wide.png" name="twitter:image"/><meta content="SMS Engine’s coral, gold and blue stripes above a pixel-art city at sunset." name="twitter:image:alt"/></head>
+<body id="top">
+<header>
+<div class="wrap row">
+<a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
+<span class="badge">v1.27.0</span>
+</div>
+</header>
+<main>
+
+
+<section class="wrap tutorial" id="tutorials">
+<aside><a href="tutorials.html">Switch to Escape the Red Suns →</a>
+<details class="syllabus" open="">
+<summary>Tidewatch</summary>
+<nav aria-label="Course"><a href="tidewatch.html">Play first</a><a href="tidewatch-01-pier.html">1 · Draw a route and defend it</a><a href="tidewatch-02-towers.html">2 · Choose a tower</a><a href="tidewatch-03-enemies.html">3 · Read the next wave</a><a href="tidewatch-04-upgrades.html">4 · Specialize a tower</a><a href="tidewatch-05-items.html">5 · Pack for a siege</a><a aria-current="page" href="tidewatch-06-fleet.html">6 · Bring the fleet home</a><a href="tidewatch-07-opening.html">7 · Design a wave in Go</a></nav>
+<details class="sections">
+<summary>On this page</summary>
+<ul><li><a href="#fly-your-colors">Fly your colors</a></li><li><a href="#start-the-voyage">Start the voyage</a></li><li><a href="#read-the-board">Read the board</a></li><li><a href="#lantern-pier">Lantern Pier</a></li><li><a href="#twin-locks">Twin Locks</a></li><li><a href="#storm-steps">Storm Steps</a></li><li><a href="#wave-chart">Wave chart</a></li><li><a href="#welcome-the-fleet">Welcome the fleet</a></li><li><a href="#recover-the-fleet">Recover the fleet</a></li></ul>
+</details>
+<a class="install-link" href="install.html">Installation guide →</a>
+<p class="source-note">Seven lessons and a 30-wave campaign. Choose Tidewatch on Welcome to set up your own Practice project.</p>
+</details>
+</aside>
+<article>
+<p class="kicker" id="step">Lesson 6 of 7</p>
+<div id="lesson"><h1 id="6--bring-the-fleet-home">6 · Bring the fleet home</h1>
+<p><a href="tidewatch.html">Tidewatch</a> · <a href="tidewatch-05-items.html">Pack for a siege</a> · <a href="#recover-the-fleet">Recover the fleet</a></p>
+<p>Thirty waves stand between the ships and home. You have two hearts for each shore and a chance to rebuild at each lighthouse. Paint a ship you can spot in the harbor. Then see if you can bring it back.</p>
+<p>Open <strong>Practice</strong> after <a href="tidewatch-05-items.html">Lesson 5</a>. Check <strong>Tiles → Editor</strong> for <strong>Fleet</strong> and <strong>Map</strong> for <strong>Twin Locks</strong>. If you have an earlier preview, <a href="tidewatch-05-items.html#recover-the-pack">recover the pack</a> in SMS Engine v1.27.0 or later to get a separate project with the campaign.</p>
+<h2 id="fly-your-colors">Fly your colors</h2>
+<ol>
+<li>Open <strong>Tiles → Editor</strong>. Scroll down over <strong>Project tile sets</strong> and select <strong>Fleet</strong>. Press <strong>F</strong> to fit the sheet. Find the little white sail at the top left.</li>
+<li>Point just above that sail and press <strong>=</strong> until you reach <strong>8×</strong>. Keep the mast and the dark blue corner above the sail visible.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Select Fleet and zoom in on the first sailboat in the top row." height="702" loading="lazy" src="tidewatch/images/06-fleet/fleet.gif" width="928"/></details>
+<p><em>Work on the small boat. The pieces of the flagship farther down the sheet belong to the last scene.</em></p>
+<ol start="3">
+<li>Choose <strong>Background</strong>, <strong>0 · Coast</strong>, <strong>Pencil</strong> and <strong>1 px</strong>. Count from <strong>(0,0)</strong> at the top left. Select orange <strong>8</strong> and drag from <strong>(1,3)</strong> to <strong>(3,3)</strong>. Stop just before the yellow mast.</li>
+<li>Select red <strong>9</strong>. Draw from <strong>(5,0)</strong> to <strong>(7,0)</strong> and from <strong>(5,1)</strong> to <strong>(6,1)</strong>. Click <strong>Save</strong>.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Paint an orange stripe across the sail and two rows of red beside the mast." height="702" loading="lazy" src="tidewatch/images/06-fleet/pennant.gif" width="928"/></details>
+<p><em>If the flag covers the mast, undo that stroke and begin one pixel to its right.</em></p>
+<p>Close and reopen the project. In <strong>Map</strong>, select <strong>Twin Locks</strong>. Find the boat at the bottom left. Editing the shared tile put your pennant on every copy of that little boat. Return to <strong>Lantern Pier</strong>.</p>
+<h2 id="start-the-voyage">Start the voyage</h2>
+<ol>
+<li>Choose <strong>Emulator → Build &amp; Play</strong>. On the empty left pad look for <strong>X CAMPAIGN</strong>. Tap <strong>X</strong> once. The first board should read <strong>PIER 01</strong>, with <strong>11</strong> coins and two hearts. If you see only six coins, release the button and try again from the empty left pad.</li>
+<li>The pointer starts at the bend. Tap <strong>Z, Z</strong> to buy a Bolt. From <strong>START</strong> press <strong>Left</strong> to return to it. Press <strong>Up</strong>, then <strong>Right</strong> for Chisel.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Enter campaign mode from the empty pier, build on the bend and highlight Chisel." height="702" loading="lazy" src="tidewatch/images/06-fleet/embark.gif" width="928"/></details>
+<p><em>Release each button and wait for the new prompt. X is Button 2 and Z is Button 1.</em></p>
+<ol start="3">
+<li>Press <strong>Z</strong> to spend one coin, then <strong>Up, Z</strong> to buy Breach for two more. The white edge of the chisel and a star mark the second rank.</li>
+<li>Press <strong>Left</strong> to move to the straight. Press <strong>Z</strong>. The Bolt says <strong>NO COINS</strong>. Tap <strong>Left</strong> to find the two-coin Drum and <strong>Z</strong> to buy it. Press <strong>Z</strong> at <strong>START</strong> to send the Skitters.</li>
+</ol>
+<details class="recording"><summary>recording</summary><img alt="Buy both ranks, place a Drum on the other pad and start the first wave." height="702" loading="lazy" src="tidewatch/images/06-fleet/breach.gif" width="928"/></details>
+<p><em>Four kills put four coins back in the purse. At a result, Z retries the wave. Use Right at R NEXT to keep your victory.</em></p>
+<ol start="5">
+<li>Press <strong>Right</strong> for <strong>PIER 02</strong>. You get two more coins. Press <strong>Right</strong> to move from the bend to <strong>START</strong> and <strong>Right</strong> again to open the pack. Press <strong>Down, Right</strong> for Spring. Confirm with <strong>Z, Z</strong>, leave with <strong>X</strong> and start with <strong>Z</strong>.</li>
+</ol>
+<h2 id="read-the-board">Read the board</h2>
+<p>The top row gives the shore, local wave number, coins, hearts and first group. <strong>THEN</strong> announces a second group. You get no shopping stop between the two. Look for a gold star at the top right after saving each shore.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Moment</th>
+<th>What to press</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Planning on an occupied bend</td>
+<td><strong>Right, Z</strong> to launch with the same defense. Check the announcement first.</td>
+</tr>
+<tr>
+<td>Planning a change</td>
+<td><strong>Up</strong> over a tower to upgrade. <strong>Z</strong> over it to inspect a sale. <strong>X</strong> over it sells immediately.</td>
+</tr>
+<tr>
+<td>Choosing a supply</td>
+<td><strong>Right</strong> at <strong>START</strong> opens the pack. The first two items in each row are available at the pier, four at the locks and all six on the steps.</td>
+</tr>
+<tr>
+<td>In combat</td>
+<td><strong>Z</strong> casts the first supply and <strong>X</strong> casts the second. Release Start before casting.</td>
+</tr>
+<tr>
+<td>Win or leak with a heart left</td>
+<td><strong>Right</strong> keeps the towers, remaining supplies and health, plus two coins. <strong>Z</strong> restores the beginning of that wave's planning.</td>
+</tr>
+<tr>
+<td>Light out</td>
+<td><strong>Z</strong> restores that same planning board, including the coins you had before shopping.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each new shore starts with <strong>11</strong> coins, two hearts and empty pads. <strong>Down</strong> at the planning board leaves the campaign and clears the run. Saving the project keeps your art and rules. A running campaign lasts until you leave it or restart the game.</p>
+<h2 id="lantern-pier">Lantern Pier</h2>
+<p>Keep the bend Bolt, Breach, Spring and Drum for the rest of this shore. Watch the Drum help the Bolt finish an exposed Shellback. The same bend gives the gun room to catch the Crab from the side.</p>
+<p><img alt="The Crab raises its claws in front of four escorts. Two warning triangles mark the pads." loading="lazy" src="tidewatch/images/06-fleet/pier.png"/></p>
+<p><a href="tidewatch/audio/06-fleet/claw.wav">Listen for the Harbor Crab's double snap</a></p><audio aria-label="Listen for the Harbor Crab's double snap" controls="" preload="metadata" src="tidewatch/audio/06-fleet/claw.wav"></audio>
+<p><strong>Try a deliberate loss on wave 10.</strong> At <strong>CLAW BEND</strong>, check that the pointer is on the Bolt. Tap <strong>Z</strong> to inspect the refund, <strong>Z</strong> again to sell and <strong>Right, Z</strong> to launch with just the Drum. The Crab costs both hearts if it reaches the door.</p>
+<p><img alt="The light is out with the Drum still standing and an empty bend pad." loading="lazy" src="tidewatch/images/06-fleet/loss.png"/></p>
+<p>Press <strong>Z</strong> once. The gun, Spring, Drum, badge and both hearts return. Check the purse against the amount before the sale. Now press <strong>Right, Z</strong> to send the same boss with the gun in place.</p>
+<p><img alt="Retry restores both towers and the Spring before the Crab fight." loading="lazy" src="tidewatch/images/06-fleet/retry.png"/></p>
+<p><em>To try another build, use just Chisel, a Drum and a Lens in the first wave. Move the Lens to the Drum before buying Spring on the Bolt in wave 2.</em></p>
+<h2 id="twin-locks">Twin Locks</h2>
+<p><img alt="Rays arrive on the upper and lower bridges, converging where the locks join." loading="lazy" src="tidewatch/images/06-fleet/locks.png"/></p>
+<p>Two entrances feed one channel. Watch the first Ray take the upper bridge and its partner take the lower one. The Flare can reach both after the merge.</p>
+<ol>
+<li>On <strong>LOCKS 01</strong> buy <strong>Flare</strong> at the bend with <strong>Z, Left, Left, Z</strong>. From <strong>START</strong> press <strong>Left, Left</strong>. Buy the Drum with <strong>Z, Left, Z</strong>.</li>
+<li>Return to the Drum with <strong>Left, Left</strong>. Press <strong>Up, Z</strong> for Cadence, then <strong>Up, Z</strong> again for Double Time.</li>
+<li>Move <strong>Right, Right</strong> to <strong>START</strong>. Open the pack with <strong>Right</strong>, select Spring with <strong>Down, Right</strong> and press <strong>Z, Z</strong>. Check the gun slot, leave with <strong>X</strong> and start with <strong>Z</strong>.</li>
+</ol>
+<p>The Mender heals its partner, so watch for the extra shot on the fourth beat. An alternative is to buy Grounding on the Flare, a plain Drum and Spring. Add Cadence on wave 3 before the Mender arrives.</p>
+<p><img alt="The Ink Queen floods the lower bridge. A bright Flare stands at the bend." loading="lazy" src="tidewatch/images/06-fleet/queen.png"/></p>
+<p><a href="tidewatch/audio/06-fleet/ink.wav">Listen for the Ink Queen's surge</a></p><audio aria-label="Listen for the Ink Queen's surge" controls="" preload="metadata" src="tidewatch/audio/06-fleet/ink.wav"></audio>
+<p>On wave 10 the <strong>DARK FLARE</strong> warning comes before the hidden escort. Follow the ripples on the lower lock. Keep the Flare on the bend to reveal the Inklings as they arrive. A Flare pot gives a shorter window if you brought another gun.</p>
+<h2 id="storm-steps">Storm Steps</h2>
+<p><img alt="On the first wave the gold arrow opens the upper steps and the red gate closes the lower ones." loading="lazy" src="tidewatch/images/06-fleet/steps.png"/></p>
+<p><img alt="On the next wave the lower steps open and the upper gate closes." loading="lazy" src="tidewatch/images/06-fleet/south.png"/></p>
+<p><em>The tide moves between waves. Look for the gold arrow before starting. Both paths join beyond the first pad.</em></p>
+<ol>
+<li>Build <strong>Flare</strong> at the bend and <strong>Drum</strong> on the straight as at Twin Locks. On the Drum press <strong>Up, Right, Z</strong> for Ward, then <strong>Up, Z</strong> for Echo. Buy <strong>Spring</strong> on the Flare as before. Start the wave.</li>
+<li>Before waves <strong>4</strong> and <strong>7</strong>, open the pack at <strong>START</strong>. Press <strong>Left, Left</strong> for Horn. Buy one with <strong>Z, Z</strong> and leave with <strong>X</strong>. Press <strong>Z</strong> to start, release it and tap <strong>Z</strong> again to break the Conductor link. Check that the Horn disappears.</li>
+<li>On wave 9, practice watching the pads for a jam and then tracking the Rays. Save the same defense for wave 10.</li>
+</ol>
+<p><img alt="The Storm Eel attacks under two warning triangles. The announcement names the two Rays that follow." loading="lazy" src="tidewatch/images/06-fleet/eel.png"/></p>
+<p><a href="tidewatch/audio/06-fleet/shock.wav">Listen for the Storm Eel's crackle</a></p><audio aria-label="Listen for the Storm Eel's crackle" controls="" preload="metadata" src="tidewatch/audio/06-fleet/shock.wav"></audio>
+<p><strong>JAM WARD</strong> signals a blackout. Echo protects the Flare through both halves. For a timing challenge, use Double Time and a Spare fuse on wave 1. Buy Spring on wave 2. Bring a fresh fuse on waves <strong>5, 9 and 10</strong> and use it as the leader reaches the bend gun's range. A fuse stays in the pack if you press too early. You still need the Horn for Conductors.</p>
+<h2 id="wave-chart">Wave chart</h2>
+<p>Each row is the number shown at the top of the board. An arrow separates consecutive groups within the same wave.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Wave</th>
+<th>Lantern Pier</th>
+<th>Twin Locks</th>
+<th>Storm Steps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Skitters</td>
+<td>Rays</td>
+<td>Jammers</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Barnacles</td>
+<td>Inklings</td>
+<td>Burrowers</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Shellbacks</td>
+<td>Mender duo</td>
+<td>Leeches</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Broodpod and fry</td>
+<td>Courier</td>
+<td>Conductors</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Skitters → Barnacles</td>
+<td>Rays → Inklings</td>
+<td>Jammers → Barnacles</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Barnacles → Broodpod</td>
+<td>Courier → Skitters</td>
+<td>Leeches → Burrowers</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Shellbacks → Skitters</td>
+<td>Mender duo → Barnacles</td>
+<td>Conductors → Skitters</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Broodpod → Barnacles</td>
+<td>Barnacles → Rays</td>
+<td>Burrowers → Leeches</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Shellbacks → Barnacles</td>
+<td>Rays → Inklings</td>
+<td>Jammers → Rays</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Harbor Crab and four escorts</td>
+<td>Ink Queen and two Inklings</td>
+<td>Storm Eel → Rays</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="welcome-the-fleet">Welcome the fleet</h2>
+<p><img alt="A striped flagship and nine little boats with your red pennant under the lighthouse. The board reads FLEET HOME." loading="lazy" src="tidewatch/images/06-fleet/rescue.png"/></p>
+<p>After the last Ray falls, look for your pennant on the boats around the flagship. Press <strong>Z</strong> for a new voyage. Check for <strong>PIER 01</strong>, two hearts, eleven coins and two empty pads. From the rescue scene <strong>X</strong> returns to the original six-coin practice board.</p>
+<h2 id="recover-the-fleet">Recover the fleet</h2>
+<p>Choose <strong>Open folder → Tidewatch → … → Recover Tidewatch → 6 · Bring the fleet home</strong>. Keep the new name and choose <strong>Open as new practice</strong>. Look for the painted boat in Fleet, the three shores and <strong>Homecoming</strong> in Map, and four effects in Sound. Build and press <strong>X</strong> from the empty left pad.</p>
+<p><a href="tidewatch-07-opening.html">Next · Design a wave in Go</a> · <a href="tidewatch.html">Return to Tidewatch</a> · <a href="tidewatch-05-items.html#fill-the-other-slots">Review all 18 items</a></p>
+</div>
+<div class="links" id="paging"><a href="tidewatch-05-items.html">← 5 · Pack for a siege</a><a class="button" href="tidewatch-07-opening.html">7 · Design a wave in Go →</a></div>
+</article>
+</section>
+</main>
+<footer class="wrap row">
+<span>SMS Engine   /   v1.27.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>
