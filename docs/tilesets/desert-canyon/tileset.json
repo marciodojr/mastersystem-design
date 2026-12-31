@@ -1,0 +1,31 @@
+{
+  "id": "desert-canyon",
+  "name": "Desert Canyon",
+  "theme": "Desert",
+  "type": "Terrain",
+  "companion": "desert-oasis",
+  "tags": ["sand", "dunes", "canyon", "walls", "ledges", "rock", "cliffs", "pool", "water", "lily pads", "footprints"],
+  "description": "Carve an oasis into the sand with curved banks and stepped canyon walls. Repeat the dunes and lay a trail of footprints to the pool.",
+  "columns": 16,
+  "rows": 12,
+  "tileSize": 8,
+  "palette": {
+    "name": "Village daylight",
+    "slot": 0,
+    "colors": [16, 20, 24, 29, 46, 1, 6, 27, 47, 2, 7, 11, 37, 53, 62, 63]
+  },
+  "download": "desert-canyon.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "Curved sandstone ledges frame a blue pool with lily pads, dunes and a trail of footprints.",
+  "sheetAlt": "Pool corners, banks, water lilies, ledges, a dune, sandstone, a skull and a cactus.",
+  "groups": [
+    {"id": 1, "name": "Pool bank", "x": 8, "y": 2, "width": 2, "height": 2, "places": [[14, 12]]},
+    {"id": 2, "name": "Canyon ledge", "x": 6, "y": 6, "width": 2, "height": 2, "places": [[14, 2]]},
+    {"id": 3, "name": "Sand dune", "x": 0, "y": 10, "width": 4, "height": 2, "places": [[4, 6]]},
+    {"id": 4, "name": "Lily pads", "x": 14, "y": 4, "width": 2, "height": 2, "places": [[12, 14]]},
+    {"id": 5, "name": "Footprints", "x": 6, "y": 4, "width": 2, "height": 2, "places": [[8, 12]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

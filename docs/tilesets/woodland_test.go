@@ -30,7 +30,8 @@ const (
 	pines    = "woodland-pines"
 )
 
-var redraw = flag.Bool("redraw-woodland", false, "regenerate both Woodland sheets, previews and scenes")
+var redrawAll = flag.Bool("redraw-tilesets", false, "regenerate all sheets, previews and scenes")
+var redrawWoodland = flag.Bool("redraw-woodland", false, "regenerate both Woodland sheets, previews and scenes")
 
 func check(t *testing.T, err error) {
 	t.Helper()
@@ -49,7 +50,7 @@ func read(t *testing.T, dir, name string) []byte {
 // The source uses one hex digit per ink. Whitespace divides the 16-pixel blocks.
 func render(t *testing.T, dir, name string, w, h int, at func(x, y int) color.RGBA) []byte {
 	t.Helper()
-	if *redraw {
+	if *redrawAll || *redrawWoodland && (dir == woodland || dir == pines) {
 		img := image.NewRGBA(image.Rect(0, 0, w, h))
 		for y := range h {
 			for x := range w {
@@ -93,7 +94,7 @@ type sheetRecord struct {
 	pixel  func(int, int) color.RGBA
 }
 
-func loadWoodland(t *testing.T, id, companion string, rows int) sheetRecord {
+func loadSheet(t *testing.T, id, companion string, rows int) sheetRecord {
 	t.Helper()
 	var record sheetRecord
 	check(t, json.Unmarshal(read(t, id, "tileset.json"), &record))
@@ -133,14 +134,37 @@ func loadWoodland(t *testing.T, id, companion string, rows int) sheetRecord {
 }
 
 func TestWoodlandCrossing(t *testing.T) {
-	record := loadWoodland(t, woodland, pines, 16)
-	blocks := strings.Fields(string(read(t, woodland, "scene.txt")))
+	record := loadSheet(t, woodland, pines, 16)
+	if len(record.Groups) != 1 || len(record.Groups[0].Places) != 1 {
+		t.Fatal("expected one bridge group and placement")
+	}
+	verifyPair(t, record, "crossing", "pines", 222, 326)
+}
+
+func TestSeaside(t *testing.T) {
+	verifyPair(t, loadSheet(t, "seaside-shore", "seaside-pier", 12), "shore", "pier", 174, 293)
+}
+
+func TestDesert(t *testing.T) {
+	verifyPair(t, loadSheet(t, "desert-canyon", "desert-oasis", 12), "canyon", "oasis", 165, 274)
+}
+
+func outputDir() string {
+	if dir := os.Getenv("SMS_TILESET_OUTPUT"); dir != "" {
+		return dir
+	}
+	return os.Getenv("SMS_WOODLAND_OUTPUT")
+}
+
+func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, baseSlots, pairSlots int) {
+	t.Helper()
+	blocks := strings.Fields(string(read(t, record.ID, "scene.txt")))
 	if len(blocks) != 16*12 {
 		t.Fatal("expected 16 × 12 blocks")
 	}
 	source := func(x, y int) image.Point {
 		code := blocks[y*16+x]
-		if len(code) != 2 || code[0] < '0' || code[0] > '7' || code[1] < '0' || code[1] > '7' {
+		if len(code) != 2 || code[0] < '0' || int(code[0]-'0') >= record.Rows/2 || code[1] < '0' || int(code[1]-'0') >= record.Columns/2 {
 			t.Fatal("bad block", code)
 		}
 		return image.Pt(int(code[1]-'0')*2, int(code[0]-'0')*2)
@@ -149,21 +173,20 @@ func TestWoodlandCrossing(t *testing.T) {
 		at := source(x/16, y/16)
 		return record.pixel(at.X*8+x%16, at.Y*8+y%16)
 	}
-	terrain := render(t, woodland, record.Scene, 256, 192, scene)
-	root := os.Getenv("SMS_WOODLAND_OUTPUT")
+	terrain := render(t, record.ID, record.Scene, 256, 192, scene)
+	root := outputDir()
 	if root == "" {
 		root = t.TempDir()
 	} else {
+		if record.ID != woodland {
+			root = filepath.Join(root, baseName)
+		}
 		// Empty destination for a separate CLI replay.
 		freshRoom(t, filepath.Join(root, "blank"), record.Palette.Name, record.colors)
 	}
-	p := freshRoom(t, filepath.Join(root, woodland), record.Palette.Name, record.colors)
+	p := freshRoom(t, filepath.Join(root, record.ID), record.Palette.Name, record.colors)
 	g, set := record.importInto(t, p)
-	if len(record.Groups) != 1 || len(record.Groups[0].Places) != 1 {
-		t.Fatal("expected one bridge group and placement")
-	}
-	bridge := record.Groups[0].SheetGroup
-	g, err := g.WithGroups(set, []tile.SheetGroup{bridge})
+	g, err := g.WithGroups(set, record.groups())
 	check(t, err)
 	layers := tilemap.NewLayers()
 	stamp := func(region image.Rectangle, at image.Point) {
@@ -175,22 +198,41 @@ func TestWoodlandCrossing(t *testing.T) {
 		}
 		brush.Paint(layers, at, false, func() {})
 	}
-	anchor := record.Groups[0].Places[0]
-	bridgeArea := image.Rectangle{Max: bridge.Bounds().Size()}.Add(image.Pt(anchor[0], anchor[1]))
-	for y := range 12 {
-		for x := range 16 {
-			point := image.Pt(2*x, 2*y)
-			if point.In(bridgeArea) {
-				continue
+	// Stamp named features as units. The layout gives an independent pixel
+	// reference for their bounds and positions, as well as the loose blocks.
+	var occupied [12][16]bool
+	for _, group := range record.Groups {
+		for _, place := range group.Places {
+			at := image.Pt(place[0], place[1])
+			if at.X%2 != 0 || at.Y%2 != 0 || group.Width%2 != 0 || group.Height%2 != 0 {
+				t.Fatalf("%s must align with the terrain blocks", group.Name)
 			}
-			stamp(image.Rect(0, 0, 2, 2).Add(source(x, y)), point)
+			stamp(group.Bounds(), at)
+			for y := range group.Height / 2 {
+				for x := range group.Width / 2 {
+					occupied[at.Y/2+y][at.X/2+x] = true
+				}
+			}
 		}
 	}
-	stamp(bridge.Bounds(), bridgeArea.Min)
-	verifyRoom(t, p, g, layers, "crossing", 222, scene)
-	t.Run("WoodlandPines", func(t *testing.T) {
-		verifyPines(t, root, p, terrain)
+	for y := range 12 {
+		for x := range 16 {
+			if !occupied[y][x] {
+				stamp(image.Rect(0, 0, 2, 2).Add(source(x, y)), image.Pt(2*x, 2*y))
+			}
+		}
+	}
+	verifyRoom(t, p, g, layers, baseName, baseSlots, scene)
+	t.Run(record.Companion, func(t *testing.T) {
+		objects := loadSheet(t, record.Companion, record.ID, 8)
+		if objects.colors != record.colors {
+			t.Fatal("mismatched companion palette")
+		}
+		verifyObjects(t, root, p, terrain, objects, pairName, pairSlots)
 	})
+	if record.ID != woodland {
+		return
+	}
 	// In a second project, narrow the banks and omit the four center columns.
 	// Each code gives the row and column of a 2 × 2 block in the sheet.
 	for i, row := range []string{
@@ -215,15 +257,22 @@ func TestWoodlandCrossing(t *testing.T) {
 	verifyRoom(t, short, g, layers, "short", 222, scene)
 }
 
-func verifyPines(t *testing.T, root string, crossing project.Project, terrain []byte) {
-	record := loadWoodland(t, pines, woodland, 8)
+func (record sheetRecord) groups() []tile.SheetGroup {
+	var groups []tile.SheetGroup
+	for _, group := range record.Groups {
+		groups = append(groups, group.SheetGroup)
+	}
+	return groups
+}
+
+func verifyObjects(t *testing.T, root string, baseProject project.Project, terrain []byte, record sheetRecord, name string, slots int) {
 	alone := freshRoom(t, filepath.Join(root, "objects"), record.Palette.Name, record.colors)
 	record.importInto(t, alone)
 
-	// Start with a copy of the saved crossing so the original stays usable on its own.
-	m, err := crossing.ReadConfig()
+	// Start with a copy of the saved terrain so the original stays usable on its own.
+	m, err := baseProject.ReadConfig()
 	check(t, err)
-	p := freshRoom(t, filepath.Join(root, pines), record.Palette.Name, record.colors)
+	p := freshRoom(t, filepath.Join(root, record.ID), record.Palette.Name, record.colors)
 	check(t, p.SaveConfig(m))
 	g, set := record.importInto(t, p)
 	m, err = p.ReadConfig()
@@ -231,11 +280,7 @@ func verifyPines(t *testing.T, root string, crossing project.Project, terrain []
 	layers, err := tilemap.LoadLayers(*m.Tilemap, nil, nil, nil)
 	check(t, err)
 	check(t, layers.ResolveTileIDs(g))
-	var groups []tile.SheetGroup
-	for _, group := range record.Groups {
-		groups = append(groups, group.SheetGroup)
-	}
-	g, err = g.WithGroups(set, groups)
+	g, err = g.WithGroups(set, record.groups())
 	check(t, err)
 
 	// Compare map stamps with direct pixel copies from the two native PNGs.
@@ -262,8 +307,8 @@ func verifyPines(t *testing.T, root string, crossing project.Project, terrain []
 			draw.Draw(want, dest, objects, group.Bounds().Min.Mul(8), draw.Src)
 		}
 	}
-	render(t, pines, record.Scene, 256, 192, want.RGBAAt)
-	verifyRoom(t, p, g, layers, "pines", 326, want.RGBAAt)
+	render(t, record.ID, record.Scene, 256, 192, want.RGBAAt)
+	verifyRoom(t, p, g, layers, name, slots, want.RGBAAt)
 }
 
 func (record sheetRecord) importInto(t *testing.T, p project.Project) (tile.Project, tile.SetID) {
@@ -372,7 +417,7 @@ func verifyRoom(t *testing.T, p project.Project, g tile.Project, layers tilemap.
 		})
 		machine.Reset()
 	}
-	if root := os.Getenv("SMS_WOODLAND_OUTPUT"); root != "" {
+	if root := outputDir(); root != "" {
 		check(t, os.WriteFile(filepath.Join(root, name+".sms"), rom, 0644))
 	}
 }

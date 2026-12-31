@@ -459,6 +459,8 @@ To use the same groups in another project, [publish a copy to your library](tile
 
 Try [Woodland Crossing](tilesets/woodland-crossing/README.md) to download a sheet, match its colors with a bundled palette and place a timber bridge in a new map. Use [Woodland Pines](tilesets/woodland-pines/README.md) to plant pines and berry bushes, then place a fox on the bank. Both sheets use **Village daylight** in slot 0.
 
+Search for “boat” under **Seaside** to find [Seaside Pier](tilesets/seaside-pier/README.md). Place its jetty across the surf on [Seaside Shore](tilesets/seaside-shore/README.md). Both use **Design review** in slot 0. For an oasis, choose **Clear filters**, search for “palm” and pair [Desert Oasis](tilesets/desert-oasis/README.md) with [Desert Canyon](tilesets/desert-canyon/README.md). Keep **Village daylight** in slot 0 for both Desert sheets. Use a separate project for each palette to avoid recoloring a finished room.
+
 In the importer, **Tab** and **Shift+Tab** move the blue border between enabled controls. Text fields put the caret at the end. Press **Enter** or **Space** to activate a focused button. While **Original** is active, Tab skips the read-only canvas. Focus **Indexed**, press **Space**, then press **Tab** to enter the grid. Use the arrow keys to move and **Space** to apply the current tool. In the palette, the arrow keys scroll the focused swatch into view.
 
 Opening an empty folder with `smsengine project open` creates `smsengine.json` and `cmd/main.go`. If the file chooser shows only `cmd/`, the project has no PNG or WebP files at its root. You can select an image anywhere on your computer without copying it into the project.

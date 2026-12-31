@@ -1,0 +1,38 @@
+{
+  "id": "seaside-pier",
+  "name": "Seaside Pier",
+  "theme": "Seaside",
+  "type": "Objects",
+  "companion": "seaside-shore",
+  "tags": ["jetty", "dock", "pier", "fishing", "net", "boats", "sailboat", "rowboat", "buoy", "gull", "crab", "parasol"],
+  "description": "Extend a timber pier one span at a time. Moor a rowboat by the landing and hang a fishing net to dry on shore.",
+  "columns": 16,
+  "rows": 8,
+  "tileSize": 8,
+  "palette": {
+    "name": "Design review",
+    "slot": 0,
+    "colors": [0, 16, 1, 6, 27, 47, 20, 24, 45, 36, 57, 18, 23, 43, 58, 63]
+  },
+  "download": "seaside-pier.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "A wooden pier divides a striped sailboat and a rowboat. A fishing net, crabs and a parasol line the beach.",
+  "sheetAlt": "Jetty entrance, span and landing, two boats, a buoy, gull, crab, fish, wake, net and striped parasol.",
+  "groups": [
+    {"id": 1, "name": "Jetty entrance", "x": 0, "y": 0, "width": 4, "height": 4, "places": [[14, 8]]},
+    {"id": 2, "name": "Pier span", "x": 0, "y": 4, "width": 4, "height": 2, "places": [[14, 12], [14, 14], [14, 16]]},
+    {"id": 3, "name": "Landing", "x": 0, "y": 6, "width": 8, "height": 2, "places": [[12, 18]]},
+    {"id": 4, "name": "Coral sailboat", "x": 4, "y": 0, "width": 4, "height": 6, "places": [[4, 14]]},
+    {"id": 5, "name": "Rowboat", "x": 8, "y": 0, "width": 6, "height": 3, "places": [[20, 16]]},
+    {"id": 6, "name": "Channel buoy", "x": 14, "y": 0, "width": 2, "height": 3, "places": [[29, 12]]},
+    {"id": 7, "name": "Gull", "x": 8, "y": 3, "width": 2, "height": 1, "places": [[17, 21], [21, 14]]},
+    {"id": 8, "name": "Sand crab", "x": 10, "y": 3, "width": 2, "height": 1, "places": [[8, 7], [24, 8]]},
+    {"id": 9, "name": "Fish", "x": 12, "y": 3, "width": 2, "height": 1, "places": [[13, 22]]},
+    {"id": 10, "name": "Wake", "x": 14, "y": 3, "width": 2, "height": 1, "places": [[22, 19]]},
+    {"id": 11, "name": "Fishing net", "x": 8, "y": 4, "width": 4, "height": 4, "places": [[2, 6]]},
+    {"id": 12, "name": "Parasol", "x": 12, "y": 4, "width": 4, "height": 4, "places": [[18, 5]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}
