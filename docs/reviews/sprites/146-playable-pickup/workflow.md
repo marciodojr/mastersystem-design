@@ -92,7 +92,7 @@ Base `cde5a32f` with the M146 sample change, Git blob `bde1cc4bb11230445e2f350aa
 
 The [checklist](../../../milestones/sprites-control-checklist.md) contains 23, 10, 26, 11, 19, 21 and 13 reviewed controls for M139–145 respectively. All 123 rows have eight linked passes. This audit checked the earlier records and reran the affected paths. The [horizontal timeline](../animation-workspace/review.md) supersedes M144’s vertical rows. Use the [current animation guide](../../../guides/animation-workspace.md) for drag, replace and timing actions. Event markers remain editor data. The [user manual](../../../user-manual.md) and [sample instructions](../../../../romkit/examples/gopickuproom/README.md) link the playable exercise.
 
-The focused editor run passed 27 top-level tests including the three new integration tests, history, preview subscriptions, selectors, animation playback, Import and Map. The [gameplay tests](../../../../internal/romkit/rombuild/room_gameplay_test.go) covered movement after a finished one-shot, shared definitions, re-entry after collection, effects, collision and room clear.
+The focused editor run passed 27 top-level tests including the three new integration tests, history, preview subscriptions, selectors, animation playback, Import and Map. The [gameplay tests](../../../../romkit/examples/gopickuproom/game_test.go) covered movement after a finished one-shot, shared definitions, re-entry after collection, effects, collision and room clear.
 
 Set `$visuals` to a fresh output directory for the workspace check. The first concurrent visual run captured Background after the Sprite click. The isolated rerun passed without changes to the baselines. Tiles, Sprite, Import and Original matched at both sizes. The disabled Import field differed by the allowed 34 caret pixels. Generated UI, frontend dependencies, headless packages, the full suite (42 packages with tests), vet and build passed.
 
@@ -101,7 +101,7 @@ go run ./internal/uigen -all -check
 python3 -B .agents/skills/verify-frontend/scripts/deps.py
 CGO_ENABLED=0 go test -count=1 ./internal/romkit ./internal/romkit/actor ./internal/vdp ./internal/frontend/interaction ./internal/smsengine/history
 xvfb-run -a go test -count=1 ./internal/smsengine/gui/editor -run '^Test(AnimatedPickupWorkflow|PickupRoom|Animation(Timeline|Playback|TimingRecovery|SeekLongHold)|SpritePartRemoval|WorkspacePreviewSubscriptions|ProjectTransactionRestoresReferencesAndPositions|RemapRemovedTiles|WorkspaceBuildFailure|EntityBrowser|HiddenPickup|IndexedMap|SpriteTilePicker|SpriteGroup|MapInspector|ImportSprite|SpriteHistory|RemoveFirstSet)'
-go test -count=1 ./internal/romkit/rombuild -run '^Test(PickupRoom|ExampleAssetDeclarationsAreCurrent)'
+go test -count=1 ./romkit/examples/gopickuproom ./romkit/examples -run '^Test(PickupRoom|ExampleAssetDeclarationsAreCurrent)'
 xvfb-run -a go test ./...
 go vet ./...
 go build ./...

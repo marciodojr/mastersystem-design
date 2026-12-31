@@ -4,8 +4,11 @@ on:
     paths:
       - 'docs/site/**'
       - 'romkit/examples/redsuns/complete-game/**'
+      - 'romkit/examples/tidewatch/starter/**'
+      - 'romkit/examples/tidewatch/checkpoints/**'
       - 'LICENSE'
       - 'docs/guides/red-suns/**'
+      - 'docs/guides/tidewatch/**'
       - 'docs/images/frontend/map-1160.png'
       - '.github/workflows/website.yml'
 

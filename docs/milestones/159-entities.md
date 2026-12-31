@@ -36,7 +36,7 @@ CGO_ENABLED=0 go test -count=1 -v ./romkit/examples/redsuns/maps
 go test -tags smsrom -short ./romkit/examples/redsuns/...
 go test -tags "smsrom probe" ./romkit/examples/redsuns/maps/cmd
 CGO_ENABLED=0 go test -count=1 ./internal/romkit ./internal/romkit/actor ./internal/playback
-go test -count=1 ./internal/romkit/rombuild -run '^Test(RedSuns|ExampleAssetDeclarationsAreCurrent)'
+go test -count=1 ./romkit/examples/redsuns ./romkit/examples -run '^Test(RedSuns|ExampleAssetDeclarationsAreCurrent)'
 EGL_PLATFORM=x11 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x960x24' go test -short ./...
 ```
 

@@ -32,7 +32,7 @@ python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 64 "$
 
 Genesis Plus GX v1.7.4 20221128 (SMS II, NTSC-U, BIOS disabled) reached the closed carving at 1490 and the glowing entrance at 1526. The mural appeared at 1578. The traveler reached row 16 at 1618, returned to the lit doorway at 1710 and entered again at 1762. Reset returned to the village at 1902.
 
-Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'`. The [controller replay](../../internal/romkit/rombuild/grimoires_test.go) compared full frames with the editable maps, including HUD, animated patrols and revealed cells. The first detour carried two hearts, two lives and a collected fruit. The second followed another lost life and reading the tablet. Both passages took one blank frame and showed the destination by frame four. After defeat and Z restart, the tablet-first journey skipped the chamber and saw the sealed wall. Both clue orders reached the expected keeper dialogue.
+Run `go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'`. The [controller replay](../../romkit/examples/grimoires/game_test.go) compared full frames with the editable maps, including HUD, animated patrols and revealed cells. The first detour carried two hearts, two lives and a collected fruit. The second followed another lost life and reading the tablet. Both passages took one blank frame and showed the destination by frame four. After defeat and Z restart, the tablet-first journey skipped the chamber and saw the sealed wall. Both clue orders reached the expected keeper dialogue.
 
 ### Map edit check
 

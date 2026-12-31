@@ -59,7 +59,7 @@ SMS Engine headless and Genesis Plus GX v1.7.4 20221128 (NTSC-U, Master System I
 - 38 of 45 captures matched at the same frame. Bell 6210 and retry 7778 matched GX one frame later.
 - Bell 7474, both 8818 and 8890, and names 7778 and 7850 differed within the traveler and fountain animation cells even when checking two frames either side. Dialogue, quest outcomes and the life counter agreed. These checks do not establish identical timing or physical hardware compatibility.
 
-**Revised build.** Two identical 64 KiB builds, checksum `01c0`, SHA-256 `0aecc13c7cdf72765e11a7f12e388b322d6b4c20f2aaf40f6f9d225f2bfae691`. Code 23,077 B; fixed free 2,750 B; switched gaps 493 / 3,076 B; static RAM 3,990 B (106 B left). Resident assets, directory, stack and pattern usage are unchanged. All five routes retained their timings and outcomes. All twelve samples of the additional teaching route matched between emulators at the same frames, including both wrong spells, the return hint and the exposed list. The [bell regression](../../internal/romkit/rombuild/grimoires_bell_test.go) checks the new dialogue and unchanged spell selection. The final rebuild matched the revised cartridge byte for byte. Both command builds, Go vet and focused CLI, compiler, artwork and library tests passed.
+**Revised build.** Two identical 64 KiB builds, checksum `01c0`, SHA-256 `0aecc13c7cdf72765e11a7f12e388b322d6b4c20f2aaf40f6f9d225f2bfae691`. Code 23,077 B; fixed free 2,750 B; switched gaps 493 / 3,076 B; static RAM 3,990 B (106 B left). Resident assets, directory, stack and pattern usage are unchanged. All five routes retained their timings and outcomes. All twelve samples of the additional teaching route matched between emulators at the same frames, including both wrong spells, the return hint and the exposed list. The [bell regression](../../romkit/examples/grimoires/bell_test.go) checks the new dialogue and unchanged spell selection. The final rebuild matched the revised cartridge byte for byte. Both command builds, Go vet and focused CLI, compiler, artwork and library tests passed.
 
 ## Reproduce
 
@@ -73,7 +73,7 @@ for name in first game; do
 done
 cmp "$work/first.sms" "$work/game.sms"
 sha256sum "$work/game.sms"
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoiresDungeonBudget$'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoiresDungeonBudget$'
 git show 2d2211ae:docs/milestones/132-homeward-journey.md |
   sed -n '/^replayJourney() {/,/^hint=/p' > "$work/routes"
 source "$work/routes"

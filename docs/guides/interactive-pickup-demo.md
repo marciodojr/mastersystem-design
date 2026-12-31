@@ -30,7 +30,7 @@ For a walkthrough of the asset pipeline and each part of the Go program, see [De
 The integration test builds with an empty tool search path and checks movement, both colors, and one-shot playback.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'
+go test -count=1 -v ./romkit/examples/gopickup -run '^TestGoPickupDemoROM$'
 ```
 
 By default, this test builds the bundled example directly and checks that its ROM matches a build using fresh exports from the editable projects. To check actual editor exports, append `-args` followed by the matching pairs of flags. Use absolute paths because Go runs the test from the package directory.

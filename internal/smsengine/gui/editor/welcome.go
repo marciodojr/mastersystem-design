@@ -21,13 +21,17 @@ func (h *projectHub) welcomePage() bool {
 // of a nested sheet. A successful project switch drops the whole stack.
 func (w *workspace) welcomePush(page string) {
 	parent := w.hub
+	tide := parent.tide
+	if parent.page == "home" && (page == "setup" || page == "tools" || page == "lessons") {
+		tide = w.welcome.tide
+	}
 	for prev := parent.previous; prev != nil; prev = prev.previous {
-		if prev.page == page {
+		if prev.page == page && prev.tide == tide {
 			w.hub = prev
 			return
 		}
 	}
-	w.showHub(page)
+	w.showCourseHub(page, tide)
 	w.hub.keyboard = parent.keyboard
 	w.hub.previous = parent
 }
@@ -71,6 +75,13 @@ func (w *workspace) updateWelcome() error {
 	}
 	if step != 0 || dir != (image.Point{}) || in.Pressed("confirm") {
 		h.keyboard = true
+	}
+	if h.page == "home" && dir.X != 0 {
+		switch l.controls[h.focus].key {
+		case "coursePrev", "courseNext", "redChoice", "tideChoice":
+			w.selectCourse(!w.welcome.tide)
+			return nil
+		}
 	}
 	if h.page == "icons" {
 		prev, next := in.Pressed("project.icons_previous"), in.Pressed("project.icons_next")
@@ -179,6 +190,18 @@ func (h *projectHub) editName(value string) {
 	}
 }
 
+// Both directions wrap to the other tutorial. Focus stays on the selected
+// name even when setup and practice have different numbers of controls.
+func (w *workspace) selectCourse(tide bool) {
+	w.welcome.tide = tide
+	for i, c := range w.welcomeLayout().controls {
+		if (tide && c.key == "tideChoice") || (!tide && c.key == "redChoice") {
+			w.hub.focus = i
+			return
+		}
+	}
+}
+
 func (w *workspace) welcomeAction(c welcomeControl) error {
 	h := w.hub
 	switch c.key {
@@ -217,6 +240,10 @@ func (w *workspace) welcomeAction(c welcomeControl) error {
 	case "locate", "open":
 		w.welcomePush("open")
 		w.pickFolder()
+	case "coursePrev", "courseNext":
+		w.selectCourse(!w.welcome.tide)
+	case "redChoice", "tideChoice":
+		w.selectCourse(c.key == "tideChoice")
 	case "new", "setup", "tools", "lessons", "recent", "copy", "recover", "release", "guideTiles", "guideSprite", "guideSound":
 		w.welcomePush(c.key)
 		if c.key == "copy" && (w.hasUnsavedChanges() || w.importer.changed()) {
@@ -237,7 +264,7 @@ func (w *workspace) welcomeAction(c welcomeControl) error {
 			return nil
 		}
 		return w.hubAction(c.key, c.index)
-	case "entry", "practice", "imports", "resume", "browse", "lesson":
+	case "entry", "tidePlay", "practice", "imports", "resume", "browse", "lesson":
 		return w.hubAction(c.key, c.index)
 	case "read":
 		for _, g := range walkthroughs {
@@ -253,7 +280,7 @@ func (w *workspace) welcomeAction(c welcomeControl) error {
 
 // Browser targets only come from the compiled release and course manifest.
 // Project paths and project data are never passed to the external launcher.
-func welcomeURL(key string, index int) string {
+func (h *projectHub) welcomeURL(key string, index int) string {
 	const site = "https://omg.xyz.br/"
 	switch key {
 	case "docs":
@@ -263,10 +290,13 @@ func welcomeURL(key string, index int) string {
 	case "notes":
 		return releaseNotesURL(shell.ReleaseVersion, shell.ReleaseDate)
 	case "playFirst":
+		if h.tide {
+			return site + "tidewatch.html"
+		}
 		return site + "tutorials.html"
 	case "lessonURL":
-		if index >= 0 && index < len(shell.LessonPages) {
-			return site + shell.LessonPages[index]
+		if pages := h.lessonPages(); index >= 0 && index < len(pages) {
+			return site + pages[index]
 		}
 	}
 	return ""
@@ -282,7 +312,7 @@ func releaseNotesURL(version, released string) string {
 }
 
 func (w *workspace) openWelcomeLink(key string, index int) {
-	url := welcomeURL(key, index)
+	url := w.hub.welcomeURL(key, index)
 	if url == "" {
 		return
 	}

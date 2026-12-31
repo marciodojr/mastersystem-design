@@ -4,7 +4,7 @@
 
 ## Forest and dungeon routes
 
-The [game](../../romkit/examples/grimoires/cmd/main.go) starts each patrol at its western turn on room entry. The moths fly one pixel every two updates. The [controller test](../../internal/romkit/rombuild/grimoires_test.go) checks each span against the editable map's solid cells and the screen edge. If a map edit changes a lane, update the bounds in the game too.
+The [game](../../romkit/examples/grimoires/cmd/main.go) starts each patrol at its western turn on room entry. The moths fly one pixel every two updates. The [controller test](../../romkit/examples/grimoires/game_test.go) checks each span against the editable map's solid cells and the screen edge. If a map edit changes a lane, update the bounds in the game too.
 
 | Room | Row | Walkable columns | One way |
 |---|---|---|---|
@@ -13,7 +13,7 @@ The [game](../../romkit/examples/grimoires/cmd/main.go) starts each patrol at it
 
 The [dungeon pair](../../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) shares a horizontal position and stun timer. Light within three cells of either moth stops both for 120 updates. The warning lasts the final 32 updates. The patrols pause during tablet dialogue. A defeat returns the traveler to (0, 16) in the current room with full health and the bridge intact.
 
-Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'` to check both turns, contact, room changes, timed crossings, Light, dialogue and respawn. The longest measured quest update used 51,961 of 59,736 NTSC T-states. The second moth uses sprite slot 4 and Light uses slots 5–7. The two lanes are 16 pixels apart, so the moths never share a scanline.
+Run `go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'` to check both turns, contact, room changes, timed crossings, Light, dialogue and respawn. The longest measured quest update used 51,961 of 59,736 NTSC T-states. The second moth uses sprite slot 4 and Light uses slots 5–7. The two lanes are 16 pixels apart, so the moths never share a scanline.
 
 ### Independent replay of the expanded patrols
 
@@ -51,9 +51,9 @@ A fresh Light cast within 24 pixels on both axes stops the moth for 120 updates.
 
 ### Automated checks
 
-Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'`. The [controller replay](../../internal/romkit/rombuild/grimoires_test.go) checks the moth's position and wings from the first visible forest frame, visits the fruit via column 24, and tests Light at four and three rows away. The traveler crosses the stunned moth, returns during the warning and takes a hit on recovery. The route continues through defeat and the tablet quest.
+Run `go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'`. The [controller replay](../../romkit/examples/grimoires/game_test.go) checks the moth's position and wings from the first visible forest frame, visits the fruit via column 24, and tests Light at four and three rows away. The traveler crosses the stunned moth, returns during the warning and takes a hit on recovery. The route continues through defeat and the tablet quest.
 
-The [audio and timing replay](../../internal/romkit/rombuild/tracks_test.go) checks that thorn damage interrupts Light and compares the remaining sound writes with a run without the spell. A cast on the patrol row peaked at 47,413 T-states across that route. The longest quest trace update took 51,286 of 59,736 NTSC T-states.
+The [audio and timing replay](../../romkit/examples/grimoires/audio_test.go) checks that thorn damage interrupts Light and compares the remaining sound writes with a run without the spell. A cast on the patrol row peaked at 47,413 T-states across that route. The longest quest trace update took 51,286 of 59,736 NTSC T-states.
 
 ### Independent replay
 

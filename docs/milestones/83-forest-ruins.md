@@ -11,10 +11,10 @@ After clearing the roots, press Up at (28, 14) in the forest. The traveler arriv
 Run the cartridge checks from the repository root.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires(Village|DungeonBudget)$'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires(Banked|DungeonBudget)$'
 ```
 
-The [controller replay](../../internal/romkit/rombuild/grimoires_test.go) compares the destination pixels, including the traveler and flames. It enters twice, casts Light at the broken floor and walks back to the keeper. The book, spell, inscription and open trail survive. Restart restores the roots. The [audio replay](../../internal/romkit/rombuild/tracks_test.go) compares PSG writes on every update against waiting at the forest step for the same duration. Two extra full map uploads distinguish the round trip from standing still.
+The [controller replay](../../romkit/examples/grimoires/game_test.go) compares the destination pixels, including the traveler and flames. It enters twice, casts Light at the broken floor and walks back to the keeper. The book, spell, inscription and open trail survive. Restart restores the roots. The [audio replay](../../romkit/examples/grimoires/audio_test.go) compares PSG writes on every update against waiting at the forest step for the same duration. Two extra full map uploads distinguish the round trip from standing still.
 
 The workspace and CLI produced the same 32 KiB ROM with SHA-256 `f57b8adfb7190e4dd3077f823cb3d259846e05b978f0c790918e51f75f563a79`. The workspace and Genesis Plus GX both reached the keeper again. All six crossings in Genesis Plus GX showed one blank frame each, matching the [third-room probe](81-playable-third-room.md). That probe was silent. The integrated game keeps the score running. Physical hardware remains untested.
 

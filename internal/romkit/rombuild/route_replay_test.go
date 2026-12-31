@@ -12,6 +12,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 // Replay a validate-rom report against the same cartridge, preserving the
@@ -71,7 +72,7 @@ func TestReplayGXRoute(t *testing.T) {
 					t.Fatal(k)
 				}
 				for i := 0; i < num; i++ {
-					advanceRoom(t, m, b, 1)
+					romtest.Advance(t, m, b, 1)
 					frame++
 					if len(r.Captures) == 0 || r.Captures[0] != frame {
 						continue

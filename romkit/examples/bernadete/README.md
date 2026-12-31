@@ -114,7 +114,7 @@ Follow the middle strawberry through the code. Its world X is 272. The renderer 
 mkdir -p romkit/build
 go run ./cmd/smsengine-cli rom build -o romkit/build/bernadete.sms romkit/examples/bernadete/smsengine.json
 python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 256 romkit/build/bernadete.sms
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$'
+go test -count=1 -v ./romkit/examples/bernadete -run '^TestBernadete$'
 ```
 
 The game uses a banked 256 KiB cartridge. Use the full 262,144-byte file. The first two banks hold code and resident assets. The other 14 banks provide 224 KiB for graphics, the initial RAM image and the [soundtrack](../../../docs/rom-development/20-go-rom-contract.md#concurrent-psg-tracks).

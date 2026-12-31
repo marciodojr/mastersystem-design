@@ -335,7 +335,7 @@ Every child at the ceremony receives a book. Yours has been scraped clean. The k
 
 | Capability | Current evidence or next check |
 |---|---|
-| Two palettes on one map | The hall and cottages reuse roof tiles. The map selects their colors. The [village test](../../../internal/romkit/rombuild/grimoires_test.go) compares every pixel after boot. |
+| Two palettes on one map | The hall and cottages reuse roof tiles. The map selects their colors. The [village test](game_test.go) compares every pixel after boot. |
 | Walking and collision | The replay verifies a moved spawn, a new wall and the detour. The gate and the traveler share slot 1. |
 | Music and ambience | Use the cartridge’s four PSG channels to play a looping theme and fountain sound together. Check that a chime can interrupt a channel without restarting the theme. |
 | Dialogue and quest state | The [ceremony replay](../../../docs/milestones/72-keeper.md) checks button holds, repeat visits and map restoration. |

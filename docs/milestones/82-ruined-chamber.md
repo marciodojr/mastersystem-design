@@ -25,13 +25,13 @@ The forest replay and chamber test cartridge share the same flame routine. Every
 
 ## Checks
 
-On MARCIO-DIAS under Xvfb with `EGL_PLATFORM=x11`, the [workspace test](../../internal/smsengine/gui/editor/map_rooms_test.go) selected the third room, edited a collision cell in a temporary copy, saved, reopened, compared all rooms and built the ROM at 1160 × 820 and 848 × 620. The Map preview and emulator frames were also inspected. The [controller replay](../../internal/romkit/rombuild/grimoires_test.go) walks up to the doorway, checks the single threshold and both solid pillars, then returns to the village.
+On MARCIO-DIAS under Xvfb with `EGL_PLATFORM=x11`, the [workspace test](../../internal/smsengine/gui/editor/map_rooms_test.go) selected the third room, edited a collision cell in a temporary copy, saved, reopened, compared all rooms and built the ROM at 1160 × 820 and 848 × 620. The Map preview and emulator frames were also inspected. The [controller replay](../../romkit/examples/grimoires/game_test.go) walks up to the doorway, checks the single threshold and both solid pillars, then returns to the village.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'
 env EGL_PLATFORM=x11 xvfb-run -a go test -count=1 ./internal/smsengine/gui/editor -run '^TestMapRooms$'
 ```
 
-The [budget test](../../internal/romkit/rombuild/room_transition_test.go) now uses the authored room. It places the traveler beside the gap and changes one cell at (14, 16) in the test cartridge. To reproduce the original synthetic probe, use revision `53d76cc`.
+The [budget test](../../romkit/examples/grimoires/rooms_test.go) now uses the authored room. It places the traveler beside the gap and changes one cell at (14, 16) in the test cartridge. To reproduce the original synthetic probe, use revision `53d76cc`.
 
 The mossy gateway adds 10 patterns to the original 24. Three more patterns animate the torches. The 37 new patterns cost 1,184 bytes, 160 bytes above the initial art target. The forest now uses the second palette for the arch, adding 16 bytes. The third room adds 3,095 bytes including its alternate palette. The build uses 181 background slots, 12,988 bytes of code and 16,354 bytes of assets. After the header, 3,410 bytes remain in 32 KiB. The separate controller probe leaves 2,170 bytes. Static RAM and the compiler stack bound are 617 and 90 bytes respectively.

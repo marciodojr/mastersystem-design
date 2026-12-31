@@ -102,7 +102,7 @@ class TestPublication(unittest.TestCase):
         self.folder = Path(temp.name)
         self.revision = "a" * 64
         hashes = []
-        for name in sorted(verify.PACKAGES | {verify.ARCHIVE}):
+        for name in sorted(verify.PACKAGES | verify.PROJECTS):
             f = self.folder / name
             f.write_bytes(name.encode())
             hashes.append(f"{signing.digest(f)}  {name}\n")
@@ -122,7 +122,7 @@ class TestPublication(unittest.TestCase):
             verify.verify_release(self.folder, self.revision)
 
     def test_reject_tampered_archive(self):
-        for name in verify.PACKAGES | {verify.ARCHIVE}:
+        for name in verify.PACKAGES | verify.PROJECTS:
             file = self.folder / name
             file.write_bytes(b"changed")
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "Checksum mismatch"):

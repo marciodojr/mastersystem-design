@@ -38,6 +38,7 @@ type sessionViews struct {
 		Welcome  struct {
 			Version, Name, Released string
 			Pages                   []string
+			TidePages               []string `yaml:"tide_pages"`
 			Icons                   [][]string
 			Highlights              []dialogPrompt
 			Colors                  map[string]string
@@ -174,7 +175,7 @@ var LogFilters = [...]logFilterOption{
 	}
 	out.WriteString("}\n")
 	w := d.Welcome
-	if !regexp.MustCompile(`^v[0-9]+[.][0-9]+[.][0-9]+$`).MatchString(w.Version) || w.Name == "" || (w.Released == "" && d.Projects["preview"].Title == "") || len(w.Highlights) != 3 || len(w.Pages) != 7 {
+	if !regexp.MustCompile(`^v[0-9]+[.][0-9]+[.][0-9]+$`).MatchString(w.Version) || w.Name == "" || (w.Released == "" && d.Projects["preview"].Title == "") || len(w.Highlights) != 3 {
 		return nil, fmt.Errorf("invalid Welcome release or course")
 	}
 	if len(w.Icons) != 32 {
@@ -206,13 +207,24 @@ var LogFilters = [...]logFilterOption{
 		}
 		fmt.Fprintf(&out, "{Title:%q,Message:%q},\n", item.Title, item.Message)
 	}
-	out.WriteString("}\nvar LessonPages = [...]string{\n")
 	slug := regexp.MustCompile(`^[a-z0-9-]+$`)
-	for i, page := range w.Pages {
-		if !slug.MatchString(page) || d.Projects[fmt.Sprintf("lesson%d", i+1)].Title == "" {
-			return nil, fmt.Errorf("invalid Welcome lesson %d", i+1)
+	for _, course := range []struct {
+		name, label string
+		pages       []string
+	}{
+		{"LessonPages", "lesson", w.Pages},
+		{"TideLessonPages", "tideLesson", w.TidePages},
+	} {
+		if len(course.pages) != 7 {
+			return nil, fmt.Errorf("expected seven pages in %s", course.name)
 		}
-		fmt.Fprintf(&out, "%q,\n", page+".html")
+		fmt.Fprintf(&out, "}\nvar %s = [...]string{\n", course.name)
+		for i, page := range course.pages {
+			if !slug.MatchString(page) || d.Projects[fmt.Sprintf("%s%d", course.label, i+1)].Title == "" {
+				return nil, fmt.Errorf("invalid Welcome lesson %d in %s", i+1, course.name)
+			}
+			fmt.Fprintf(&out, "%q,\n", page+".html")
+		}
 	}
 	colors := []string{"Base", "Card", "Line", "Primary", "Ink", "Course", "Purple", "Green", "Teal", "Plum", "Blue"}
 	fmt.Fprintf(&out, "}\nvar Welcome = struct { %s color.RGBA }{\n", strings.Join(colors, ", "))

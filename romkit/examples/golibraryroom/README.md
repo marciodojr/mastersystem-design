@@ -29,5 +29,5 @@ The sample uses one PSG stream at a time. Cues interrupt music, use the tone and
 The integration test compares a clean workspace build with an independent build using exports from the saved assets. It then drives the room and checks the expected video and audio.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoomROM$'
+go test -count=1 -v ./romkit/examples/golibraryroom -run '^TestLibraryRoomROM$'
 ```

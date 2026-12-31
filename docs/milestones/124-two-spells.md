@@ -32,7 +32,7 @@ The exports were identical. Resident assets use 4,660 bytes, the directory uses 
 
 The first attempts wrote the spell label late or delayed the first visible room frame. A chamber transfer also reached 59,808 T-states. Both names share their second letter, so a turn now changes only four tiles. When the label, a reveal or dialogue needs video time, the game can postpone the fountain or torch refresh. It restores the full label before showing a destination.
 
-The [ready-VBlank trace](../../internal/romkit/rombuild/tracks_test.go) in the prototype test varies the starting delay from 0 to 15 updates and reaches the chamber and back. The longest interval between polls was 55,968 T-states against a 59,736 frame budget. The latest non-transfer video write was 19,216 against the existing 20,381 regression limit. This still exceeds the [nominal 15,960 blanking interval](98-return-journey.md#limits). With the Wind grant disabled, all six Grimoires and village audio tests passed, including the original quest, image and PSG checks.
+The [ready-VBlank trace](../../romkit/examples/grimoires/audio_test.go) in the prototype test varies the starting delay from 0 to 15 updates and reaches the chamber and back. The longest interval between polls was 55,968 T-states against a 59,736 frame budget. The latest non-transfer video write was 19,216 against the existing 20,381 regression limit. This still exceeds the [nominal 15,960 blanking interval](98-return-journey.md#limits). With the Wind grant disabled, all six Grimoires and village audio tests passed, including the original quest, image and PSG checks.
 
 ## Build and play
 
@@ -80,6 +80,6 @@ To replay the original progression with the prototype controls dormant, finish t
 (
   cd "$work" &&
   sed -i 's/var hasWind bool = true/var hasWind bool = false/' romkit/examples/grimoires/cmd/main.go &&
-  go test -count=1 -v ./internal/romkit/rombuild -run '^(TestGrimoires|TestVillageAudioLoop)'
+  go test -count=1 -v ./romkit/examples/grimoires -run '^(TestGrimoires|TestVillageAudioLoop)'
 )
 ```

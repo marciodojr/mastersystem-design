@@ -22,10 +22,10 @@ The game declares no static RAM and uses two local 16-bit values for the pattern
 
 ## Verification
 
-From the repository root, run the [headless regression](../../internal/romkit/rombuild/grimoires_test.go) and the original starter game check.
+From the repository root, run the [headless regression](../../romkit/examples/grimoires/game_test.go) and the original starter game check.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^Test(GrimoiresVillage|PickupRoomUsesAuthoredGameplay)$'
+go test -count=1 -v ./romkit/examples/grimoires ./romkit/examples/gopickuproom -run '^Test(GrimoiresBanked|PickupRoomUsesAuthoredGameplay)$'
 ```
 
 Both passed. Two separate directories containing only the manifest and Go source produced byte-identical ROMs. After 50 emulated frames all 49,152 pixels matched the intended map indices and palette selections. The display-free build in the [workspace README](../../romkit/examples/grimoires/README.md#open-the-village) also succeeded.

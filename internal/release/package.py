@@ -12,7 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "romkit/build/release"
-VERSION = "v1.26.0"
+VERSION = "v1.27.0"
 PLATFORMS = {("linux", "amd64"): "linux-amd64", ("windows", "amd64"): "windows-amd64",
              ("darwin", "arm64"): "macos-arm64", ("darwin", "amd64"): "macos-amd64"}
 
@@ -67,7 +67,16 @@ def exercise(binary, folder):
     run("rom", "build", "-o", rom, game / "smsengine.json")
     if digest(rom) != "e8ae8806efbcf44b1d1dd73584c253d2ba69061e5f91969303f2d36f2b6f8285":
         raise ValueError("Packaged compiler did not reproduce Red Suns")
-    print(f"Verified {len(expected)} library files and Red Suns")
+    tide = ROOT / "romkit/examples/tidewatch"
+    game = folder / "Tidewatch"
+    shutil.copytree(tide / "starter", game, ignore=shutil.ignore_patterns("build"))
+    shutil.copyfile(tide / "checkpoints/06-fleet.json", game / "smsengine.json")
+    shutil.copyfile(tide / "checkpoints/07-opening.go.txt", game / "cmd/opening.go")
+    rom = folder / "tidewatch.sms"
+    run("rom", "build", "-o", rom, game / "smsengine.json")
+    if digest(rom) != "e675986e22cac106189952fcd229a599d84dfff35784add580fbd1c9ff490f73":
+        raise ValueError("Packaged compiler did not reproduce Tidewatch")
+    print(f"Verified {len(expected)} library files, Red Suns and Tidewatch")
     return "".join(f"{expected[name]}  {name}\n" for name in sorted(expected))
 
 

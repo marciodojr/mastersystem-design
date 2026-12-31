@@ -10,17 +10,19 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/marciodojr/mastersystem-design/romkit/examples/tidewatch"
 	"github.com/marciodojr/mastersystem-design/romkit/library"
 )
 
 // Desktop remembers shortcuts separately from project files. A shared project
 // never tells the editor where to write another project's files.
 type Desktop struct {
-	Root     string `json:"-"`
-	Recent   []string
-	Icons    map[string]int `json:"-"`
-	Course   string
-	Practice map[string]string
+	Root      string `json:"-"`
+	Recent    []string
+	Icons     map[string]int `json:"-"`
+	Course    string         // Original Red Suns shortcut, including pre-v1.27 installations.
+	Tidewatch string         `json:",omitempty"`
+	Practice  map[string]string
 }
 
 func LoadDesktop(root string) (*Desktop, error) {
@@ -85,7 +87,11 @@ func (d *Desktop) Remember(dir string, practice bool) error {
 		d.Practice[filepath.Dir(dir)] = dir
 	}
 	if root := filepath.Dir(dir); d.Practice[root] != "" {
-		d.Course = root
+		if tidewatch.IsCourse(root) {
+			d.Tidewatch = root
+		} else {
+			d.Course = root
+		}
 	}
 	d.Recent = slices.DeleteFunc(d.Recent, func(old string) bool { return old == dir })
 	if len(d.Recent) >= 12 {

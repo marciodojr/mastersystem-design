@@ -81,7 +81,7 @@ The loop saves both sampled button states whether or not a transition occurred. 
 Run the focused integration test from the repository root:
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'
+go test -count=1 -v ./romkit/examples/gopickup -run '^TestGoPickupDemoROM$'
 ```
 
-The test builds with an empty tool search path, compares the ROM built from bundled files with one built from fresh exports, and runs the ROM headlessly. It supplies logical input, compares completed frames pixel by pixel, and checks PSG output for both chimes and silence when another press leaves the form unchanged. To try a code change, copy the example into a local build directory, adjust `moveInterval`, rebuild its manifest, and hold a direction in the emulator to compare the repeat speed. [Integration test source](../../internal/romkit/rombuild/pickup_integration_test.go) · [M23 verification record](../process/milestones/23-go-pickup-demo.md#pickup-demo-follow-up)
+The test builds with an empty tool search path, compares the ROM built from bundled files with one built from fresh exports, and runs the ROM headlessly. It supplies logical input, compares completed frames pixel by pixel, and checks PSG output for both chimes and silence when another press leaves the form unchanged. To try a code change, copy the example into a local build directory, adjust `moveInterval`, rebuild its manifest, and hold a direction in the emulator to compare the repeat speed. [Integration test source](../../romkit/examples/gopickup/game_test.go) · [M23 verification record](../process/milestones/23-go-pickup-demo.md#pickup-demo-follow-up)

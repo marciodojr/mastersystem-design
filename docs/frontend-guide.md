@@ -240,6 +240,12 @@ Use `internal/smsengine/gui/editor/shell.go`, `draw.go`, and `editor_toolbar.go`
 
 The [panel tests](../internal/frontend/ui/panels_test.go) demonstrate independent collapse, resize and scroll state. Use the [workspace checks](../CONTRIBUTING.md#verify-shared-controls) to test the production layout.
 
+## Welcome tutorials
+
+The [Welcome carousel](reviews/welcome/README.md#two-game-carousel) uses the same control bounds for clicks, drawing and keyboard navigation. Keep the illustration behind the action buttons in hit order. Both names select directly. Left and Right wrap when the selector has focus. Focus follows the selected name so the next Tab reaches its setup or Practice button.
+
+The selected slide belongs to the desktop session. Only setup, tools and lesson dialogs inherit the course from the home card. Keep the three short walkthroughs tied to their Red Suns lessons. Declare labels and lesson slugs in [dialogs.yaml](../internal/smsengine/gui/editor/shell/ui/dialogs.yaml). Check both sizes, one configured course, both configured courses and cancellation with unsaved work using [Welcome tests](../internal/smsengine/gui/editor/welcome_test.go) and [course isolation](../internal/smsengine/gui/editor/desktop_course_test.go).
+
 ## Welcome project icons
 
 Keep [icon names](../internal/smsengine/gui/editor/shell/ui/dialogs.yaml) and [artwork](../internal/smsengine/gui/editor/shell/welcome/project-icons.png) in the same order. Each row holds eight transparent 16 × 16 cells. A saved number from 1 to 256 identifies a permanent slot. Preserve its meaning when refining artwork or renaming an icon. Update the [illustrated list](reviews/welcome/project-icons.md) with any changed names or drawings.

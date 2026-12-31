@@ -16,10 +16,10 @@ The tablet reads **VELIS SENT ONE CHILD AWAY** on every visit. The gate still re
 
 ## Checks
 
-Run the [controller replay](../../internal/romkit/rombuild/grimoires_test.go) and cartridge measurement from the repository root.
+Run the [controller replay](../../romkit/examples/grimoires/game_test.go) and cartridge measurement from the repository root.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires(Village|DungeonBudget)$'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires(Banked|DungeonBudget)$'
 ```
 
 The replay reads the gate first, reads the tablet twice, checks the room after each dismissal and returns to the keeper. After reset it checks the initial ceremony, visits the tablet first, follows the keeper’s hint to the gate and returns for the explanation.

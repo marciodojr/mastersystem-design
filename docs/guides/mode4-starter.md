@@ -6,4 +6,4 @@
 
    ![Repeating red and green tile pattern in the starter ROM](../images/mode4-starter.png)
 
-Verify the build and all frame pixels headlessly with `go test -count=1 ./internal/romkit/rombuild -run '^TestMode4Starter$'`.
+Verify the build and all frame pixels headlessly with `go test -count=1 ./romkit/examples/mode4 -run '^TestMode4Starter$'`.

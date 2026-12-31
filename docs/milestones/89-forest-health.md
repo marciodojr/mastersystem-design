@@ -8,9 +8,9 @@ The [editable map](../../romkit/examples/grimoires/smsengine.json) marks (6, 18)
 
 ## Controller and audio checks
 
-Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'`. The [controller replay](../../internal/romkit/rombuild/grimoires_test.go) checks the whole screen after crossings and movement, the blink, early re-entry, adjacent thorns, held Down through defeat and health across room changes and reset. One defeat comes between receiving the book and learning Light. Another follows the gate inscription and tablet. The route then checks the keeper's answer and passes through the cleared roots again.
+Run `go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'`. The [controller replay](../../romkit/examples/grimoires/game_test.go) checks the whole screen after crossings and movement, the blink, early re-entry, adjacent thorns, held Down through defeat and health across room changes and reset. One defeat comes between receiving the book and learning Light. Another follows the gate inscription and tablet. The route then checks the keeper's answer and passes through the cleared roots again.
 
-The [PSG trace](../../internal/romkit/rombuild/tracks_test.go) holds Down for 16 updates and then releases it on the thorns. Three damage cues replace the harmony channel exactly 120 updates apart. The other channels continue unchanged. The longest measured update on the crossing and detour traces was 47,978 of 59,736 NTSC T-states.
+The [PSG trace](../../romkit/examples/grimoires/audio_test.go) holds Down for 16 updates and then releases it on the thorns. Three damage cues replace the harmony channel exactly 120 updates apart. The other channels continue unchanged. The longest measured update on the crossing and detour traces was 47,978 of 59,736 NTSC T-states.
 
 ## Independent replay
 

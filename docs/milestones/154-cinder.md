@@ -40,10 +40,10 @@ Rebuilt Cinder from `ab8cc36c` with the new Flight sheet and sprite-based liftof
 | Starter | `1e248e4ed4491ad7e96ce07ffd0ddee3a899006c3baf43db43bec0366a0975cc` | `8ec3` | 1,146 + 578 B | 31,028 B | 0 / 26 B |
 | Cinder | `dd9446756c04c5f73b42e5c90f6fb8df4c76b87839d527b58f4bd91bd020bea9` | `1dff` | 5,653 + 13,353 B | 13,746 B | 72 / 72 B |
 
-Run the [ROM tests](../../internal/romkit/rombuild/redsuns_test.go) from the checkout root.
+Run the [ROM tests](../../romkit/examples/redsuns/game_test.go) from the checkout root.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^(TestRedSuns|TestExampleAssetDeclarationsAreCurrent)'
+go test -count=1 -v ./romkit/examples/redsuns ./romkit/examples -run '^(TestRedSuns|TestExampleAssetDeclarationsAreCurrent)'
 go test -tags smsrom ./romkit/examples/redsuns/...
 ```
 

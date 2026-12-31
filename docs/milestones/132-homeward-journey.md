@@ -47,7 +47,7 @@ The [chamber map](../../romkit/examples/grimoires/smsengine.json) keeps the door
 
 - **Passage** plays once after the last fold moves. A low scrape starts with the lintel. As the threshold opens, a rising G–D chime rings out. The 44-update cue lasts about 0.73 seconds.
 - **Winter City** replaces the ruins on entry. A high C falls through B-flat to G over a low open fifth. The second phrase settles on the lower C. A distant answer trails off into wind before the 725-update loop begins again, about 12.1 seconds later. The bell borrows the backing voices and leaves the melody running.
-- **Ruins** returns on the way back. The [controller and PSG test](../../internal/romkit/rombuild/grimoires_bell_test.go) checks both room changes, the timing of the scrape, both bell strikes and the absence of another opening sound on reentry. The [mural test](../../internal/romkit/rombuild/grimoires_wind_test.go) checks the covered wall, intermediate opening, return after losing a life and reset.
+- **Ruins** returns on the way back. The [controller and PSG test](../../romkit/examples/grimoires/bell_test.go) checks both room changes, the timing of the scrape, both bell strikes and the absence of another opening sound on reentry. The [mural test](../../romkit/examples/grimoires/wind_test.go) checks the covered wall, intermediate opening, return after losing a life and reset.
 
 In the GX recording for `tabletChamber`, listen near frames 5894, 5910 and 5916 for the scrape and the two notes. The pitched notes measured about 392 and 589 Hz. Both tolls sounded in the plaza. The ruins drone returned by 7018. On `city`, the first three melody notes measured about 523, 466 and 392 Hz, with the opening note back by 6796.
 
@@ -98,11 +98,11 @@ On Linux under Xvfb, **Sound → Editor** showed the six-step Passage and 17-ste
 
 After [changing Bell step 7](../../romkit/examples/grimoires/README.md#change-the-bell-sound) in a disposable copy, saving and reopening, the desktop editor showed Tone 2 period 428 instead of 214. Build & Play booted the edited cartridge. The desktop and CLI images matched and only the two period bytes and cartridge checksum changed. The edited checksum was `c05b` and SHA-256 was `d0523caf4031e99f54b696bac793d1af7530145451b4b19bc31c55d0c7b9f87d`.
 
-Replaying `tabletChamber` on the edited build lowered the note from 522.7 to 261.4 Hz in both tolls. In the GX recording, compare frames 28–33 after each onset near 6364 and 6496. The images at 100, 5918, 6114, 6496, 6592 and 6730 stayed identical to the original in each emulator. The [bell regression test](../../internal/romkit/rombuild/grimoires_bell_test.go) checks the continuing melody. The example keeps the original pitch.
+Replaying `tabletChamber` on the edited build lowered the note from 522.7 to 261.4 Hz in both tolls. In the GX recording, compare frames 28–33 after each onset near 6364 and 6496. The images at 100, 5918, 6114, 6496, 6592 and 6730 stayed identical to the original in each emulator. The [bell regression test](../../romkit/examples/grimoires/bell_test.go) checks the continuing melody. The example keeps the original pitch.
 
 ## Reproduce the checks
 
-Both command builds, `go vet ./...` and all 41 packages with tests passed under Xvfb. The focused run is `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'`. See [independent ROM validation](../../.agents/skills/validate-rom/SKILL.md) for the GX core. Run from the repository root. The temporary directory holds both sets of frames, audio and reports.
+Both command builds, `go vet ./...` and all 41 packages with tests passed under Xvfb. The focused run is `go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'`. See [independent ROM validation](../../.agents/skills/validate-rom/SKILL.md) for the GX core. Run from the repository root. The temporary directory holds both sets of frames, audio and reports.
 
 <details>
 <summary>Build twice and replay the ten routes</summary>

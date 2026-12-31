@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestBankedCartridge(t *testing.T) {
@@ -21,7 +22,7 @@ func main(){sms.FillScreen(0x0c)}
 `
 	path := writeGoProject(t, dir, source)
 	output := filepath.Join(dir, "game.sms")
-	buildTestROM(t, path)
+	romtest.Build(t, path)
 	write := func(name string, data []byte) {
 		t.Helper()
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0644); err != nil {
@@ -38,7 +39,7 @@ func main(){sms.FillScreen(0x0c)}
 		write("project.json", data)
 	}
 	save()
-	empty := buildTestROM(t, path)
+	empty := romtest.Build(t, path)
 	prefix := []byte{0x3e, 0, 0x32, 0xfc, 0xff, 0x3e, 0, 0x32, 0xfd, 0xff, 0x3e, 1, 0x32, 0xfe, 0xff, 0x3e, 2, 0x32, 0xff, 0xff}
 	if len(empty) != 65536 || !bytes.HasPrefix(empty[0x100:], prefix) || !bytes.Equal(empty[32768:], bytes.Repeat([]byte{255}, 32768)) {
 		t.Fatal("banked startup or padding missing")
@@ -61,7 +62,7 @@ func main(){sms.FillScreen(0x0c)}
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(image, buildTestROM(t, path)) || usage.ImageBytes() != len(image) || usage.DirectoryBytes != 15 || usage.RemainingBytes() != 32752-usage.CodeBytes-15 || len(usage.BankFreeBytes) != 2 || usage.BankFreeBytes[0] != 765 || usage.BankFreeBytes[1] != 2302 {
+	if !bytes.Equal(image, romtest.Build(t, path)) || usage.ImageBytes() != len(image) || usage.DirectoryBytes != 15 || usage.RemainingBytes() != 32752-usage.CodeBytes-15 || len(usage.BankFreeBytes) != 2 || usage.BankFreeBytes[0] != 765 || usage.BankFreeBytes[1] != 2302 {
 		t.Fatal(usage)
 	}
 	expected := []byte{2, 0, 0, 2, 55, 3, 0, 0, 2, 55, 2, 2, 55, 1, 6}
@@ -76,7 +77,7 @@ func main(){sms.FillScreen(0x0c)}
 	if !bytes.Equal(image[32768+14082:32768+15619], make([]byte, 1537)) || image[32768+15619] != 255 || image[65535] != 255 {
 		t.Fatal("bad map or padding")
 	}
-	checkMode4Frame(t, image, func(int, int) [3]byte { return [3]byte{0, 255, 0} })
+	romtest.CheckMode4Frame(t, image, func(int, int) [3]byte { return [3]byte{0, 255, 0} })
 	t.Logf("%s SHA-256 %x", usage, sha256.Sum256(image))
 	fail := func(want string) {
 		t.Helper()

@@ -2,7 +2,7 @@
 
 This index links to the versioned roadmaps. Each versioned file is the authoritative source for its milestone statuses, dependencies, checklists, and evidence.
 
-[Escape the Red Suns game design](games/red-suns/game-design.md) · [Bernadete's Adventures game design](games/bernadete/game-design.md) · [Grimoires game design and progress across releases](games/grimoires/game-design.md#progress-across-releases)
+[Escape the Red Suns game design](games/red-suns/game-design.md) · [Tidewatch game design](games/tidewatch/game-design.md) · [Bernadete's Adventures game design](games/bernadete/game-design.md) · [Grimoires game design and progress across releases](games/grimoires/game-design.md#progress-across-releases)
 
 ## Versions
 
@@ -33,6 +33,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.24.0 — Learn SMS Engine with Escape the Red Suns](roadmaps/v1.24.0.md) covers milestones 154–161. [Desktop downloads](https://omg.xyz.br/install.html), the [optional game](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip) and [seven lessons](https://omg.xyz.br/tutorials.html) are live. See the [release notes](releases/v1.24.0.md) and [verification results](milestones/161-desktop-course.md). Hands-on desktop checks and a new reader run remain open.
 - [v1.25.0 — SMS Engine Welcome screen](roadmaps/v1.25.0.md) has one milestone. [162 · Welcome screen](milestones/162-welcome.md) is complete. See the [release notes](releases/v1.25.0.md) and [downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0).
 - [v1.26.0 — Desktop identity and signed downloads](roadmaps/v1.26.0.md) covers milestones 163–166. The [published release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.26.0) includes the new desktop icon and signed Linux downloads. See the [verification record](milestones/166-download-verification.md) for results and remaining desktop checks. Windows signing and macOS Developer ID signing and notarization follow in a future release.
+- [v1.27.0 — Tidewatch, a second SMS Engine tutorial](roadmaps/v1.27.0.md) covers milestones 167–177. The [Red Suns visual review](milestones/167-red-suns-visuals.md) is complete. The [Lantern Pier prototype](milestones/168-lantern-pier.md) passed both emulators. [Both courses](milestones/169-two-courses.md) open independently in [v1.27.0](releases/v1.27.0.md). [Lesson 1](guides/tidewatch/01-pier.md) lets you change the route and defend it. [Lesson 2](guides/tidewatch/02-towers.md) introduces six towers and three practice waves. [Lesson 3](guides/tidewatch/03-enemies.md) teaches an editable walk and twelve enemy counters. [Lesson 4](guides/tidewatch/04-upgrades.md) adds 24 upgrades across twelve branches. [Lesson 5](guides/tidewatch/05-items.md) adds 18 items and a Net cast made in Sound. [Lesson 6](guides/tidewatch/06-fleet.md) completes the 30-wave campaign with three bosses. [Lesson 7](guides/tidewatch/07-opening.md) changes Skitter spacing and the price of Pierce in a separate project. [Local verification](milestones/177-verify-both-tutorials.md) passed for both games. Milestone 177 is blocked on an independent reader report.
 
 ## Future release proposals
 

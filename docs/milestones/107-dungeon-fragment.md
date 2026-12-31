@@ -54,7 +54,7 @@ python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 64 \
   --route "$road right:40 wait:6 up:48 wait:6 right:8 wait:6 down:48 wait:6 right:56 wait:6 2:8 wait:28" \
   --capture 1204 1304 1318 1372 1434 1470
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
-go test -count=1 ./internal/romkit/rombuild -run '^(TestGrimoires|TestVillageAudioLoop|TestExampleTileSetsMatchBundledLibrary)'
+go test -count=1 ./romkit/examples/grimoires ./romkit/examples -run '^(TestGrimoires|TestVillageAudioLoop|TestExampleTileSetsMatchBundledLibrary)'
 ```
 
 The [replay test](../../internal/romkit/rombuild/route_replay_test.go) checks the ROM hash in each report, runs its input sequence on SMS Engine's default machine and writes sms-prefixed PPMs alongside the GX frames. For the orientation exercise put its game.sms and gx directory in a separate root. Compare captures at 256 × 192. GX used Genesis Plus GX v1.7.4 20221128, Master System II, NTSC-U, BIOS and overscan off.

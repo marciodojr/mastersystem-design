@@ -16,7 +16,10 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/romkit/examples/redsuns"
+	"github.com/marciodojr/mastersystem-design/romkit/examples/tidewatch"
 )
+
+const lighthouseIcon = 62
 
 type projectHub struct {
 	previous                            *projectHub
@@ -27,7 +30,7 @@ type projectHub struct {
 	message                             string
 	focus, first, lesson, icon          int
 	field                               interaction.TextInput
-	newPractice                         bool
+	newPractice, tide                   bool
 	discard                             ui.ConfirmDialog
 	pending                             func() error
 	review                              *patternReview
@@ -53,8 +56,26 @@ func (w *workspace) startDesktop(root string) error {
 }
 
 func (w *workspace) showHub(page string) {
+	w.showCourseHub(page, false)
+}
+
+func (w *workspace) selectedCourseRoot() string {
+	if w.welcome.tide {
+		return w.desktop.Tidewatch
+	}
+	return w.desktop.Course
+}
+
+func (h *projectHub) courseRoot(d *project.Desktop) string {
+	if h.tide {
+		return d.Tidewatch
+	}
+	return d.Course
+}
+
+func (w *workspace) showCourseHub(page string, tide bool) {
 	w.showDialog(shell.NoDialog)
-	h := &projectHub{page: page}
+	h := &projectHub{page: page, tide: tide}
 	w.hub = h
 	h.parent, _ = os.UserHomeDir()
 	if w.project.Root != "" {
@@ -65,14 +86,25 @@ func (w *workspace) showHub(page string) {
 		h.name = "My project"
 		h.icon = w.defaultProjectIcon()
 	case "setup":
+		// When changing courses, put them side by side by default.
+		if w.desktop.Practice[h.parent] != "" {
+			h.parent = filepath.Dir(h.parent)
+		}
 		h.name = "Red Suns"
 		h.icon = 1
-		if w.desktop.Course != "" {
-			h.parent = filepath.Dir(w.desktop.Course)
-			h.name = filepath.Base(w.desktop.Course)
+		if tide {
+			h.name = "Tidewatch"
+			h.icon = lighthouseIcon
+		}
+		if root := h.courseRoot(w.desktop); root != "" {
+			h.parent = filepath.Dir(root)
+			h.name = filepath.Base(root)
 		}
 	case "recover":
 		h.icon = 1
+		if tide {
+			h.icon = lighthouseIcon
+		}
 	case "copy":
 		h.icon = max(1, project.ReadIcon(w.project.Root))
 		h.name = w.name + " copy"
@@ -140,7 +172,7 @@ func (w *workspace) activityPreview(mode redsuns.Mode) ([]string, string) {
 func (w *workspace) pickFolder() {
 	h := w.hub
 	w.Folder = h.parent
-	w.folderPicker = startDesktopPicker(w.Folder, shell.Projects[h.page].Title, "--directory")
+	w.folderPicker = startDesktopPicker(w.Folder, shell.Projects[h.courseLabel(h.page)].Title, "--directory")
 	if w.folderPicker == nil {
 		w.startFolderBrowser()
 	}
@@ -233,7 +265,11 @@ func (w *workspace) createProject() error {
 	case "new":
 		err = project.NewDirectory(dest)
 	case "setup":
-		if err = redsuns.Setup(dest); err == nil {
+		setup := redsuns.Setup
+		if h.tide {
+			setup = tidewatch.Setup
+		}
+		if err = setup(dest); err == nil {
 			// Setup also creates a separate game for trying library imports.
 			if e := project.SaveIcon(filepath.Join(dest, "Imports"), 2); e != nil {
 				w.Logs.Warn(e)
@@ -241,7 +277,14 @@ func (w *workspace) createProject() error {
 			dest = filepath.Join(dest, "Practice")
 		}
 	case "recover":
-		err = redsuns.Practice(dest, h.lesson)
+		if h.tide != tidewatch.IsCourse(h.parent) {
+			return errors.New(shell.Projects["otherCourse"].Title)
+		}
+		if h.tide {
+			err = tidewatch.Practice(dest, h.lesson)
+		} else {
+			err = redsuns.Practice(dest, h.lesson)
+		}
 	case "copy":
 		if err = w.project.Copy(dest); err == nil {
 			w.hub = nil
@@ -278,10 +321,34 @@ func (w *workspace) hubAction(key string, index int) error {
 		}
 	case "browse":
 		w.pickFolder()
+	case "tidePlay":
+		w.switchProject(func() error {
+			root := d.Tidewatch
+			if !tidewatch.IsCourse(root) {
+				return errors.New(shell.Projects["otherCourse"].Title)
+			}
+			dest := filepath.Join(root, nextProject(root, "Lantern Pier"))
+			if err := tidewatch.Practice(dest, tidewatch.LessonCount); err != nil {
+				return err
+			}
+			if err := w.openDesktop(dest, false, true, lighthouseIcon); err != nil {
+				return err
+			}
+			w.QueuedBuild = shell.BuildAndPlayROM
+			return nil
+		})
 	case "resume", "practice", "imports", "entry":
-		root := d.Course
+		root := h.courseRoot(d)
+		tide := h.tide
+		if h.page == "home" && key == "practice" {
+			root, tide = w.selectedCourseRoot(), w.welcome.tide
+		}
 		if key == "resume" {
 			root = filepath.Join(h.parent, h.name)
+		}
+		if key != "entry" && tide != tidewatch.IsCourse(root) {
+			w.runProject(func() error { return errors.New(shell.Projects["otherCourse"].Title) })
+			return nil
 		}
 		dir := d.Practice[root]
 		if dir == "" {
@@ -304,7 +371,7 @@ func (w *workspace) hubAction(key string, index int) error {
 	case "lesson":
 		h.lesson = index + 1
 		h.focus = -1
-		h.parent = d.Course
+		h.parent = h.courseRoot(d)
 		h.name = nextProject(h.parent, fmt.Sprintf("Practice %02d", h.lesson))
 		h.preview()
 		h.field.SelectAll(h.name)
@@ -350,7 +417,7 @@ func (h *projectHub) preview() {
 	h.destination = dest
 	if h.page == "setup" {
 		_, err := os.Stat(filepath.Join(dest, "Practice", project.ManifestName))
-		h.resume = err == nil
+		h.resume = err == nil && h.tide == tidewatch.IsCourse(dest)
 	}
 }
 

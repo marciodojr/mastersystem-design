@@ -111,29 +111,29 @@ func TestWelcomeKeyboardReleaseAndLaunch(t *testing.T) {
 	if got := releaseNotesURL("v1.25.0", ""); got != "https://github.com/marciodojr/mastersystem-design/blob/v1.25.0/docs/releases/v1.25.0.md" {
 		t.Fatal(got)
 	}
-	if got := welcomeURL("notes", 0); got != releaseNotesURL(shell.ReleaseVersion, shell.ReleaseDate) {
+	if got := w.hub.welcomeURL("notes", 0); got != releaseNotesURL(shell.ReleaseVersion, shell.ReleaseDate) {
 		t.Fatal(got)
 	}
-	if got := welcomeURL("docs", 0); got != "https://omg.xyz.br/" {
+	if got := w.hub.welcomeURL("docs", 0); got != "https://omg.xyz.br/" {
 		t.Fatal(got)
 	}
-	if got := welcomeURL("downloads", 0); got != "https://omg.xyz.br/install.html" {
+	if got := w.hub.welcomeURL("downloads", 0); got != "https://omg.xyz.br/install.html" {
 		t.Fatal(got)
 	}
-	if welcomeURL("lessonURL", -1) != "" || welcomeURL("lessonURL", 7) != "" || welcomeURL("file", 0) != "" {
+	if w.hub.welcomeURL("lessonURL", -1) != "" || w.hub.welcomeURL("lessonURL", 7) != "" || w.hub.welcomeURL("file", 0) != "" {
 		t.Fatal("invalid link allowed")
 	}
 	for i, want := range []string{"01-palettes", "02-tiles", "03-maps", "04-sprites-and-animations", "05-entities", "06-sounds", "from-editor-to-go"} {
-		if !strings.HasSuffix(welcomeURL("lessonURL", i), "/"+want+".html") {
+		if !strings.HasSuffix(w.hub.welcomeURL("lessonURL", i), "/"+want+".html") {
 			t.Fatal(i, want)
 		}
 	}
 	// Simulate an unavailable system browser without opening anything externally.
 	done := make(chan error, 1)
-	w.welcome.launch, w.welcome.caller, w.welcome.url = done, w.hub, welcomeURL("notes", 0)
+	w.welcome.launch, w.welcome.caller, w.welcome.url = done, w.hub, w.hub.welcomeURL("notes", 0)
 	done <- errors.New("offline")
 	welcomeInput(t, w, interaction.Input{})
-	if w.hub.page != "browserError" || w.hub.message != welcomeURL("notes", 0) {
+	if w.hub.page != "browserError" || w.hub.message != w.hub.welcomeURL("notes", 0) {
 		t.Fatal("missing offline fallback")
 	}
 	welcomeKeys(t, w, "Escape", "Escape")
@@ -298,5 +298,69 @@ func TestWelcomeFolderPickerAndDoubleClick(t *testing.T) {
 	welcomeInput(t, w, in)
 	if w.hub.page != "lessons" || w.welcome.launch != nil {
 		t.Fatal("double click escaped into lesson list")
+	}
+}
+
+func TestWelcomeCourseCarousel(t *testing.T) {
+	w := emptyDesktop(t)
+	w.desktop.Course = "Red Suns"
+	click := func(key string) { t.Helper(); clickWelcome(t, w, key, 0) }
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		w.Layout(size.X, size.Y)
+		check := func(tide bool, key string) {
+			t.Helper()
+			l := w.welcomeLayout()
+			if w.hub.page != "home" || w.welcome.tide != tide || l.controls[w.hub.focus].key != key {
+				t.Fatal(size, w.hub.page, w.welcome.tide, l.controls[w.hub.focus].key)
+			}
+		}
+		click("coursePrev")
+		check(true, "tideChoice")
+		welcomeKeys(t, w, "ArrowRight")
+		check(false, "redChoice")
+		welcomeKeys(t, w, "ArrowLeft", "Tab", "Tab", "Enter")
+		if w.hub.page != "setup" || !w.hub.tide {
+			t.Fatal("keyboard missed Tidewatch setup")
+		}
+		welcomeKeys(t, w, "Escape")
+		check(true, "setup")
+		click("lessons")
+		h := w.hub
+		if h.page != "lessons" || h.courseLabel("lessons") != "tideLessons" || h.welcomeURL("playFirst", 0) != "https://omg.xyz.br/tidewatch.html" {
+			t.Fatal("wrong Tidewatch landing page")
+		}
+		for i, slug := range []string{"01-pier", "02-towers", "03-enemies", "04-upgrades", "05-items", "06-fleet", "07-opening"} {
+			if got := h.welcomeURL("lessonURL", i); got != "https://omg.xyz.br/tidewatch-"+slug+".html" || h.lessonTitle(i) == "" {
+				t.Fatal(i, got)
+			}
+		}
+		if h.welcomeURL("lessonURL", 7) != "" || h.welcomeURL("lessonURL", -1) != "" {
+			t.Fatal("out of range lesson")
+		}
+		click("setup")
+		if !w.hub.tide {
+			t.Fatal("lesson setup opened Red Suns")
+		}
+		welcomeKeys(t, w, "Escape", "Escape")
+		check(true, "lessons")
+		click("guideTiles")
+		if w.hub.tide {
+			t.Fatal("tile walkthrough lost its Red Suns links")
+		}
+		welcomeKeys(t, w, "Escape")
+		click("courseNext")
+		check(false, "redChoice")
+		click("lessons")
+		if w.hub.tide || w.hub.welcomeURL("playFirst", 0) != "https://omg.xyz.br/tutorials.html" {
+			t.Fatal("wrong Red Suns landing page")
+		}
+		click("tools")
+		if w.hub.tide || w.hub.page != "tools" {
+			t.Fatal("wrong Red Suns project tools")
+		}
+		welcomeKeys(t, w, "Escape", "Escape")
+		if w.desktop.Course != "Red Suns" || w.desktop.Tidewatch != "" || w.project.Root != "" || len(w.desktop.Recent) != 0 {
+			t.Fatal("selecting a course changed the desktop")
+		}
 	}
 }

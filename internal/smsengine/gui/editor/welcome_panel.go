@@ -46,7 +46,7 @@ func (p welcomePainter) releasePanel(x, y int) {
 
 func (p welcomePainter) drawWelcomePanel(l welcomeLayout) {
 	h := p.hub
-	item := shell.Projects[h.page]
+	item := shell.Projects[h.courseLabel(h.page)]
 	x, y := l.panel.Min.X+26, l.panel.Min.Y
 	p.surface(l.panel, ink.Card, theme.Border)
 	title := item.Title
@@ -54,7 +54,7 @@ func (p welcomePainter) drawWelcomePanel(l welcomeLayout) {
 		title = item.Message + " " + shell.ReleaseVersion
 	}
 	if h.page == "recover" && h.lesson > 0 {
-		title = welcomeLesson(h.lesson - 1)
+		title = h.lessonTitle(h.lesson - 1)
 	}
 	p.label(x, y+21, 22, title, theme.Text, true)
 	switch {
@@ -104,7 +104,7 @@ func (p welcomePainter) drawWelcomePanel(l welcomeLayout) {
 			p.label(x, l.panel.Max.Y-39, 14, fmt.Sprintf("%d–%d of %d   ·   Scroll for more", l.first+1, l.first+l.count, len(p.desktop.Recent)), theme.SecondaryText, false)
 		}
 	case h.page == "tools":
-		p.line(boxAt(x, y+60, 456, 28), 15, p.desktop.Course, theme.SecondaryText, false)
+		p.line(boxAt(x, y+60, 456, 28), 15, h.courseRoot(p.desktop), theme.SecondaryText, false)
 	case h.page == "guideTiles" || h.page == "guideSprite" || h.page == "guideSound":
 		p.paragraph(x, y+62, 456, 2, item.Message, theme.SecondaryText)
 		for i, step := range strings.Split(item.Confirm, "\n") {
@@ -142,7 +142,7 @@ func (p welcomePainter) panelButton(c welcomeControl, active bool) {
 	if active {
 		bg = theme.Hover
 	}
-	title, tail := shell.Projects[c.key].Title, ""
+	title, tail := shell.Projects[p.hub.courseLabel(c.key)].Title, ""
 	switch c.key {
 	case "icon":
 		p.iconCell(c, active)
@@ -163,7 +163,7 @@ func (p welcomePainter) panelButton(c welcomeControl, active bool) {
 		ui.Hint(p.dst, r, iconName(p.hub.icon))
 		return
 	case "useIcon", "openSelected":
-		title = shell.Projects[p.hub.page].Confirm
+		title = shell.Projects[p.hub.courseLabel(p.hub.page)].Confirm
 	case "recentIcon":
 		p.recentIcon(c, active)
 		return
@@ -178,9 +178,9 @@ func (p welcomePainter) panelButton(c welcomeControl, active bool) {
 		ui.Hint(p.dst, r, shell.Projects["back"].Title)
 		return
 	case "lesson", "lessonURL":
-		title = welcomeLesson(c.index)
+		title = p.hub.lessonTitle(c.index)
 	case "create":
-		title = shell.Projects[p.hub.page].Confirm
+		title = shell.Projects[p.hub.courseLabel(p.hub.page)].Confirm
 	case "cancel":
 		title = shell.Projects["back"].Title
 	}

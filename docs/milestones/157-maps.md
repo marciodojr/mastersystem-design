@@ -52,8 +52,8 @@ done
 cmp "$work/first.sms" "$work/second.sms"
 go test -count=1 -v ./romkit/examples/redsuns/maps
 go test -count=1 ./internal/romkit
-go test -count=1 -v ./internal/romkit/rombuild -run '^(TestRedSuns|TestExampleAssetDeclarationsAreCurrent)'
-go test -count=1 ./internal/romkit/rombuild -run '^TestMaintainedWorkspacesBuildFromCopy$/redsuns'
+go test -count=1 -v ./romkit/examples/redsuns ./romkit/examples -run '^(TestRedSuns|TestExampleAssetDeclarationsAreCurrent)'
+go test -count=1 ./romkit/examples -run '^TestMaintainedWorkspacesBuildFromCopy$/redsuns'
 go test -tags smsrom -run '^$' ./romkit/examples/redsuns/...
 go vet ./romkit/examples/redsuns/...
 go vet -tags smsrom ./romkit/examples/redsuns/...

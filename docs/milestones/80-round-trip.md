@@ -34,7 +34,7 @@ A scripted workspace check on MARCIO-DIAS under Xvfb with `EGL_PLATFORM=x11` app
 
 ## Replay and timing
 
-The [controller test](../../internal/romkit/rombuild/grimoires_test.go) checks complete destination frames, held input, spell range, cooldown, passage, quest state and reset. The first complete destination appeared on the fourth sampled frame of the crossing press. The transfer itself occupied one blank frame, about 16.7 ms at 60 Hz. Genesis Plus GX showed a single solid-color frame at each of 13 crossings on the widened road. These observations do not measure physical console latency.
+The [controller test](../../romkit/examples/grimoires/game_test.go) checks complete destination frames, held input, spell range, cooldown, passage, quest state and reset. The first complete destination appeared on the fourth sampled frame of the crossing press. The transfer itself occupied one blank frame, about 16.7 ms at 60 Hz. Genesis Plus GX showed a single solid-color frame at each of 13 crossings on the widened road. These observations do not measure physical console latency.
 
 To repeat the independent check, replace the opening `U4 R16 >` of the [forest replay](79-forest-trail.md#workspace-and-independent-replay) with `U4 R16 U1 > < D2 > < U1 >`. The upper and lower crossings returned to the same village rows before the center crossing. The controller test also checked that rows 14 and 18 do not trigger a return.
 
@@ -45,7 +45,7 @@ The widened-road ROM has SHA-256 `f1828073cb0c0e44737a5ff6228f3995370966edd77cb7
 Run these checks from the repository root.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires(Village|DungeonBudget)$'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires(Banked|DungeonBudget)$'
 go test -count=1 ./internal/romkit/rombuild/gocompile -run '^TestUsageReportsRAMSeparately$'
 ```
 

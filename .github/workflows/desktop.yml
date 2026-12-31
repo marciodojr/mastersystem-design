@@ -47,7 +47,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb xauth libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
       - name: Check embedded lessons and project storage
-        run: go test -count=1 ./internal/brand ./romkit/library ./romkit/examples/redsuns ./internal/smsengine/gui/editor/project
+        run: go test -count=1 ./internal/brand ./romkit/library ./romkit/examples/redsuns ./romkit/examples/tidewatch ./internal/smsengine/gui/editor/project
       - name: Test release verification without signing credentials
         if: runner.os != 'macOS'
         run: python -m unittest discover -s internal/release

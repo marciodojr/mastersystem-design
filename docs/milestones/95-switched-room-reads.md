@@ -27,7 +27,7 @@ PY
 go run ./cmd/smsengine-cli build -o "$work/fixed.sms" romkit/examples/grimoires/smsengine.json
 go run ./cmd/smsengine-cli build -o "$work/banked.sms" "$work/game/smsengine.json"
 go test -count=1 ./internal/romkit/rombuild/gocompile -run 'SwitchedReaders|NestedSwitch'
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoires'
 ```
 
 Repeat the [milestone 92 detour](92-encounter-playtest.md#repeat-the-checks) with the same route and capture list. Use `--kit "$work/fixed.sms"` and `--banked "$work/banked.sms"` with separate output directories.
@@ -46,7 +46,7 @@ Both builds repeated byte for byte. The [released fixed image](92-encounter-play
 ## Evidence and limits
 
 - All four game records fit in bank 2 with 4,939 bytes left. Bank 3 had 16,384 bytes free. The [forced switch test](../../internal/romkit/rombuild/gocompile/banks_test.go) fills bank 2 with 511 tiles and places the map in bank 3. Generated instructions ran through the cartridge bus after cold start, scrambled mappings and reset. Tests checked VDP data, SP, early return and nested 2 → 3 → 2 → 3 → 2 reads. Pause entry was simulated by stacking the PC and vectoring to $0066 during a read. The CPU executed the ROM's RETN. This checks the handler only.
-- The [game tests](../../internal/romkit/rombuild/grimoires_test.go) exercised collision, damage, progression and repeated crossings on both builds. Each crossing showed the destination by frame four with one blank frame. The [PSG tests](../../internal/romkit/rombuild/tracks_test.go) checked playback through crossings against waiting for the same duration.
+- The [game tests](../../romkit/examples/grimoires/game_test.go) exercised collision, damage, progression and repeated crossings on both builds. Each crossing showed the destination by frame four with one blank frame. The [PSG tests](../../romkit/examples/grimoires/audio_test.go) checked playback through crossings against waiting for the same duration.
 - On the ready-VBlank test bus the longest quest update grew from 51,062 to 51,264 of 59,736 NTSC T-states. Excluding full map transfers with display disabled, both builds reached a last VDP data write at 20,381 T-states after a poll. A per-update comparison of 11 traces found the same 38 occurrences past the nominal 15,960-T-state window, counting repeated route segments. Some writes moved 368 T-states later. The regression check caps the worst offset at the fixed baseline. The [earlier timing goal](93-fourth-room-budget.md#replay-baseline-and-timing-targets) of keeping every write within blanking remains unmet in both builds.
 - A local SMS Engine replay compared completed frames over the same 3,602 inputs including reset. 19 of 21 captures matched exactly. Frames 100 and 3602 differed by 29 pixels in column 8, rows 11–12. Each build reproduced its own startup image after reset. Both produced 2,650,882 audio samples with nonzero output.
 - Genesis Plus GX v1.7.4 20221128 (NTSC-U, BIOS disabled) matched 18 of 21 captures, including reset. Frames 1638, 1942 and 2486 differed by 40, 36 and 84 pixels in animated areas. The latter two matched the preceding fixed frames. Both WAV files contained 2,650,883 stereo frames at 44.1 kHz with different sample data. All four transition sequences matched in each emulator.

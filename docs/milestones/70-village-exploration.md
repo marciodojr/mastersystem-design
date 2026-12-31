@@ -22,10 +22,10 @@ The fountain changes its top two background cells every eight frames. Pattern pa
 
 ## Verification
 
-Run the [controller regression](../../internal/romkit/rombuild/grimoires_test.go) from the repository root.
+Run the [controller regression](../../romkit/examples/grimoires/game_test.go) from the repository root.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^Test(GrimoiresVillage|PickupRoomUsesAuthoredGameplay)$'
+go test -count=1 -v ./romkit/examples/grimoires ./romkit/examples/gopickuproom -run '^Test(GrimoiresBanked|PickupRoomUsesAuthoredGameplay)$'
 ```
 
 Both passed. Two clean builds produced identical 32 KiB cartridges with 5,427 bytes of code, 6,290 bytes of assets, 21,035 bytes free and a 16-byte header. The display-free CLI build passed too.

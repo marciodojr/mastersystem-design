@@ -15,6 +15,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestOrientationROM(t *testing.T) {
@@ -83,7 +84,7 @@ func TestOrientationROM(t *testing.T) {
 			t.Fatalf("mismatch at %d,%d", x, y)
 		}
 	}
-	checkMode4Frame(t, rom, func(x, y int) [3]byte {
+	romtest.CheckMode4Frame(t, rom, func(x, y int) [3]byte {
 		c := colors[pixels[y%24*32+x%32]-'0']
 		return [3]byte{c.R, c.G, c.B}
 	})
@@ -145,8 +146,8 @@ func main() {
 	if err := os.WriteFile(path, manifest, 0644); err != nil {
 		t.Fatal(err)
 	}
-	rom := buildTestROM(t, path)
-	if !bytes.Equal(rom, buildTestROM(t, path)) {
+	rom := romtest.Build(t, path)
+	if !bytes.Equal(rom, romtest.Build(t, path)) {
 		t.Fatal("unstable ROM")
 	}
 	patterns := readOrientationFile(t, filepath.Join(dir, "build/assets/tiles.bin"))
@@ -205,7 +206,7 @@ func TestSheetPatternROM(t *testing.T) {
 		}
 	}
 	colors := [][3]byte{{}, {255, 255, 255}, {255, 0, 0}, {0, 255, 0}, {0, 0, 255}}
-	checkMode4Frame(t, rom, func(x, y int) [3]byte {
+	romtest.CheckMode4Frame(t, rom, func(x, y int) [3]byte {
 		px, py := x%8, y%8
 		switch order[(x/8+y/8)%len(order)] {
 		case 0:

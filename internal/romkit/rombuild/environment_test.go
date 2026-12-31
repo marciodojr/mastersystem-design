@@ -12,6 +12,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestEnvironmentReader(t *testing.T) {
@@ -49,8 +50,8 @@ func main() {
 		if usage.AssetBytes != wantBytes {
 			t.Fatalf("flags %d: linked %d bytes, want %d", flags, usage.AssetBytes, wantBytes)
 		}
-		b := new(trackBus)
-		copy(b.memory[:], code)
+		b := new(romtest.TraceBus)
+		copy(b.Memory[:], code)
 		cpu := z80.NewCPU(b, b)
 		for i := 0; i < 2000 && !cpu.Halted; i++ {
 			cpu.Step()
@@ -59,7 +60,7 @@ func main() {
 			t.Fatal("invalid cell did not trap")
 		}
 		for i, want := range []uint16{255, 1, 0, flags, 123} {
-			if got := binary.LittleEndian.Uint16(b.memory[0xc000+2*i:]); got != want {
+			if got := binary.LittleEndian.Uint16(b.Memory[0xc000+2*i:]); got != want {
 				t.Fatalf("flags %d: result[%d] = %d, want %d", flags, i, got, want)
 			}
 		}

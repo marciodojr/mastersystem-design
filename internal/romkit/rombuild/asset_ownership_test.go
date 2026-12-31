@@ -13,10 +13,11 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/romtest"
 )
 
 func TestExampleTileImportOwnership(t *testing.T) {
-	fixture := readExampleWorkspace(t, mode4Example)
+	fixture := romtest.ReadWorkspace(t, mode4Example)
 	lib := assetlibrary.Library{Dir: t.TempDir()}
 	if err := lib.PublishTileSet("Example", fixture.Tiles); err != nil {
 		t.Fatal(err)
@@ -38,7 +39,7 @@ func TestExampleTileImportOwnership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	target := readExampleWorkspace(t, mode4Example).Tiles
+	target := romtest.ReadWorkspace(t, mode4Example).Tiles
 	if err := target.ImportSet("Example", "", source); err == nil {
 		t.Fatal("missing source ID")
 	}
@@ -66,35 +67,13 @@ func TestExampleTileImportOwnership(t *testing.T) {
 	}
 }
 
-func TestPickupRoomRejectsMissingMapID(t *testing.T) {
-	m, err := rombuild.ReadProject(filepath.Join(filepath.Dir(mode4Example), "gopickuproom", workspaceFilename))
-	if err != nil {
-		t.Fatal(err)
-	}
-	g, _, err := m.Graphics()
-	if err != nil {
-		t.Fatal(err)
-	}
-	g.EnsureCatalog()
-	m.Tiles.Catalog = g.Catalog
-	(*m.Tilemap)[0][0] = tilemap.Cell{TileID: 9999}
-	if _, err := m.RoomLayers(); err == nil || !strings.Contains(err.Error(), "9999") {
-		t.Fatalf("missing map identity: %v", err)
-	}
-	room := tilemap.NewLayers()
-	room.Visual[0][0] = (*m.Tilemap)[0][0]
-	if _, err := room.WithTileIDs(g); err == nil || !strings.Contains(err.Error(), "9999") {
-		t.Fatalf("saved unresolved ID as slot zero: %v", err)
-	}
-}
-
 func TestBlockedExportPreservesEarlierFiles(t *testing.T) {
 	root := t.TempDir()
 	if err := os.CopyFS(root, os.DirFS(mode4Example)); err != nil {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(root, "build", "assets")
-	assets := readExampleWorkspace(t, root).Assets
+	assets := romtest.ReadWorkspace(t, root).Assets
 	if err := os.MkdirAll(filepath.Join(root, assets[1].Path), 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +82,7 @@ func TestBlockedExportPreservesEarlierFiles(t *testing.T) {
 	if err := os.WriteFile(first, before, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := rombuild.Build(filepath.Join(root, workspaceFilename), filepath.Join(root, "game.sms")); err == nil || !strings.Contains(err.Error(), filepath.Base(assets[1].Path)) {
+	if err := rombuild.Build(filepath.Join(root, romtest.ManifestName), filepath.Join(root, "game.sms")); err == nil || !strings.Contains(err.Error(), filepath.Base(assets[1].Path)) {
 		t.Fatalf("blocked export: %v", err)
 	}
 	if data, err := os.ReadFile(first); err != nil || !bytes.Equal(data, before) {
@@ -117,7 +96,7 @@ func TestBlockedExportPreservesEarlierFiles(t *testing.T) {
 // TestTreePaletteOwnership uses the same two workspaces as the desktop walkthrough.
 func TestTreePaletteOwnership(t *testing.T) {
 	const fixtures = "testdata/trees"
-	source := readExampleWorkspace(t, filepath.Join(fixtures, "source")).Tiles
+	source := romtest.ReadWorkspace(t, filepath.Join(fixtures, "source")).Tiles
 	lib := assetlibrary.Library{Dir: t.TempDir()}
 	if err := lib.PublishPalette("Forest", source.Palette); err != nil {
 		t.Fatal(err)
@@ -144,7 +123,7 @@ func TestTreePaletteOwnership(t *testing.T) {
 	if err := os.CopyFS(root, os.DirFS(filepath.Join(fixtures, "scene"))); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(root, workspaceFilename)
+	path := filepath.Join(root, romtest.ManifestName)
 	scene, err := rombuild.ReadProject(path)
 	if err != nil {
 		t.Fatal(err)
@@ -201,7 +180,7 @@ func TestTreePaletteOwnership(t *testing.T) {
 		}
 		return data
 	}
-	before := buildTestROM(t, path)
+	before := romtest.Build(t, path)
 	checkTreeColors(t, before, source.Tiles[0], 7)
 	tiles, table, summer, autumn := read("tiles.bin"), read("tilemap.bin"), read("palette.bin"), read("palette1.bin")
 	if len(tiles) != 64 || !bytes.Equal(summer, banks[0][:]) || !bytes.Equal(autumn, banks[1][:]) {
@@ -210,7 +189,7 @@ func TestTreePaletteOwnership(t *testing.T) {
 	alternate := scene.Palettes.Index(scene.Palettes.Slots[1])
 	scene.Palettes.Assets[alternate].Colors[2] = 3
 	save()
-	after := buildTestROM(t, path)
+	after := romtest.Build(t, path)
 	checkTreeColors(t, after, source.Tiles[0], 3)
 	autumn[2] = 3
 	if !bytes.Equal(tiles, read("tiles.bin")) || !bytes.Equal(table, read("tilemap.bin")) || !bytes.Equal(summer, read("palette.bin")) || !bytes.Equal(autumn, read("palette1.bin")) {
@@ -220,7 +199,7 @@ func TestTreePaletteOwnership(t *testing.T) {
 
 func checkTreeColors(t *testing.T, rom []byte, tree tile.Tile, leaves byte) {
 	t.Helper()
-	checkMode4Frame(t, rom, func(x, y int) [3]byte {
+	romtest.CheckMode4Frame(t, rom, func(x, y int) [3]byte {
 		c := byte(16)
 		if y/8 == 8 && (x/8 == 9 || x/8 == 10) {
 			switch tree[(y%8)*8+x%8] {

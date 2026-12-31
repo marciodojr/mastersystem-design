@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/romkit/examples/tidewatch"
 )
 
 var walkthroughs = [...]struct {
@@ -127,11 +128,23 @@ func (w *workspace) welcomeLayout() welcomeLayout {
 	if len(w.desktop.Recent) > 4 {
 		l.add("recent", boxAt(x+col-100, recentY, 100, 30))
 	}
+	selectorHeight, arrow, red, tide := 32, 34, 88, 99
+	if compact {
+		selectorHeight, arrow, red, tide = 28, 28, 71, 80
+	}
+	ax := l.right.Max.X - 2*arrow - red - tide - 10
+	ay := l.right.Min.Y - 2
+	l.add("coursePrev", boxAt(ax, ay, arrow, selectorHeight))
+	ax += arrow + 4
+	l.add("redChoice", boxAt(ax, ay, red, selectorHeight))
+	ax += red + 2
+	l.add("tideChoice", boxAt(ax, ay, tide, selectorHeight))
+	l.add("courseNext", boxAt(ax+tide+4, ay, arrow, selectorHeight))
 	bx, by, bw, bh := right+24, l.feature.Min.Y+99, 165, 37
 	if compact {
 		bx, by, bw, bh = right+17, l.feature.Min.Y+74, 141, 32
 	}
-	if w.desktop.Course == "" {
+	if w.selectedCourseRoot() == "" {
 		l.add("setup", boxAt(bx, by, bw, bh))
 	} else {
 		l.add("practice", boxAt(bx, by, bw-20, bh))
@@ -187,6 +200,9 @@ func (w *workspace) welcomePanel() welcomeLayout {
 	case "recover":
 		if h.lesson == 0 {
 			height = 417
+			if h.tide {
+				height = 129 + 49*tidewatch.LessonCount
+			}
 		}
 	case "missing", "leave", "open":
 		height = 226
@@ -206,15 +222,19 @@ func (w *workspace) welcomePanel() welcomeLayout {
 			l.recentProject(i+l.first, boxAt(x, y+69+i*55, 456, 54))
 		}
 	case "tools":
-		for i, key := range []string{"practice", "imports", "recover", "setup", "lessons"} {
+		keys := []string{"practice", "imports", "recover", "setup", "lessons"}
+		if h.tide {
+			keys[4] = "tidePlay"
+		}
+		for i, key := range keys {
 			list(key, i)
 		}
 	case "lessons":
-		for i := range shell.LessonPages {
+		for i := range h.lessonPages() {
 			list("lessonURL", i)
 		}
 		secondary("playFirst", 125)
-		if w.desktop.Course != "" {
+		if h.courseRoot(w.desktop) != "" {
 			action("tools", 165)
 		} else {
 			action("setup", 165)
@@ -244,7 +264,11 @@ func (w *workspace) welcomePanel() welcomeLayout {
 		action("locate", 165)
 	case "new", "setup", "recover", "copy", "path":
 		if h.page == "recover" && h.lesson == 0 {
-			for i := range 6 {
+			count := 6
+			if h.tide {
+				count = tidewatch.LessonCount
+			}
+			for i := range count {
 				list("lesson", i)
 			}
 			break
@@ -272,7 +296,36 @@ func (w *workspace) welcomePanel() welcomeLayout {
 	return l
 }
 
-func welcomeLesson(i int) string { return shell.Projects[fmt.Sprintf("lesson%d", i+1)].Title }
+func (h *projectHub) courseLabel(key string) string {
+	if h.tide {
+		switch key {
+		case "setup":
+			return "tideSetup"
+		case "tools":
+			return "tideTools"
+		case "recover":
+			return "tideRecover"
+		case "lessons":
+			return "tideLessons"
+		}
+	}
+	return key
+}
+
+func (h *projectHub) lessonPages() []string {
+	if h.tide {
+		return shell.TideLessonPages[:]
+	}
+	return shell.LessonPages[:]
+}
+
+func (h *projectHub) lessonTitle(i int) string {
+	pattern := "lesson%d"
+	if h.tide {
+		pattern = "tideLesson%d"
+	}
+	return shell.Projects[fmt.Sprintf(pattern, i+1)].Title
+}
 
 func (w *workspace) displayPath(path string) string {
 	if home := w.welcome.home; home != "" {

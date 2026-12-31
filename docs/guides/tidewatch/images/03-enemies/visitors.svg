@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="348" viewBox="0 0 720 348" role="img" aria-labelledby="title desc">
+  <title id="title">Twelve visitors to Lantern Pier</title>
+  <desc id="desc">The preview sprites in scouting order, starting with the Skitter in its first Dart pose. Each square is one pixel in the game.</desc>
+  <rect width="720" height="348" rx="12" fill="#0e223a"/>
+  <path d="M20 118H700 M20 230H700" stroke="#2e4966"/>
+  <g fill="#f1f7ff" font-family="system-ui, sans-serif" font-size="19" font-weight="600" text-anchor="middle">
+    <g transform="translate(90 6)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M1 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM6 2h2v1h-2zM0 3h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM6 4h2v1h-2zM1 5h1v1h-1zM5 5h2v1h-2zM1 6h1v1h-1zM3 6h2v1h-2zM6 6h1v1h-1zM0 7h2v1h-2zM6 7h2v1h-2z"/>
+        <path fill="#ffffff" d="M2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1z"/>
+        <path fill="#ff00ff" d="M2 2h4v1h-4zM1 3h1v1h-1zM1 4h5v1h-5z"/>
+        <path fill="#ffffaa" d="M2 0h1v1h-1zM5 0h1v1h-1zM2 1h4v1h-4zM1 2h1v1h-1zM2 5h3v1h-3z"/>
+        <path fill="#aa5500" d="M2 6h1v1h-1zM5 6h1v1h-1z"/>
+      </g>
+      <text y="94">Skitter</text>
+    </g>
+    <g transform="translate(270 6)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M2 0h3v1h-3zM1 1h1v1h-1zM5 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM0 5h1v1h-1zM7 5h1v1h-1zM0 6h1v1h-1zM7 6h1v1h-1zM0 7h8v1h-8z"/>
+        <path fill="#ffff00" d="M5 2h1v1h-1zM6 4h1v1h-1zM2 5h3v1h-3zM6 5h1v1h-1z"/>
+        <path fill="#ffffff" d="M2 4h2v1h-2z"/>
+        <path fill="#ffff55" d="M2 1h3v1h-3zM2 2h1v1h-1zM4 2h1v1h-1zM1 3h1v1h-1zM5 3h1v1h-1zM1 4h1v1h-1zM5 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1z"/>
+        <path fill="#ff5500" d="M1 6h6v1h-6z"/>
+      </g>
+      <text y="94">Barnacle</text>
+    </g>
+    <g transform="translate(450 6)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M2 0h4v1h-4zM1 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM7 3h1v1h-1zM0 4h8v1h-8zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h2v1h-2zM1 6h6v1h-6zM0 7h2v1h-2zM6 7h2v1h-2z"/>
+        <path fill="#ffffff" d="M1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1z"/>
+        <path fill="#55ffff" d="M3 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1z"/>
+        <path fill="#55aaff" d="M4 1h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1z"/>
+        <path fill="#aaffff" d="M2 1h1v1h-1zM1 2h1v1h-1z"/>
+      </g>
+      <text y="94">Shellback</text>
+    </g>
+    <g transform="translate(630 6)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M3 0h2v1h-2zM2 1h1v1h-1zM5 1h1v1h-1zM1 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM7 4h1v1h-1zM1 5h1v1h-1zM6 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM3 7h2v1h-2z"/>
+        <path fill="#ffff55" d="M4 1h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1z"/>
+        <path fill="#ff00ff" d="M1 3h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM3 6h2v1h-2z"/>
+        <path fill="#ffffaa" d="M3 1h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1z"/>
+      </g>
+      <text y="94">Broodpod</text>
+    </g>
+    <g transform="translate(90 118)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M1 0h1v1h-1zM6 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM3 2h2v1h-2zM7 2h1v1h-1zM1 3h1v1h-1zM6 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM3 5h2v1h-2zM3 6h1v1h-1zM2 7h1v1h-1z"/>
+        <path fill="#ffff00" d="M1 1h1v1h-1zM6 1h1v1h-1zM1 2h2v1h-2zM5 2h2v1h-2zM2 3h1v1h-1zM5 3h1v1h-1z"/>
+        <path fill="#ffffff" d="M3 3h2v1h-2zM3 4h2v1h-2z"/>
+      </g>
+      <text y="94">Ray</text>
+    </g>
+    <g transform="translate(270 118)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M2 0h4v1h-4zM1 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM7 4h1v1h-1zM1 5h2v1h-2zM5 5h2v1h-2zM2 6h1v1h-1zM5 6h1v1h-1zM0 7h1v1h-1zM3 7h2v1h-2zM7 7h1v1h-1z"/>
+        <path fill="#ffffff" d="M2 2h4v1h-4zM3 3h2v1h-2z"/>
+        <path fill="#00ffff" d="M2 1h4v1h-4zM1 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM6 3h1v1h-1zM1 4h6v1h-6zM3 5h2v1h-2zM1 6h1v1h-1zM6 6h1v1h-1z"/>
+      </g>
+      <text y="94">Inkling</text>
+    </g>
+    <g transform="translate(450 118)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M2 0h4v1h-4zM1 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM6 5h1v1h-1zM0 6h1v1h-1zM2 6h4v1h-4zM7 6h1v1h-1zM0 7h2v1h-2zM6 7h2v1h-2z"/>
+        <path fill="#ffffff" d="M2 1h1v1h-1zM5 1h1v1h-1zM1 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM6 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM3 5h2v1h-2z"/>
+        <path fill="#ff00ff" d="M2 5h1v1h-1zM5 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1z"/>
+        <path fill="#ffffaa" d="M3 1h2v1h-2zM2 2h4v1h-4zM2 3h4v1h-4zM3 4h2v1h-2z"/>
+      </g>
+      <text y="94">Mender</text>
+    </g>
+    <g transform="translate(630 118)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M4 0h3v1h-3zM2 1h2v1h-2zM6 1h1v1h-1zM0 2h2v1h-2zM5 2h1v1h-1zM1 3h2v1h-2zM5 3h2v1h-2zM0 4h2v1h-2zM7 4h1v1h-1zM1 5h2v1h-2zM5 5h2v1h-2zM3 6h2v1h-2zM2 7h2v1h-2z"/>
+        <path fill="#ffffff" d="M5 1h1v1h-1zM3 2h2v1h-2zM4 3h1v1h-1zM3 4h4v1h-4zM4 5h1v1h-1z"/>
+        <path fill="#55ffff" d="M3 3h1v1h-1z"/>
+        <path fill="#00ffff" d="M4 1h1v1h-1zM2 2h1v1h-1zM2 4h1v1h-1zM3 5h1v1h-1z"/>
+      </g>
+      <text y="94">Courier</text>
+    </g>
+    <g transform="translate(90 230)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M0 0h1v1h-1zM3 0h2v1h-2zM7 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM3 2h2v1h-2zM6 2h1v1h-1zM1 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM5 4h2v1h-2zM2 5h1v1h-1zM5 5h1v1h-1zM1 6h2v1h-2zM5 6h2v1h-2zM1 7h1v1h-1zM6 7h1v1h-1z"/>
+        <path fill="#ffffff" d="M3 1h2v1h-2zM3 3h2v1h-2z"/>
+        <path fill="#ff00ff" d="M2 2h1v1h-1zM5 2h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1zM2 4h3v1h-3zM3 5h2v1h-2z"/>
+      </g>
+      <text y="94">Jammer</text>
+    </g>
+    <g transform="translate(270 230)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M4 0h2v1h-2zM3 1h1v1h-1zM6 1h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM5 4h2v1h-2zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM0 6h1v1h-1zM7 6h1v1h-1zM0 7h2v1h-2zM6 7h2v1h-2z"/>
+        <path fill="#ffff00" d="M5 2h1v1h-1zM4 3h2v1h-2zM2 4h3v1h-3z"/>
+        <path fill="#ffffff" d="M4 1h2v1h-2zM3 2h2v1h-2zM2 3h2v1h-2zM3 5h1v1h-1z"/>
+        <path fill="#ff5500" d="M1 5h1v1h-1zM5 5h2v1h-2zM1 6h6v1h-6z"/>
+      </g>
+      <text y="94">Burrower</text>
+    </g>
+    <g transform="translate(450 230)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M4 0h2v1h-2zM3 1h1v1h-1zM6 1h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM3 3h3v1h-3zM0 4h1v1h-1zM2 4h4v1h-4zM7 4h1v1h-1zM0 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM2 7h4v1h-4z"/>
+        <path fill="#ffffff" d="M5 1h1v1h-1zM5 2h1v1h-1zM2 5h4v1h-4z"/>
+        <path fill="#ff00ff" d="M4 1h1v1h-1zM3 2h2v1h-2zM2 3h1v1h-1zM1 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM6 5h1v1h-1zM2 6h4v1h-4z"/>
+      </g>
+      <text y="94">Leech</text>
+    </g>
+    <g transform="translate(630 230)">
+      <g transform="translate(-28 12) scale(7)" shape-rendering="crispEdges">
+        <path fill="#000000" d="M1 0h1v1h-1zM3 0h2v1h-2zM6 0h1v1h-1zM1 1h1v1h-1zM6 1h1v1h-1zM0 2h2v1h-2zM6 2h2v1h-2zM0 3h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM2 4h4v1h-4zM7 4h1v1h-1zM0 5h2v1h-2zM6 5h2v1h-2zM1 6h1v1h-1zM6 6h1v1h-1zM2 7h4v1h-4z"/>
+        <path fill="#ffff00" d="M1 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM6 4h1v1h-1z"/>
+        <path fill="#ffffff" d="M3 2h2v1h-2zM3 5h2v1h-2z"/>
+        <path fill="#ffff55" d="M2 1h4v1h-4zM2 2h1v1h-1zM5 2h1v1h-1zM3 3h2v1h-2zM2 5h1v1h-1zM5 5h1v1h-1zM2 6h4v1h-4z"/>
+      </g>
+      <text y="94">Conductor</text>
+    </g>
+  </g>
+</svg>

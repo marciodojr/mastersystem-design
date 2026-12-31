@@ -37,7 +37,7 @@ SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same six routes on the pr
 
 After rounding RGB channels to the nearest multiple of 85, 43 of 47 full frames matched at the same number. SMS Engine’s gate 6400 and both village 830 captures matched the preceding GX frame. Fire 1106 differed only around the traveler (x=128–140, y=120–135); neither adjacent GX frame matched fully. The next sample at 1136 matched.
 
-The [ready-VBlank harness](../../internal/romkit/rombuild/tracks_test.go) sampled the six input sequences before reset, excluding the first 60 polls. Both images peaked at 52,619 of 59,736 T-states between polls. Latest non-transfer video writes were 17,199 (baseline) and 17,209 (prototype), below the 20,381 regression bound but **past nominal VBlank**. These are sampled results, not a hardware safety guarantee. The [bank marker checks](96-cartridge-sizes.md#reproduce-the-marker-test) passed at 64–1,024 KiB in the patched export, with green GX screens identical before and after reset.
+The [ready-VBlank harness](../../romkit/examples/grimoires/audio_test.go) sampled the six input sequences before reset, excluding the first 60 polls. Both images peaked at 52,619 of 59,736 T-states between polls. Latest non-transfer video writes were 17,199 (baseline) and 17,209 (prototype), below the 20,381 regression bound but **past nominal VBlank**. These are sampled results, not a hardware safety guarantee. The [bank marker checks](96-cartridge-sizes.md#reproduce-the-marker-test) passed at 64–1,024 KiB in the patched export, with green GX screens identical before and after reset.
 
 ## Reproduce the checks
 
@@ -59,7 +59,7 @@ for name in first game; do
     fi
     git apply "$root/patches/grimoires-133.patch"
     go run ./cmd/smsengine-cli rom build -o "$work/$name.sms" "$manifest"
-    go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoiresDungeonBudget$'
+    go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoiresDungeonBudget$'
   )
 done
 cmp "$work/first.sms" "$work/game.sms"

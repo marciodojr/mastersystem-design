@@ -8,10 +8,10 @@ The [game](../../romkit/examples/grimoires/cmd/main.go) checks the traveler’s 
 
 ## Cartridge replay
 
-Run the [controller and pixel checks](../../internal/romkit/rombuild/grimoires_test.go) from the repository root.
+Run the [controller and pixel checks](../../romkit/examples/grimoires/game_test.go) from the repository root.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoiresVillage$'
+go test -count=1 -v ./romkit/examples/grimoires -run '^TestGrimoiresBanked$'
 ```
 
 - Before learning Light, hold Right into the barrier and try Button 2. The traveler stops at column 11 and can walk back west.

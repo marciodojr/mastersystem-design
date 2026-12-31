@@ -34,7 +34,7 @@ On `98da2441` with these changes, two builds produced the same 65,536 bytes. The
 | Longest sampled quest update | 55,449 of 59,736 T-states |
 | Latest sampled non-transfer video write | 20,339 T-states, below the 20,381 regression limit and beyond [nominal VBlank](98-return-journey.md#limits) |
 
-The [ROM test](../../internal/romkit/rombuild/grimoires_test.go) checks the two dialogue lines, holding Z, facing the gatepost, closing the panel, all three crossings, the inscription and both clue orders. The [recipe checks](../../internal/romkit/artwork/convert_test.go) replay both conversions. The [library check](../../internal/romkit/rombuild/example_tile_sets_test.go) compares every additional sheet with its published group. The CLI and editor import tests now measure the four additional patterns for a pillar study against the loaded project.
+The [ROM test](../../romkit/examples/grimoires/game_test.go) checks the two dialogue lines, holding Z, facing the gatepost, closing the panel, all three crossings, the inscription and both clue orders. The [recipe checks](../../internal/romkit/artwork/convert_test.go) replay both conversions. The [library check](../../romkit/examples/tile_sets_test.go) compares every additional sheet with its published group. The CLI and editor import tests now measure the four additional patterns for a pillar study against the loaded project.
 
 ## Replay the village
 

@@ -8,7 +8,7 @@ The old scribe knows what is missing before he knows where the names came from. 
 |---|---|
 | ![The ivy hides the last names](../images/grimoires-scribe.png) | ![These names are from Velis](../images/grimoires-scribe-velis.png) |
 
-The approved [scribe 02](../games/grimoires/art/characters/scribe/README.md) and [ivy 01](../games/grimoires/art/objects/ivy/README.md) replace three flower cells. SMS Engine previews and saved reductions agreed. All three patterns are distinct even with flips. The [sheet test](../../internal/romkit/artwork/convert_test.go) checks the recipes against the project. Only the feet and stone are solid. The [game test](../../internal/romkit/rombuild/grimoires_test.go) checks approaches from east, west and south, the stone, both replies and road crossings on rows 15–17.
+The approved [scribe 02](../games/grimoires/art/characters/scribe/README.md) and [ivy 01](../games/grimoires/art/objects/ivy/README.md) replace three flower cells. SMS Engine previews and saved reductions agreed. All three patterns are distinct even with flips. The [sheet test](../../internal/romkit/artwork/convert_test.go) checks the recipes against the project. Only the feet and stone are solid. The [game test](../../romkit/examples/grimoires/game_test.go) checks approaches from east, west and south, the stone, both replies and road crossings on rows 15–17.
 
 ## Cartridge and startup
 

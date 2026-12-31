@@ -16,5 +16,7 @@ Run `smsengine-cli tilesets convert --help` to inspect the options. The [command
 
 ## Develop the kit
 
+Run `go test -count=1 ./romkit/examples/tidewatch` or `go test -count=1 ./romkit/examples/redsuns/...` from the repository root. Each game keeps its tests beside the project. The [shared probes](romtest/) run headlessly. Use `go test -count=1 -timeout 30m ./romkit/examples/...` for all games and cross-project checks.
+
 - [Go ROM compiler contract](../docs/rom-development/20-go-rom-contract.md) and [public SMS API](sms/sms.go).
 - [Contribution guide](../CONTRIBUTING.md#roms-and-licenses) for ROM and asset integration tests.

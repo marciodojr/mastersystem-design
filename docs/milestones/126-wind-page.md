@@ -16,7 +16,7 @@ The pickup plays the page chime once and selects Light. Hold Z for 24 updates wi
 
 - [Game code](../../romkit/examples/grimoires/cmd/main.go) preserves the page, selected spell, tablet and glowing lintel on a return trip. A button used to read or close a message cannot turn a page. Presses during a walk or cast are consumed. Starting a new game clears both pages.
 - [Wind revision 02](../games/grimoires/art/effects/wind/README.md) is one 8 × 8 pattern. To reproduce the import on the project at `44ade7fe`, use [conversion](../../.agents/skills/convert-tile-set/SKILL.md) with the approved WebP and recipe, slot 1, without placement. The saved sheet and replay matched byte for byte. One exact pattern adds 32 bytes with no flip savings. The gust uses the page’s slot in video memory only after both loose pages are gone.
-- The [page test](../../internal/romkit/rombuild/grimoires_wind_test.go) checks a return visit, the two lines, 23 and 24 updates, a longer hold, both green curls, the carving, the chamber round trip and reset. The [sound test](../../internal/romkit/rombuild/tracks_test.go) compares a pickup, a second examination and a held cast with standing still at the same spot.
+- The [page test](../../romkit/examples/grimoires/wind_test.go) checks a return visit, the two lines, 23 and 24 updates, a longer hold, both green curls, the carving, the chamber round trip and reset. The [sound test](../../romkit/examples/grimoires/audio_test.go) compares a pickup, a second examination and a held cast with standing still at the same spot.
 
 ## Cartridge and timing
 
