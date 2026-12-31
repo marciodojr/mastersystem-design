@@ -6,9 +6,9 @@
 
 ## Play one wave
 
-See the next group and its route before spending coins. Move between marked pads and the shop with the D-pad. Button 1 opens a menu or confirms a choice. Button 2 backs out. On the map, Button 2 opens the pack. Select **Send wave** to start. Keyboard players use the arrows, **Z** and **X**.
+See the next group and its route before spending coins. Move between marked pads and the shop with the D-pad. Button 1 opens a menu or confirms a choice. Button 2 backs out or undoes a placement. From **START** in refit, press **Right** to open the pack. Leave with Button 2 and press Button 1 to send the wave. Keyboard players use the arrows, **Z** and **X**.
 
-Towers fire automatically. During a wave, use a supply or watch for the bend where enemies slip past. Kills pay coins. A leak costs beacon health. If the light goes out, retry from the planning phase before that wave. Restore the health, coins, towers, items and shop offers from before the purchases so the player can try a different plan. A shore starts with a fresh budget. Finishing a shore lights the next beacon on the fleet's chart.
+Towers fire automatically. During a wave, Buttons 1 and 2 use the corresponding supply slots. Kills pay coins. A leak costs beacon health. If the light goes out, retry from the planning phase before that wave. Restore the health, coins, towers, items and shop offers from before the purchases so the player can try a different plan. A shore starts with a fresh budget. Finishing a shore lights the next beacon on the fleet's chart.
 
 **First experiment.** Place a Bolt beside a straight stretch. Watch the last Skitter leave its range. Retry with the same money and place the Bolt inside a bend where it can fire on both legs. The extra shot saves the light. Later, face a choice between piercing a packed line and breaking a single crab's shell.
 
@@ -37,7 +37,7 @@ Offer **18 items** in a fixed shop rotation. Show the next offer so a reader can
 | Fittings · one per tower, movable between waves | **Lens** extends range. **Spring** shortens reload. **Compass** targets the strongest enemy. **Hook** pulls the first walker back one cell per wave. **Copper wire** adds a chain hit. **Salt tip** prevents healing. |
 | Charms · one active for the shore | **Purse** pays interest on saved coins. **Anchor** forgives the first leak. **Shell** reduces boss damage to the beacon. **Medal** raises sale refunds. **Chart** reveals the next two waves. **Lantern** boosts towers near the beacon. |
 
-For the shop exercise, offer a Net and a Lens at the same price. The Net can stop a swarm immediately. A Lens on the bend may earn an extra shot every wave. Have the reader replay the encounter and compare health and coins. Set prices, durations, stacking limits and refunds from playtests. Selling and rebuying must never create coins or refill a used effect.
+For the shop exercise, offer a Net and a Lens at the same price. The Net can stop a swarm immediately. A Lens on the bend may earn an extra shot every wave. Have the reader replay the encounter and compare health and coins. In the [practice shop](../../guides/tidewatch/05-items.md), each offer costs two coins. Moving a fitting is free. Replacing an item or selling its tower discards it. A tower carried into a new wave sells for one coin less unless you wear the Medal. Selling and rebuying must never create coins or refill a used effect.
 
 ## Enemies and campaign
 

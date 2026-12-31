@@ -53,6 +53,7 @@ dialogs:
     tideLesson2: {title: 2 · Choose a tower}
     tideLesson3: {title: 3 · Read the next wave}
     tideLesson4: {title: 4 · Specialize a tower}
+    tideLesson5: {title: 5 · Pack for a siege}
     tidePlay: {title: Play a fresh copy}
     otherCourse: {title: Choose the folder for this course.}
     setup: {title: Set up Red Suns, message: Create Practice and Imports with a private Course library., confirm: Create course}

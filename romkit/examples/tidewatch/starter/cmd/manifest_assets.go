@@ -19,3 +19,5 @@ const Route = _smsAssetTypes.Environment(4)
 const Markers = _smsAssetTypes.Entities(5)
 
 const Walkers = _smsAssetTypes.Actors(6)
+
+const Cast = _smsAssetTypes.Effect(7)

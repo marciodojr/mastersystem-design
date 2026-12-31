@@ -169,9 +169,23 @@ func tidewatchTrace(t *testing.T, rom []byte, keys string) []pierFrame {
 
 func tracePier(t *testing.T, rom []byte, keys string, onFrame func(pierFrame, z80.Memory)) []pierFrame {
 	t.Helper()
+	trace, _ := tracePierSound(t, rom, keys, onFrame)
+	return trace
+}
+
+func tracePierSound(t *testing.T, rom []byte, keys string, onFrame func(pierFrame, z80.Memory)) ([]pierFrame, [][]byte) {
+	t.Helper()
 	b := &trackBus{controls: bytes.Repeat([]byte{0xff}, max(1200, 900+len(keys)*20))}
 	buttons := map[rune]byte{'-': 0xff, 'D': 0xfd, 'L': 0xfb, 'R': 0xf7, 'U': 0xfe, 'Z': 0xef, 'X': 0xdf}
 	for k, c := range keys {
+		// An equals sign extends the preceding press through the next tap.
+		if c == '=' && k > 0 {
+			start := 50 + k*20 - 12
+			for i := range 20 {
+				b.controls[start+i] = b.controls[start-1]
+			}
+			continue
+		}
 		button, ok := buttons[c]
 		if !ok {
 			t.Fatalf("unknown key %q", c)
@@ -217,11 +231,11 @@ func tracePier(t *testing.T, rom []byte, keys string, onFrame func(pierFrame, z8
 		start, last = ticks, 0
 		if frame == len(b.controls)-50 {
 			t.Logf("%s, peak %d T-states, %d data writes, last at %d, final %+v", keys, peak, writes, peakWrite, trace[len(trace)-1])
-			return trace
+			return trace, b.writes
 		}
 	}
 	t.Fatal("pier trace timed out")
-	return nil
+	return nil, nil
 }
 
 // A map-only edit changes the cartridge's path without replacing its Go rules.

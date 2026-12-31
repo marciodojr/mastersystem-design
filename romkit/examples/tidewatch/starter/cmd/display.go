@@ -37,6 +37,10 @@ func prepare() {
 		d := distance[i]
 		px[i] = enemyX(i, d)
 		py[i] = enemyY(i, d)
+		if net != 0 && refit && clock&8 != 0 && !quiet {
+			pose[i] = 74
+			continue
+		}
 		if trial > runners {
 			enemyPose(i, d)
 			continue
@@ -97,6 +101,10 @@ func counters() {
 }
 
 func drawFight() {
+	if clearSlot != 0 {
+		icon(clearSlot, 0)
+		clearSlot = 0
+	}
 	for i := uint8(0); i < 8; i++ {
 		if i == 6 {
 			sms.SetSprite(6, 3, 112, pointer+1)
@@ -114,12 +122,12 @@ func drawFight() {
 var base = [6]uint16{bolt, 318, 322, 326, 330, 334}
 
 func previewShop() {
-	sms.WaitVBlank()
+	blank()
 	sms.RestoreMapTile(20, 14, Pier)
 	sms.SetBackgroundTile(20, 15, 1+uint16(cost[offer]))
 	if selling {
 		if refit {
-			coordinateAt(20, 15, cost[offer]+extraCost())
+			coordinateAt(20, 15, refundValue(offer))
 		}
 		prompt(sell)
 		label(20, 20, refundSign)
@@ -129,7 +137,7 @@ func previewShop() {
 	if focus == bend {
 		x = 140
 	}
-	sms.WaitVBlank()
+	blank()
 	drawPad(straight, 8)
 	drawPad(bend, 21)
 	if offer != drum {
@@ -176,7 +184,7 @@ func drawPad(which, col uint8) {
 }
 
 func plan() {
-	sms.WaitVBlank()
+	blank()
 	sms.SetSpriteCount(1)
 	sms.RestoreMapTile(20, 1, Pier)
 	if finished {
@@ -191,7 +199,12 @@ func plan() {
 	counters()
 	if !finished {
 		if refit {
-			sms.WaitVBlank()
+			if shopping {
+				drawPack()
+				return
+			}
+			inventory()
+			blank()
 			sms.SetBackgroundTile(1, 10, 77) // Coin to the left of two digits.
 			sms.SetBackgroundTile(20, 16, 0)
 			refitBoard()
@@ -212,7 +225,7 @@ func plan() {
 		} else {
 			clearCost()
 		}
-		sms.WaitVBlank()
+		blank()
 		drawPad(straight, 8)
 		drawPad(bend, 21)
 		if refit {
@@ -233,6 +246,13 @@ func plan() {
 		}
 	}
 	if finished {
+		if refit {
+			inventory()
+			label(22, 1, blankSign)
+			if health != 0 {
+				label(22, 21, nextWaveSign)
+			}
+		}
 		if health == 0 {
 			label(20, 20, dark)
 		} else {
@@ -240,7 +260,11 @@ func plan() {
 		}
 	} else {
 		if refit {
-			label(20, 20, refitSign)
+			if focus == send {
+				label(20, 20, packSign)
+			} else {
+				label(20, 20, refitSign)
+			}
 		} else {
 			label(20, 20, ready)
 		}
@@ -269,160 +293,232 @@ func clearCost() {
 
 func prompt(offset uint16) { label(20, 3, offset) }
 
+// The compiler reserves a word per array entry. Keep two font indices
+// in each word and expand a line before the first video write.
+func highGlyph(word uint16) uint8 {
+	var glyph uint8
+	if word&256 != 0 {
+		glyph = glyph + 1
+	}
+	if word&512 != 0 {
+		glyph = glyph + 2
+	}
+	if word&1024 != 0 {
+		glyph = glyph + 4
+	}
+	if word&2048 != 0 {
+		glyph = glyph + 8
+	}
+	if word&4096 != 0 {
+		glyph = glyph + 16
+	}
+	if word&8192 != 0 {
+		glyph = glyph + 32
+	}
+	return glyph
+}
+
 func label(row, column uint8, offset uint16) {
+	var letters [10]uint8
+	var j uint8
+	for i := uint16(0); i < 5; i++ {
+		pair := signs[offset+i]
+		letters[j] = uint8(pair)
+		j++
+		letters[j] = highGlyph(pair)
+		j++
+	}
 	for i := uint8(0); i < 10; i++ {
 		if i == 0 || i == 5 {
-			sms.WaitVBlank()
+			blank()
 		}
-		sms.SetBackgroundTile(row, column+i, uint16(signs[offset+uint16(i)]))
+		sms.SetBackgroundTile(row, column+i, uint16(letters[i]))
 	}
 }
 
-// Ten tiles per sign in the Pier signs sheet.
+// Five words per ten-character sign. Low byte first.
+
 const (
 	normal       = 0
-	boss         = 10
-	build        = 20
-	confirm      = 30
-	launch       = 40
-	built        = 50
-	empty        = 60
-	attack       = 70
-	lost         = 80
-	win          = 90
-	leak         = 100
-	ready        = 110
-	watch        = 120
-	lit          = 130
-	dark         = 140
-	paintLane    = 150
-	eraseLane    = 160
-	mortarSign   = 170
-	frostSign    = 180
-	coilSign     = 190
-	flareSign    = 200
-	drumSign     = 210
-	sell         = 220
-	refundSign   = 230
-	occupiedSign = 240
-	chooseSign   = 250
-	mistSign     = 260
-	shopSign     = 270
+	boss         = 5
+	build        = 10
+	confirm      = 15
+	launch       = 20
+	built        = 25
+	empty        = 30
+	attack       = 35
+	lost         = 40
+	win          = 45
+	leak         = 50
+	ready        = 55
+	watch        = 60
+	lit          = 65
+	dark         = 70
+	paintLane    = 75
+	eraseLane    = 80
+	mortarSign   = 85
+	frostSign    = 90
+	coilSign     = 95
+	flareSign    = 100
+	drumSign     = 105
+	sell         = 110
+	refundSign   = 115
+	occupiedSign = 120
+	chooseSign   = 125
+	mistSign     = 130
+	shopSign     = 135
 )
 
 var names = [6]uint16{confirm, mortarSign, frostSign, coilSign, flareSign, drumSign}
-var signs = [1130]uint8{
-	5, 0, 29, 21, 19, 30, 30, 15, 28, 29, // 4 SKITTERS
-	13, 28, 11, 12, 0, 11, 24, 14, 0, 5, // CRAB AND 4
-	12, 31, 19, 22, 14, 0, 12, 25, 22, 30, // BUILD BOLT
-	12, 25, 22, 30, 37, 0, 0, 0, 0, 0, // BOLT?
-	29, 30, 11, 28, 30, 0, 0, 0, 0, 0, // START
-	29, 15, 22, 22, 0, 30, 25, 33, 15, 28, // SELL TOWER
-	24, 25, 0, 13, 25, 19, 24, 29, 0, 0, // NO COINS
-	14, 15, 16, 15, 24, 14, 19, 24, 17, 0, // DEFENDING
-	25, 31, 30, 0, 0, 28, 15, 30, 28, 35, // OUT  RETRY
-	33, 19, 24, 0, 0, 28, 15, 30, 28, 35, // WIN  RETRY
-	22, 15, 11, 21, 0, 28, 15, 30, 28, 35, // LEAK RETRY
-	29, 15, 24, 14, 0, 33, 11, 32, 15, 0, // SEND WAVE
-	25, 24, 0, 33, 11, 30, 13, 18, 0, 0, // ON WATCH
-	12, 15, 11, 13, 25, 24, 0, 25, 24, 0, // BEACON ON
-	22, 19, 17, 18, 30, 0, 25, 31, 30, 0, // LIGHT OUT
-	26, 11, 19, 24, 30, 0, 13, 15, 22, 22, // PAINT CELL
-	15, 28, 11, 29, 15, 0, 13, 15, 22, 22, // ERASE CELL
-	23, 25, 28, 30, 11, 28, 37, 0, 0, 0, // MORTAR?
-	16, 28, 25, 29, 30, 37, 0, 0, 0, 0, // FROST?
-	13, 25, 19, 22, 37, 0, 0, 0, 0, 0, // COIL?
-	16, 22, 11, 28, 15, 37, 0, 0, 0, 0, // FLARE?
-	14, 28, 31, 23, 37, 0, 0, 0, 0, 0, // DRUM?
-	29, 15, 22, 22, 37, 0, 0, 0, 0, 0, // SELL?
-	28, 15, 16, 31, 24, 14, 0, 0, 0, 0, // REFUND
-	25, 24, 15, 0, 25, 24, 22, 35, 0, 0, // ONE ONLY
-	22, 28, 0, 13, 18, 25, 25, 29, 15, 0, // LR CHOOSE
-	28, 11, 35, 0, 0, 0, 19, 24, 21, 0, // RAY   INK
-	26, 19, 13, 21, 0, 30, 25, 33, 15, 28, // PICK TOWER
-	5, 0, 29, 21, 19, 30, 30, 15, 28, 29, // 4 SKITTERS
-	6, 0, 12, 11, 28, 24, 11, 13, 22, 15, // 5 BARNACLE
-	29, 18, 15, 22, 22, 12, 11, 13, 21, 0, // SHELLBACK
-	26, 25, 14, 0, 4, 0, 16, 28, 35, 0, // POD 3 FRY
-	3, 0, 28, 11, 35, 29, 0, 0, 0, 0, // 2 RAYS
-	3, 0, 19, 24, 21, 22, 19, 24, 17, 29, // 2 INKLINGS
-	23, 15, 24, 14, 15, 28, 0, 14, 31, 25, // MENDER DUO
-	2, 0, 13, 25, 31, 28, 19, 15, 28, 0, // 1 COURIER
-	3, 0, 20, 11, 23, 23, 15, 28, 29, 0, // 2 JAMMERS
-	12, 31, 28, 28, 25, 33, 15, 28, 0, 0, // BURROWER
-	3, 0, 22, 15, 15, 13, 18, 15, 29, 0, // 2 LEECHES
-	13, 25, 24, 14, 31, 13, 30, 25, 28, 0, // CONDUCTOR
-	12, 15, 24, 14, 0, 12, 25, 22, 30, 0, // BEND BOLT
-	23, 25, 28, 30, 11, 28, 0, 0, 0, 0, // MORTAR
-	13, 18, 19, 29, 15, 22, 0, 0, 0, 0, // CHISEL
-	13, 25, 19, 22, 0, 0, 0, 0, 0, 0, // COIL
-	16, 22, 11, 28, 15, 0, 0, 0, 0, 0, // FLARE
-	29, 11, 22, 30, 0, 30, 19, 26, 0, 0, // SALT TIP
-	16, 28, 25, 29, 30, 0, 0, 0, 0, 0, // FROST
-	33, 11, 28, 14, 0, 0, 0, 0, 0, 0, // WARD
-	24, 15, 30, 0, 16, 28, 25, 29, 30, 0, // NET FROST
-	26, 22, 11, 35, 0, 0, 0, 0, 0, 0, // PLAY
-	22, 15, 16, 30, 0, 12, 25, 22, 30, 0, // LEFT BOLT
-	22, 28, 0, 29, 13, 25, 31, 30, 0, 0, // LR SCOUT
-	0, 34, 0, 29, 33, 19, 30, 13, 18, 0, // X SWITCH
-	0, 0, 0, 31, 26, 0, 15, 34, 19, 30, // UP EXIT
-	13, 18, 15, 13, 21, 0, 33, 11, 22, 21, // CHECK WALK
-	16, 28, 25, 29, 30, 0, 14, 28, 31, 23, // FROST DRUM
-	31, 26, 0, 30, 31, 24, 15, 0, 0, 0, // UP TUNE
-	14, 24, 0, 29, 13, 25, 31, 30, 0, 0, // DN SCOUT
-	22, 28, 0, 23, 25, 32, 15, 0, 0, 0, // LR MOVE
-	22, 25, 13, 21, 15, 14, 0, 0, 0, 0, // LOCKED
-	11, 30, 0, 23, 11, 34, 0, 0, 0, 0, // AT MAX
-	22, 28, 0, 12, 28, 11, 24, 13, 18, 0, // LR BRANCH
-	34, 0, 13, 11, 24, 13, 15, 22, 0, 0, // X CANCEL
-	28, 15, 16, 19, 30, 0, 0, 0, 0, 0, // REFIT
-	26, 19, 15, 28, 13, 15, 0, 0, 0, 0, // PIERCE
-	18, 19, 30, 0, 30, 33, 25, 0, 0, 0, // HIT TWO
-	29, 21, 15, 33, 15, 28, 0, 0, 0, 0, // SKEWER
-	18, 19, 30, 0, 22, 19, 24, 15, 0, 0, // HIT LINE
-	13, 18, 19, 29, 15, 22, 0, 0, 0, 0, // CHISEL
-	13, 31, 30, 0, 29, 18, 15, 22, 22, 0, // CUT SHELL
-	12, 28, 15, 11, 13, 18, 0, 0, 0, 0, // BREACH
-	14, 28, 31, 23, 0, 18, 19, 30, 0, 0, // DRUM HIT
-	33, 19, 14, 15, 0, 29, 18, 15, 22, 22, // WIDE SHELL
-	12, 22, 11, 29, 30, 0, 5, 3, 0, 0, // BLAST 42
-	11, 16, 30, 15, 28, 29, 18, 25, 13, 21, // AFTERSHOCK
-	12, 22, 11, 29, 30, 0, 34, 3, 0, 0, // BLAST X2
-	15, 23, 12, 15, 28, 0, 0, 0, 0, 0, // EMBER
-	12, 31, 28, 24, 0, 30, 19, 22, 15, 0, // BURN TILE
-	16, 19, 28, 15, 0, 30, 28, 11, 19, 22, // FIRE TRAIL
-	12, 31, 28, 24, 0, 22, 19, 24, 15, 0, // BURN LINE
-	14, 15, 15, 26, 0, 13, 18, 19, 22, 22, // DEEP CHILL
-	29, 22, 25, 33, 0, 23, 25, 28, 15, 0, // SLOW MORE
-	16, 28, 15, 15, 36, 15, 0, 0, 0, 0, // FREEZE
-	29, 30, 25, 26, 0, 16, 15, 15, 30, 0, // STOP FEET
-	23, 19, 29, 30, 0, 0, 0, 0, 0, 0, // MIST
-	29, 22, 25, 33, 0, 17, 28, 25, 31, 26, // SLOW GROUP
-	13, 25, 22, 14, 0, 16, 28, 25, 24, 30, // COLD FRONT
-	13, 25, 22, 14, 0, 26, 11, 30, 13, 18, // COLD PATCH
-	28, 15, 22, 11, 35, 0, 0, 0, 0, 0, // RELAY
-	20, 31, 23, 26, 0, 30, 25, 0, 4, 0, // JUMP TO 3
-	16, 25, 28, 21, 0, 0, 0, 0, 0, 0, // FORK
-	20, 31, 23, 26, 0, 30, 25, 0, 5, 0, // JUMP TO 4
-	13, 18, 11, 28, 17, 15, 0, 0, 0, 0, // CHARGE
-	19, 14, 22, 15, 0, 12, 25, 25, 29, 30, // IDLE BOOST
-	29, 31, 28, 17, 15, 0, 0, 0, 0, 0, // SURGE
-	29, 30, 25, 26, 0, 18, 15, 11, 22, 0, // STOP HEAL
-	29, 15, 11, 28, 13, 18, 22, 19, 30, 15, // SEARCHLITE
-	29, 15, 15, 0, 16, 11, 28, 0, 0, 0, // SEE FAR
-	23, 11, 28, 21, 0, 0, 0, 0, 0, 0, // MARK
-	21, 15, 15, 26, 0, 29, 15, 15, 24, 0, // KEEP SEEN
-	29, 21, 35, 0, 29, 18, 25, 30, 0, 0, // SKY SHOT
-	11, 19, 28, 0, 12, 22, 11, 29, 30, 0, // AIR BLAST
-	17, 28, 25, 31, 24, 14, 19, 24, 17, 0, // GROUNDING
-	14, 28, 31, 23, 0, 18, 19, 30, 0, 0, // DRUM HIT
-	13, 11, 14, 15, 24, 13, 15, 0, 0, 0, // CADENCE
-	16, 11, 29, 30, 0, 12, 15, 11, 30, 0, // FAST BEAT
-	14, 12, 22, 0, 30, 19, 23, 15, 0, 0, // DBL TIME
-	5, 30, 18, 0, 15, 34, 30, 28, 11, 0, // 4TH EXTRA
-	33, 11, 28, 14, 0, 0, 0, 0, 0, 0, // WARD
-	12, 22, 25, 13, 21, 0, 20, 11, 23, 0, // BLOCK JAM
-	15, 13, 18, 25, 0, 0, 0, 0, 0, 0, // ECHO
-	12, 22, 25, 13, 21, 0, 12, 25, 30, 18, // BLOCK BOTH
-	36, 0, 12, 31, 35, 0, 0, 0, 0, 0, // Z BUY
+var signs = [750]uint16{
+	0x0005, 0x151d, 0x1e13, 0x0f1e, 0x1d1c, // 4 SKITTERS
+	0x1c0d, 0x0c0b, 0x0b00, 0x0e18, 0x0500, // CRAB AND 4
+	0x1f0c, 0x1613, 0x000e, 0x190c, 0x1e16, // BUILD BOLT
+	0x190c, 0x1e16, 0x0025, 0x0000, 0x0000, // BOLT?
+	0x1e1d, 0x1c0b, 0x001e, 0x0000, 0x0000, // START
+	0x0f1d, 0x1616, 0x1e00, 0x2119, 0x1c0f, // SELL TOWER
+	0x1918, 0x0d00, 0x1319, 0x1d18, 0x0000, // NO COINS
+	0x0f0e, 0x0f10, 0x0e18, 0x1813, 0x0011, // DEFENDING
+	0x1f19, 0x001e, 0x1c00, 0x1e0f, 0x231c, // OUT  RETRY
+	0x1321, 0x0018, 0x1c00, 0x1e0f, 0x231c, // WIN  RETRY
+	0x0f16, 0x150b, 0x1c00, 0x1e0f, 0x231c, // LEAK RETRY
+	0x0f1d, 0x0e18, 0x2100, 0x200b, 0x000f, // SEND WAVE
+	0x1819, 0x2100, 0x1e0b, 0x120d, 0x0000, // ON WATCH
+	0x0f0c, 0x0d0b, 0x1819, 0x1900, 0x0018, // BEACON ON
+	0x1316, 0x1211, 0x001e, 0x1f19, 0x001e, // LIGHT OUT
+	0x0b1a, 0x1813, 0x001e, 0x0f0d, 0x1616, // PAINT CELL
+	0x1c0f, 0x1d0b, 0x000f, 0x0f0d, 0x1616, // ERASE CELL
+	0x1917, 0x1e1c, 0x1c0b, 0x0025, 0x0000, // MORTAR?
+	0x1c10, 0x1d19, 0x251e, 0x0000, 0x0000, // FROST?
+	0x190d, 0x1613, 0x0025, 0x0000, 0x0000, // COIL?
+	0x1610, 0x1c0b, 0x250f, 0x0000, 0x0000, // FLARE?
+	0x1c0e, 0x171f, 0x0025, 0x0000, 0x0000, // DRUM?
+	0x0f1d, 0x1616, 0x0025, 0x0000, 0x0000, // SELL?
+	0x0f1c, 0x1f10, 0x0e18, 0x0000, 0x0000, // REFUND
+	0x1819, 0x000f, 0x1819, 0x2316, 0x0000, // ONE ONLY
+	0x1c16, 0x0d00, 0x1912, 0x1d19, 0x000f, // LR CHOOSE
+	0x0b1c, 0x0023, 0x0000, 0x1813, 0x0015, // RAY   INK
+	0x131a, 0x150d, 0x1e00, 0x2119, 0x1c0f, // PICK TOWER
+	0x0005, 0x151d, 0x1e13, 0x0f1e, 0x1d1c, // 4 SKITTERS
+	0x0006, 0x0b0c, 0x181c, 0x0d0b, 0x0f16, // 5 BARNACLE
+	0x121d, 0x160f, 0x0c16, 0x0d0b, 0x0015, // SHELLBACK
+	0x191a, 0x000e, 0x0004, 0x1c10, 0x0023, // POD 3 FRY
+	0x0003, 0x0b1c, 0x1d23, 0x0000, 0x0000, // 2 RAYS
+	0x0003, 0x1813, 0x1615, 0x1813, 0x1d11, // 2 INKLINGS
+	0x0f17, 0x0e18, 0x1c0f, 0x0e00, 0x191f, // MENDER DUO
+	0x0002, 0x190d, 0x1c1f, 0x0f13, 0x001c, // 1 COURIER
+	0x0003, 0x0b14, 0x1717, 0x1c0f, 0x001d, // 2 JAMMERS
+	0x1f0c, 0x1c1c, 0x2119, 0x1c0f, 0x0000, // BURROWER
+	0x0003, 0x0f16, 0x0d0f, 0x0f12, 0x001d, // 2 LEECHES
+	0x190d, 0x0e18, 0x0d1f, 0x191e, 0x001c, // CONDUCTOR
+	0x0f0c, 0x0e18, 0x0c00, 0x1619, 0x001e, // BEND BOLT
+	0x1917, 0x1e1c, 0x1c0b, 0x0000, 0x0000, // MORTAR
+	0x120d, 0x1d13, 0x160f, 0x0000, 0x0000, // CHISEL
+	0x190d, 0x1613, 0x0000, 0x0000, 0x0000, // COIL
+	0x1610, 0x1c0b, 0x000f, 0x0000, 0x0000, // FLARE
+	0x0b1d, 0x1e16, 0x1e00, 0x1a13, 0x0000, // SALT TIP
+	0x1c10, 0x1d19, 0x001e, 0x0000, 0x0000, // FROST
+	0x0b21, 0x0e1c, 0x0000, 0x0000, 0x0000, // WARD
+	0x0f18, 0x001e, 0x1c10, 0x1d19, 0x001e, // NET FROST
+	0x161a, 0x230b, 0x0000, 0x0000, 0x0000, // PLAY
+	0x0f16, 0x1e10, 0x0c00, 0x1619, 0x001e, // LEFT BOLT
+	0x1c16, 0x1d00, 0x190d, 0x1e1f, 0x0000, // LR SCOUT
+	0x2200, 0x1d00, 0x1321, 0x0d1e, 0x0012, // X SWITCH
+	0x0000, 0x1f00, 0x001a, 0x220f, 0x1e13, // UP EXIT
+	0x120d, 0x0d0f, 0x0015, 0x0b21, 0x1516, // CHECK WALK
+	0x1c10, 0x1d19, 0x001e, 0x1c0e, 0x171f, // FROST DRUM
+	0x1a1f, 0x1e00, 0x181f, 0x000f, 0x0000, // UP TUNE
+	0x180e, 0x1d00, 0x190d, 0x1e1f, 0x0000, // DN SCOUT
+	0x1c16, 0x1700, 0x2019, 0x000f, 0x0000, // LR MOVE
+	0x1916, 0x150d, 0x0e0f, 0x0000, 0x0000, // LOCKED
+	0x1e0b, 0x1700, 0x220b, 0x0000, 0x0000, // AT MAX
+	0x1c16, 0x0c00, 0x0b1c, 0x0d18, 0x0012, // LR BRANCH
+	0x0022, 0x0b0d, 0x0d18, 0x160f, 0x0000, // X CANCEL
+	0x0f1c, 0x1310, 0x001e, 0x0000, 0x0000, // REFIT
+	0x131a, 0x1c0f, 0x0f0d, 0x0000, 0x0000, // PIERCE
+	0x1312, 0x001e, 0x211e, 0x0019, 0x0000, // HIT TWO
+	0x151d, 0x210f, 0x1c0f, 0x0000, 0x0000, // SKEWER
+	0x1312, 0x001e, 0x1316, 0x0f18, 0x0000, // HIT LINE
+	0x120d, 0x1d13, 0x160f, 0x0000, 0x0000, // CHISEL
+	0x1f0d, 0x001e, 0x121d, 0x160f, 0x0016, // CUT SHELL
+	0x1c0c, 0x0b0f, 0x120d, 0x0000, 0x0000, // BREACH
+	0x1c0e, 0x171f, 0x1200, 0x1e13, 0x0000, // DRUM HIT
+	0x1321, 0x0f0e, 0x1d00, 0x0f12, 0x1616, // WIDE SHELL
+	0x160c, 0x1d0b, 0x001e, 0x0305, 0x0000, // BLAST 42
+	0x100b, 0x0f1e, 0x1d1c, 0x1912, 0x150d, // AFTERSHOCK
+	0x160c, 0x1d0b, 0x001e, 0x0322, 0x0000, // BLAST X2
+	0x170f, 0x0f0c, 0x001c, 0x0000, 0x0000, // EMBER
+	0x1f0c, 0x181c, 0x1e00, 0x1613, 0x000f, // BURN TILE
+	0x1310, 0x0f1c, 0x1e00, 0x0b1c, 0x1613, // FIRE TRAIL
+	0x1f0c, 0x181c, 0x1600, 0x1813, 0x000f, // BURN LINE
+	0x0f0e, 0x1a0f, 0x0d00, 0x1312, 0x1616, // DEEP CHILL
+	0x161d, 0x2119, 0x1700, 0x1c19, 0x000f, // SLOW MORE
+	0x1c10, 0x0f0f, 0x0f24, 0x0000, 0x0000, // FREEZE
+	0x1e1d, 0x1a19, 0x1000, 0x0f0f, 0x001e, // STOP FEET
+	0x1317, 0x1e1d, 0x0000, 0x0000, 0x0000, // MIST
+	0x161d, 0x2119, 0x1100, 0x191c, 0x1a1f, // SLOW GROUP
+	0x190d, 0x0e16, 0x1000, 0x191c, 0x1e18, // COLD FRONT
+	0x190d, 0x0e16, 0x1a00, 0x1e0b, 0x120d, // COLD PATCH
+	0x0f1c, 0x0b16, 0x0023, 0x0000, 0x0000, // RELAY
+	0x1f14, 0x1a17, 0x1e00, 0x0019, 0x0004, // JUMP TO 3
+	0x1910, 0x151c, 0x0000, 0x0000, 0x0000, // FORK
+	0x1f14, 0x1a17, 0x1e00, 0x0019, 0x0005, // JUMP TO 4
+	0x120d, 0x1c0b, 0x0f11, 0x0000, 0x0000, // CHARGE
+	0x0e13, 0x0f16, 0x0c00, 0x1919, 0x1e1d, // IDLE BOOST
+	0x1f1d, 0x111c, 0x000f, 0x0000, 0x0000, // SURGE
+	0x1e1d, 0x1a19, 0x1200, 0x0b0f, 0x0016, // STOP HEAL
+	0x0f1d, 0x1c0b, 0x120d, 0x1316, 0x0f1e, // SEARCHLITE
+	0x0f1d, 0x000f, 0x0b10, 0x001c, 0x0000, // SEE FAR
+	0x0b17, 0x151c, 0x0000, 0x0000, 0x0000, // MARK
+	0x0f15, 0x1a0f, 0x1d00, 0x0f0f, 0x0018, // KEEP SEEN
+	0x151d, 0x0023, 0x121d, 0x1e19, 0x0000, // SKY SHOT
+	0x130b, 0x001c, 0x160c, 0x1d0b, 0x001e, // AIR BLAST
+	0x1c11, 0x1f19, 0x0e18, 0x1813, 0x0011, // GROUNDING
+	0x1c0e, 0x171f, 0x1200, 0x1e13, 0x0000, // DRUM HIT
+	0x0b0d, 0x0f0e, 0x0d18, 0x000f, 0x0000, // CADENCE
+	0x0b10, 0x1e1d, 0x0c00, 0x0b0f, 0x001e, // FAST BEAT
+	0x0c0e, 0x0016, 0x131e, 0x0f17, 0x0000, // DBL TIME
+	0x1e05, 0x0012, 0x220f, 0x1c1e, 0x000b, // 4TH EXTRA
+	0x0b21, 0x0e1c, 0x0000, 0x0000, 0x0000, // WARD
+	0x160c, 0x0d19, 0x0015, 0x0b14, 0x0017, // BLOCK JAM
+	0x0d0f, 0x1912, 0x0000, 0x0000, 0x0000, // ECHO
+	0x160c, 0x0d19, 0x0015, 0x190c, 0x121e, // BLOCK BOTH
+	0x0024, 0x1f0c, 0x0023, 0x0000, 0x0000, // Z BUY
+	0x0f18, 0x001e, 0x0000, 0x0000, 0x0000, // NET
+	0x1319, 0x0016, 0x0000, 0x0000, 0x0000, // OIL
+	0x1610, 0x1c0b, 0x000f, 0x191a, 0x001e, // FLARE POT
+	0x1317, 0x0f18, 0x0000, 0x0000, 0x0000, // MINE
+	0x1912, 0x181c, 0x0000, 0x0000, 0x0000, // HORN
+	0x1a1d, 0x1c0b, 0x000f, 0x1f10, 0x0f1d, // SPARE FUSE
+	0x0f16, 0x1d18, 0x0000, 0x0000, 0x0000, // LENS
+	0x1a1d, 0x131c, 0x1118, 0x0000, 0x0000, // SPRING
+	0x190d, 0x1a17, 0x1d0b, 0x001d, 0x0000, // COMPASS
+	0x1912, 0x1519, 0x0000, 0x0000, 0x0000, // HOOK
+	0x190d, 0x1a1a, 0x1c0f, 0x0000, 0x0000, // COPPER
+	0x0b1d, 0x1e16, 0x1e00, 0x1a13, 0x0000, // SALT TIP
+	0x1f1a, 0x1d1c, 0x000f, 0x0000, 0x0000, // PURSE
+	0x180b, 0x120d, 0x1c19, 0x0000, 0x0000, // ANCHOR
+	0x121d, 0x160f, 0x0016, 0x0000, 0x0000, // SHELL
+	0x0f17, 0x0b0e, 0x0016, 0x0000, 0x0000, // MEDAL
+	0x120d, 0x1c0b, 0x001e, 0x0000, 0x0000, // CHART
+	0x0b16, 0x1e18, 0x1c0f, 0x0018, 0x0000, // LANTERN
+	0x1f1d, 0x1a1a, 0x2316, 0x0000, 0x0000, // SUPPLY
+	0x1310, 0x1e1e, 0x1813, 0x0011, 0x0000, // FITTING
+	0x120d, 0x1c0b, 0x0017, 0x0000, 0x0000, // CHARM
+	0x0e1f, 0x1e00, 0x1a23, 0x000f, 0x0000, // UD TYPE
+	0x0022, 0x0f16, 0x200b, 0x000f, 0x0000, // X LEAVE
+	0x0b1e, 0x0f15, 0x0000, 0x0000, 0x0000, // TAKE
+	0x0f1c, 0x161a, 0x0d0b, 0x000f, 0x0000, // REPLACE
+	0x1918, 0x1e00, 0x2119, 0x1c0f, 0x0000, // NO TOWER
+	0x0b1a, 0x150d, 0x1000, 0x161f, 0x0016, // PACK FULL
+	0x1819, 0x1100, 0x181f, 0x0000, 0x0000, // ON GUN
+	0x1819, 0x0e00, 0x1f1c, 0x0017, 0x0000, // ON DRUM
+	0x211d, 0x1a0b, 0x0000, 0x0000, 0x0000, // SWAP
+	0x001c, 0x0f18, 0x1e22, 0x0000, 0x0000, // R NEXT
+	0x160b, 0x0f1c, 0x0e0b, 0x0023, 0x0000, // ALREADY
+	0x001c, 0x0b1a, 0x150d, 0x0000, 0x0000, // R PACK
+	0x1a1f, 0x0d00, 0x0b1c, 0x000c, 0x0000, // UP CRAB
+	0x0f18, 0x1e22, 0x1e00, 0x1921, 0x0000, // NEXT TWO
+	0x0000, 0x0000, 0x0000, 0x0000, 0x0000, // Clear a prompt
+	0x0024, 0x0022, 0x1d1f, 0x000f, 0x0000, // Z X USE
 }

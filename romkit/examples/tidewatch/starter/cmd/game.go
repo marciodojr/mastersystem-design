@@ -19,6 +19,10 @@ var count, spawned, remaining, cooldown, clock, flash uint8
 var sparkX, sparkY uint8
 var chilled bool
 
+// Sockets travel with the gun and Drum, regardless of their pad.
+var supplies [2]uint8
+var gunKit, drumKit, charm uint8
+
 func retry() {
 	coins = budget
 	support = noTower
@@ -54,6 +58,7 @@ func retry() {
 		equip()
 	}
 
+	resetPack()
 	for i := uint8(0); i < limit; i++ {
 		distance[i] = 0
 		life[i] = 0
@@ -73,6 +78,7 @@ func spawn() {
 }
 
 func start() {
+	readyPack()
 	count = 4
 	if storm {
 		count = limit
@@ -94,6 +100,16 @@ func walk() {
 	animate()
 	if refit {
 		pulse()
+		if reveal != 0 {
+			reveal--
+		}
+		if armed {
+			tripMine()
+		}
+		if net != 0 {
+			net--
+			return
+		}
 	}
 	if weapon == frost {
 		for i := uint8(0); i < spawned; i++ {
@@ -140,6 +156,12 @@ func enemyY(i, d uint8) uint8 {
 func inRange(d uint8) bool {
 	// A 32-pixel square radius around each tower, measured center to center.
 	// The far pad covers the turn and the vertical run to the door.
+	if farther {
+		if tower == straight {
+			return pathX[d] >= 20 && pathX[d] <= 116
+		}
+		return pathX[d] >= 124
+	}
 	if tower == straight {
 		return pathX[d] >= 36 && pathX[d] <= 100
 	}
@@ -147,7 +169,7 @@ func inRange(d uint8) bool {
 }
 
 func fire() {
-	if tower == noTower || ((mist || trial == rays || trial == inklings) && weapon != flare) {
+	if tower == noTower || ((mist || trial == rays || (trial == inklings && reveal == 0)) && weapon != flare) {
 		return
 	}
 	if cooldown != 0 {
@@ -156,7 +178,7 @@ func fire() {
 	if cooldown != 0 {
 		return
 	}
-	if trial > runners {
+	if trial > runners || strongest {
 		aim()
 		return
 	}
@@ -174,6 +196,12 @@ func fire() {
 func strike(i uint8) {
 	d := distance[i]
 	shoot(i)
+	if pull {
+		tug(i)
+	}
+	if jump && trial != shellbacks && !linked {
+		chain(i)
+	}
 	flash = 14
 	sparkX = enemyX(i, d) + 8
 	sparkY = enemyY(i, d)
@@ -191,6 +219,9 @@ func step() {
 		fire()
 	}
 	if health == 0 || remaining == 0 {
+		if health != 0 && interest {
+			coins++
+		}
 		fighting = false
 		finished = true
 	}

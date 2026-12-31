@@ -106,4 +106,4 @@ Try **Mist** alone against the five Barnacles. Retry with **Cold Front**. Both r
 
 Choose **Open folder → Tidewatch · Tower defense → Recover Tidewatch → 4 · Specialize a tower**. Keep the fresh name and choose **Open as new practice**. Check the orange tail and white edge in Tiles and **Patter** in Entities. Build, press **Left**, **Right**, **Down** and check for **11** coins. Your earlier project stays in its folder.
 
-[Return to Tidewatch](README.md) · [Review the twelve encounters](03-enemies.md#try-all-twelve-encounters)
+[Next · Pack for a siege](05-items.md) · [Return to Tidewatch](README.md) · [Review the twelve encounters](03-enemies.md#try-all-twelve-encounters)

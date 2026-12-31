@@ -53,12 +53,7 @@ func march() {
 			// Resolve every arrival this tick, even on the last heart.
 			life[i] = 0
 			remaining--
-			if health != 0 {
-				health--
-			}
-			if trial == leeches && coins != 0 {
-				coins--
-			}
+			leakCost(i)
 		}
 	}
 	gap := uint8(spacing)
@@ -77,14 +72,25 @@ func aim() {
 	}
 	best := uint8(limit)
 	var far uint8
+	var toughest uint8
 	for i := uint8(0); i < spawned; i++ {
 		d := distance[i]
-		if life[i] == 0 || d <= far || !firingRange(i, d) {
+		// Reject weaker candidates before looking up their path and range.
+		hp := life[i]
+		if hp == 0 {
 			continue
 		}
-		if trial == burrowers && d < 144 {
+		if strongest {
+			if hp < toughest || (hp == toughest && d <= far) {
+				continue
+			}
+		} else if d <= far {
 			continue
 		}
+		if (trial == burrowers && d < 144) || !firingRange(i, d) {
+			continue
+		}
+		toughest = hp
 		best = i
 		far = d
 	}
@@ -111,7 +117,7 @@ func enemyPose(i, d uint8) {
 		if i == limit-1 {
 			py[i] = py[i] - 8
 		}
-	} else if trial == inklings && (weapon != flare || !firingRange(i, d)) {
+	} else if trial == inklings && reveal == 0 && (weapon != flare || !firingRange(i, d)) {
 		pose[i] = 59
 	} else if trial == menders {
 		if i == 0 {

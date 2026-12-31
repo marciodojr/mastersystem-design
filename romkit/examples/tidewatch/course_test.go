@@ -11,6 +11,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -136,6 +137,31 @@ func TestPierCheckpoint(t *testing.T) {
 	}
 	if !slices.Equal(want, refit.Tiles.Tiles) {
 		t.Fatal("unexpected badge edits")
+	}
+	market := filepath.Join(root, "Practice 05")
+	if err := Practice(market, 5); err != nil {
+		t.Fatal(err)
+	}
+	pack := read(market)
+	if !reflect.DeepEqual(pack.Environment, refit.Environment) || !reflect.DeepEqual(pack.ActorLibrary, refit.ActorLibrary) {
+		t.Fatal("packing changed the route or Skitter")
+	}
+	for i := 1; i <= 6; i++ {
+		want[350][8*i+2], want[350][8*i+5] = 6, 6
+	}
+	for i := 1; i <= 6; i++ {
+		want[350][8*2+i], want[350][8*5+i] = 7, 7
+	}
+	if !slices.Equal(want, pack.Tiles.Tiles) {
+		t.Fatal("unexpected Market edits")
+	}
+	cast := sound.Effect{Name: "Net cast", Steps: []sound.Step{
+		{Frames: 6, Updates: []sound.Update{{Channel: 3, Value: 4, Attenuation: 8}}},
+		{Frames: 9, Updates: []sound.Update{{Channel: 3, Value: 6, Attenuation: 6}}},
+		{Frames: 12, Updates: []sound.Update{{Channel: 3, Value: 6, Attenuation: 12}}},
+	}}
+	if pack.Sound == nil || !reflect.DeepEqual(pack.Sound.Effects, []sound.Effect{cast}) || pack.Effects["Cast"] != cast.Name {
+		t.Fatal("unexpected Net cast sound")
 	}
 	lib := assetlibrary.Library{Dir: filepath.Join(root, "Course library")}
 	if err = lib.PublishPalette("Dusk coast", pair[0]); err != nil {

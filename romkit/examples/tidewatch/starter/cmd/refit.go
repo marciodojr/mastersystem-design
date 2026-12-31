@@ -8,14 +8,14 @@ import "github.com/marciodojr/mastersystem-design/romkit/sms"
 // scouting encounter. A retry starts before the first purchase.
 const (
 	refitBudget = 11
-	improveSign = 560
-	scoutBack   = 570
-	moveSign    = 580
-	lockedSign  = 590
-	maxSign     = 600
-	branchSign  = 610
-	cancelSign  = 620
-	refitSign   = 630
+	improveSign = 280
+	scoutBack   = 285
+	moveSign    = 290
+	lockedSign  = 295
+	maxSign     = 300
+	branchSign  = 305
+	cancelSign  = 310
+	refitSign   = 315
 )
 
 var refit, improving bool
@@ -25,7 +25,7 @@ var gunMod, beatMod, choice uint8
 // purchase of a branch. The next number adds a second pip to its badge.
 var firstMod = [6]uint8{pierce, wideShell, deepChill, relay, searchlight, cadence}
 var badge = [25]uint16{0, 338, 338, 339, 339, 340, 340, 341, 341, 342, 342, 343, 343, 344, 344, 345, 345, 346, 346, 347, 347, 348, 348, 349, 349}
-var modName = [25]uint16{0, 640, 660, 680, 700, 720, 740, 760, 780, 800, 820, 840, 860, 880, 900, 920, 940, 960, 980, 1000, 1020, 1040, 1060, 1080, 1100}
+var modName = [25]uint16{0, 320, 330, 340, 350, 360, 370, 380, 390, 400, 410, 420, 430, 440, 450, 460, 470, 480, 490, 500, 510, 520, 530, 540, 550}
 
 func installed() uint8 {
 	if focus == support {
@@ -135,7 +135,7 @@ func stamp(which, col uint8) {
 }
 
 func refitBoard() {
-	sms.WaitVBlank()
+	blank()
 	stamp(straight, 6)
 	stamp(bend, 19)
 	sms.SetBackgroundTile(20, 2, 0)
@@ -144,7 +144,7 @@ func refitBoard() {
 		prompt(modName[choice])
 		sms.RestoreMapTile(20, 14, Pier)
 		sms.SetBackgroundTile(20, 15, 1+uint16(price()))
-		label(20, 20, modName[choice]+10)
+		label(20, 20, modName[choice]+5)
 		label(22, 1, branchSign)
 		label(22, 11, cancelSign)
 		reason := refusal()
@@ -152,11 +152,15 @@ func refitBoard() {
 			clearCost()
 			label(22, 21, reason)
 		} else {
-			label(22, 21, 1120) // Z BUY
+			label(22, 21, buySign) // Z BUY
 		}
 		return
 	}
 	label(22, 1, moveSign)
-	label(22, 11, improveSign)
+	if focus == send && !continuing {
+		label(22, 11, crabSign)
+	} else {
+		label(22, 11, improveSign)
+	}
 	label(22, 21, scoutBack)
 }

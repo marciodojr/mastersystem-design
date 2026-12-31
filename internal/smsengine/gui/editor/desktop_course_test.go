@@ -410,7 +410,7 @@ func TestCourseIsolation(t *testing.T) {
 				}
 				save()
 				if isTide {
-					for index, title := range []string{"2 · Choose a tower", "3 · Read the next wave", "4 · Specialize a tower"} {
+					for index, title := range []string{"2 · Choose a tower", "3 · Read the next wave", "4 · Specialize a tower", "5 · Pack for a siege"} {
 						home()
 						tools(true)
 						clickWelcome(t, w, "recover", 2)
@@ -437,7 +437,7 @@ func TestCourseIsolation(t *testing.T) {
 				root := filepath.Dir(dir)
 				want := "Practice 01"
 				if dir == tide {
-					want = "Practice 04"
+					want = "Practice 05"
 				}
 				if w.desktop.Practice[root] != filepath.Join(root, want) {
 					t.Fatal("recovery shortcut lost")

@@ -30,15 +30,15 @@ const (
 	netSupply = 4
 )
 
-// Tile offsets in the Pier signs table, ten tiles per line.
+// Word offsets in the Pier signs table, five per line.
 const (
-	bendBoltSign = 400
-	playSign     = 490
-	leftBoltSign = 500
-	scoutSign    = 510
-	switchSign   = 520
-	leaveSign    = 530
-	walkError    = 540
+	bendBoltSign = 200
+	playSign     = 245
+	leftBoltSign = 250
+	scoutSign    = 255
+	switchSign   = 260
+	leaveSign    = 265
+	walkError    = 270
 )
 
 var trial, gear uint8
@@ -47,8 +47,8 @@ var equipped bool
 var loans = [13]uint8{0, boltGun, mortar, boltGun, coil, flare, flare, boltGun, frost, boltGun, boltGun, frost, frost}
 var roster = [13]uint8{0, 40, 63, 64, 65, 58, 60, 67, 68, 69, 70, 71, 72}
 var groups = [13]uint8{0, 4, 5, 2, 4, 2, 2, 2, 1, 2, 2, 2, 2}
-var briefing = [13]uint16{0, 280, 290, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390}
-var counter = [13]uint16{0, 400, 410, 420, 430, 440, 440, 450, 550, 470, 400, 480, 460}
+var briefing = [13]uint16{boss, 140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195}
+var counter = [13]uint16{0, 200, 205, 210, 215, 220, 220, 225, 275, 235, 200, 240, 230}
 
 func equip() {
 	coins = 3
@@ -71,6 +71,7 @@ func equip() {
 func browse(k uint8) {
 	if k == effects {
 		refit = true
+		returnTrial = trial
 		retry()
 		return
 	}
@@ -97,7 +98,7 @@ func browse(k uint8) {
 		retry()
 		for col := uint8(1); col < 31; col++ {
 			if col&3 == 1 {
-				sms.WaitVBlank()
+				blank()
 			}
 			sms.RestoreMapTile(22, col, Pier)
 		}
@@ -108,7 +109,7 @@ func browse(k uint8) {
 
 func preview() {
 	clearCost()
-	sms.WaitVBlank()
+	blank()
 	drawPad(straight, 8)
 	drawPad(bend, 21)
 	label(1, 18, briefing[trial])
@@ -123,11 +124,11 @@ func preview() {
 	label(22, 1, scoutSign)
 	label(22, 11, switchSign)
 	label(22, 21, leaveSign)
-	sms.WaitVBlank()
+	blank()
 	sms.SetSprite(0, 3, 112, pointer+1)
 	for i := uint8(1); i <= 5; i++ {
 		if i == 4 {
-			sms.WaitVBlank()
+			blank()
 		}
 		d := markers[i]
 		mark := uint8(49)
@@ -139,7 +140,7 @@ func preview() {
 		}
 		sms.SetSprite(i, enemyX(0, d), enemyY(0, d), mark)
 	}
-	sms.WaitVBlank()
+	blank()
 	icon := roster[trial]
 	if trial == runners {
 		icon = steps[0]

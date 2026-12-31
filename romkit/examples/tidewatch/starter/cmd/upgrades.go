@@ -102,7 +102,7 @@ func damage(i uint8) {
 }
 
 func jammed() bool {
-	if trial != jammers || gear == ward || beatMod == echo {
+	if trial != jammers || repaired || gear == ward || beatMod == echo {
 		return false
 	}
 	d := distance[0]
@@ -126,7 +126,7 @@ func firingRange(i, d uint8) bool {
 }
 
 func reload() {
-	cooldown = delay[weapon]
+	cooldown = delay[weapon] - speedup
 	if support != noTower {
 		cooldown = cooldown - 16
 		if beatMod == cadence || beatMod == doubleTime {

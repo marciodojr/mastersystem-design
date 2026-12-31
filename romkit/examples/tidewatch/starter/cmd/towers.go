@@ -33,11 +33,15 @@ func openShop() {
 
 func refund() {
 	if focus == tower {
-		coins = coins + cost[weapon] + extraCost()
+		coins = coins + refundValue(weapon)
+		gunKit = 0
+		oldGun = false
 		gunMod = 0
 		tower = noTower
 	} else if focus == support {
-		coins = coins + cost[drum] + extraCost()
+		coins = coins + refundValue(drum)
+		drumKit = 0
+		oldDrum = false
 		beatMod = 0
 		support = noTower
 	}
@@ -160,7 +164,7 @@ func moveColumn() {
 		}
 		if d == finish || (mist && i == 0 && d == shortcut+48) {
 			life[i] = 0
-			health--
+			leakCost(i)
 			remaining--
 			if health == 0 {
 				return

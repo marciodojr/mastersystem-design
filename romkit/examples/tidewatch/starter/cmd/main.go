@@ -37,6 +37,10 @@ func key() uint8 {
 
 func choose(k uint8) {
 	if finished {
+		if refit && health != 0 && k == right {
+			sail()
+			return
+		}
 		if k == accept {
 			retry()
 		}
@@ -44,6 +48,10 @@ func choose(k uint8) {
 	}
 	if trial != 0 && !refit {
 		browse(k)
+		return
+	}
+	if shopping {
+		shopPack(k)
 		return
 	}
 	if improving {
@@ -55,10 +63,18 @@ func choose(k uint8) {
 		return
 	}
 	if refit {
+		if k == right && focus == send {
+			openPack()
+			return
+		}
 		if k == effects {
+			continuing = false
+			storm = false
+			trial = returnTrial
 			refit = false
 			retry()
-			sms.WaitVBlank()
+			inventory()
+			blank()
 			stamp(straight, 6)
 			stamp(bend, 19)
 			sms.RestoreMapTile(1, 10, Pier)
@@ -66,7 +82,13 @@ func choose(k uint8) {
 			return
 		}
 		if k == wave {
-			if occupied() {
+			if focus == send && !continuing {
+				storm = !storm
+				trial = returnTrial
+				if storm {
+					trial = 0
+				}
+			} else if occupied() {
 				openBranch()
 			}
 			return
@@ -111,9 +133,16 @@ func choose(k uint8) {
 	}
 }
 
+// Keep one audio tick per refresh, including multi-frame menu redraws
+// when the last enemy falls just after a cast.
+func blank() {
+	sms.WaitVBlank()
+	sms.StepEffect()
+}
+
 func main() {
 	sms.FillScreen(0)
-	sms.WaitVBlank()
+	blank()
 	sms.StageTilemap(Pier)
 	sms.UploadPalette(Coast)
 	sms.UploadSpritePalette(Crew)
@@ -123,27 +152,30 @@ func main() {
 	}
 	if !readWalk() {
 		prompt(walkError)
-		sms.WaitVBlank()
+		blank()
 		sms.ShowDisplay()
 		return
 	}
 	if !readRoute() {
-		sms.WaitVBlank()
+		blank()
 		sms.ShowDisplay()
 		return
 	}
 	retry()
 	plan()
-	sms.WaitVBlank()
+	blank()
 	sms.ShowDisplay()
 	var held uint8
 	for {
-		sms.WaitVBlank()
+		blank()
 		if fighting {
 			drawFight()
 		}
 		k := key()
 		if fighting {
+			if refit && held == 0 && (k == accept || k == back) {
+				supplyKey(k)
+			}
 			step()
 			if finished {
 				plan()
@@ -151,20 +183,34 @@ func main() {
 		} else if k != 0 && held == 0 {
 			choose(k)
 			if fighting {
-				sms.WaitVBlank()
+				blank()
 				clearCost()
 				sms.HideSprite(0)
 				sms.SetBackgroundTile(20, 1, 0)
 				label(20, 20, watch)
 				prompt(attack)
+				if refit {
+					hint := uint16(blankSign)
+					if supplies[0] != 0 || supplies[1] != 0 {
+						hint = useSign
+					}
+					label(22, 1, hint)
+					label(22, 11, blankSign)
+					label(22, 21, blankSign)
+				}
 				prepare()
-				sms.WaitVBlank()
+				blank()
 				sms.SetSpriteCount(8)
 				drawFight()
 				held = k
 				continue
 			} else {
 				plan()
+				// A redraw spans multiple blanks. Notice a release even
+				// if the next press follows on the very next update.
+				if key() == 0 {
+					k = 0
+				}
 			}
 		}
 		held = k

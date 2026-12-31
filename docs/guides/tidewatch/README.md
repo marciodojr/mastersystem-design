@@ -6,7 +6,7 @@ Four Skitters are racing along Lantern Pier. You have six coins, enough for one 
 
 ## Play first
 
-This preview includes four lessons, six towers, 24 upgrades, three practice waves and twelve scouting encounters. Use the development build of SMS Engine for course setup. The published v1.26.0 desktop can open the standalone project.
+This preview includes five lessons, six towers, 24 upgrades, 18 items, three practice waves and twelve scouting encounters. Use the development build of SMS Engine for course setup. The published v1.26.0 desktop can open the standalone project.
 
 1. Get the [Tidewatch preview project](../../../romkit/examples/tidewatch/README.md) and extract the ZIP from the website preview. In the repository, use a copy of the **starter** folder.
 2. On Welcome choose **Open project**, select the extracted **Tidewatch-preview** folder and confirm **Open project**.
@@ -18,7 +18,7 @@ On Welcome choose **Tidewatch · Tower defense** beside **Walkthroughs**. Check 
 
 After setup, use **Open folder → Tidewatch · Tower defense → Practice** to return. Choose **Play a fresh copy** to experiment without changing Practice. Every play copy gets its own folder.
 
-[Guard the bend](first-wave.md) to compare three outcomes before editing. To scout immediately, press **Left** on the empty starting pad. Use **Left / Right** to change opponents, **X** to switch defenses, **Z** to play or retry and **Up** to return to the shop between fights. Press **Down** in a preview to spend eleven coins on your own towers and upgrades.
+[Guard the bend](first-wave.md) to compare three outcomes before editing. To scout immediately, press **Left** on the empty starting pad. Use **Left / Right** to change opponents, **X** to switch defenses, **Z** to play or retry and **Up** to return to the shop between fights. Press **Down** in a preview to spend eleven coins on your own towers, upgrades and items. Press **Right** at **START** to open the pack.
 
 ## Course
 
@@ -28,3 +28,4 @@ After setup, use **Open folder → Tidewatch · Tower defense → Practice** to 
 | 2 · [Choose a tower](02-towers.md) | Draw a Mortar and its range marker, try six towers and save both hearts with a Drum. |
 | 3 · [Read the next wave](03-enemies.md) | Animate a new Skitter and compare a plain Bolt with a loaned defense against each enemy. |
 | 4 · [Specialize a tower](04-upgrades.md) | Paint a pair of badges and try 24 upgrades. Compare piercing a line with stripping armor. |
+| 5 · [Pack for a siege](05-items.md) | Weave a Net and make its cast sound. Compare three ways to save a heart and shop for 18 items. |

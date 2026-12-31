@@ -41,6 +41,12 @@ In a scouting preview, **Down** opens a separate eleven-coin budget. Buy a tower
 
 [Lesson 4](../../../docs/guides/tidewatch/04-upgrades.md) paints the Bolt badges in [the fourth checkpoint](checkpoints/04-upgrades.json). [The combat rules](starter/cmd/upgrades.go) implement the 24 upgrades. The starter and checkpoints now use the 64 KiB Sega cartridge layout. Keep the entire image when loading the game. [Compare the replays and budget](../../../docs/milestones/173-specialize-a-tower.md).
 
+## Pack for a siege
+
+At **START** in refit, press **Right** for the [pack](starter/cmd/pack.go). **Up / Down** changes rows, **Left / Right** changes offers, **Z** inspects and confirms, and **X** cancels or leaves. Buy a Net, leave and start. Release **Z** and press it again when the walkers reach your gun. **X** uses the second supply. Fittings and charms work automatically. [Lesson 5](../../../docs/guides/tidewatch/05-items.md) covers all 18 [item effects](starter/cmd/items.go). [Practice 05](checkpoints/05-items.json) has the finished icon and three-step cast sound.
+
+With a heart left at the result, **Right** carries the defense to the next scouting group with two extra coins, capped at 75. A carried tower sells for one coin less unless you have the Medal. Selling discards its fitting. **Z** retries from the start of that wave's planning. [Compare the item trials](../../../docs/milestones/174-pack-for-a-siege.md).
+
 ## Check from a checkout
 
 ```sh
