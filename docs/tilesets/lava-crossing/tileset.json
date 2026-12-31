@@ -1,0 +1,38 @@
+{
+  "id": "lava-crossing",
+  "name": "Lava Crossing",
+  "theme": "Lava caves",
+  "type": "Terrain",
+  "companion": "lava-vents",
+  "tags": ["lava", "river", "basalt", "bridge", "rock arch", "ledges", "volcano", "waterfall", "magma", "flow", "bend"],
+  "description": "Turn a molten river around a basalt ledge. Span it with a narrow crossing beneath a stone arch.",
+  "columns": 16,
+  "rows": 12,
+  "tileSize": 8,
+  "palette": {
+    "name": "Village daylight",
+    "slot": 0,
+    "colors": [16, 20, 24, 29, 46, 1, 6, 27, 47, 2, 7, 11, 37, 53, 62, 63]
+  },
+  "download": "lava-crossing.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "Lava falls from an arch into a river that bends below a stone crossing.",
+  "sheetAlt": "A split stone arch, keystone, cracked basalt, ledges, lava falls and glowing river bends.",
+  "groups": [
+    {"id": 1, "name": "Left bank", "x": 4, "y": 10, "width": 2, "height": 2, "places": [[4, 20]]},
+    {"id": 2, "name": "Molten current", "x": 0, "y": 10, "width": 2, "height": 2, "places": [[12, 16]]},
+    {"id": 3, "name": "Right bank", "x": 6, "y": 10, "width": 2, "height": 2, "places": [[16, 22]]},
+    {"id": 4, "name": "Left turn", "x": 8, "y": 10, "width": 2, "height": 2, "places": [[4, 18]]},
+    {"id": 5, "name": "Upper bank", "x": 8, "y": 8, "width": 2, "height": 2, "places": [[6, 18]]},
+    {"id": 6, "name": "Basalt ledge", "x": 0, "y": 8, "width": 2, "height": 2, "places": [[4, 14]]},
+    {"id": 7, "name": "Left arch", "x": 0, "y": 2, "width": 6, "height": 6, "places": [[8, 2]]},
+    {"id": 8, "name": "Right arch", "x": 6, "y": 2, "width": 6, "height": 6, "places": [[18, 2]]},
+    {"id": 9, "name": "Keystone", "x": 12, "y": 2, "width": 4, "height": 2, "places": [[14, 0]]},
+    {"id": 10, "name": "Lava fall", "x": 12, "y": 6, "width": 4, "height": 2, "places": [[14, 2]]},
+    {"id": 11, "name": "Splash", "x": 12, "y": 8, "width": 4, "height": 2, "places": [[14, 12]]},
+    {"id": 12, "name": "Crossing", "x": 6, "y": 8, "width": 2, "height": 2, "places": [[12, 14]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

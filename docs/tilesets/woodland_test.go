@@ -161,6 +161,23 @@ func TestSpaceStation(t *testing.T) {
 	verifyPair(t, loadSheet(t, "station-airlock", "station-cargo", 12), "airlock", "cargo", 12, 124, 284)
 }
 
+func TestDeepOcean(t *testing.T) {
+	verifyPair(t, loadSheet(t, "ocean-reef", "ocean-wreck", 12), "reef", "wreck", 12, 119, 267,
+		extension{"Reef shelf", 8, []int{10, 12, 14, 16, 18, 20, 22}})
+}
+
+func TestLavaCaves(t *testing.T) {
+	verifyPair(t, loadSheet(t, "lava-crossing", "lava-vents", 12), "flow", "vents", 12, 96, 155,
+		extension{"Left turn", 18, []int{2}}, extension{"Upper bank", 18, []int{4}},
+		extension{"Left bank", 20, []int{2}}, extension{"Molten current", 20, []int{4}},
+		extension{"Left bank", 22, []int{2}}, extension{"Molten current", 22, []int{4}})
+}
+
+func TestMetropolis(t *testing.T) {
+	verifyPair(t, loadSheet(t, "metro-junction", "metro-express", 12), "junction", "express", 12, 123, 276,
+		extension{"Elevated track", 10, []int{26, 28, 30}})
+}
+
 func outputDir() string {
 	if dir := os.Getenv("SMS_TILESET_OUTPUT"); dir != "" {
 		return dir
@@ -168,7 +185,13 @@ func outputDir() string {
 	return os.Getenv("SMS_WOODLAND_OUTPUT")
 }
 
-func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, objectRows, baseSlots, pairSlots int) {
+type extension struct {
+	group   string
+	row     int
+	columns []int
+}
+
+func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, objectRows, baseSlots, pairSlots int, edits ...extension) {
 	t.Helper()
 	blocks := strings.Fields(string(read(t, record.ID, "scene.txt")))
 	if len(blocks) != 16*12 {
@@ -240,7 +263,10 @@ func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, obj
 		if objects.colors != record.colors {
 			t.Fatal("mismatched companion palette")
 		}
-		verifyObjects(t, root, p, terrain, objects, pairName, pairSlots)
+		room := verifyObjects(t, root, p, terrain, objects, pairName, pairSlots)
+		if len(edits) > 0 {
+			verifyExtension(t, room, set, record, objects, pairName, pairSlots, edits)
+		}
 	})
 	if record.ID != woodland {
 		return
@@ -277,7 +303,7 @@ func (record sheetRecord) groups() []tile.SheetGroup {
 	return groups
 }
 
-func verifyObjects(t *testing.T, root string, baseProject project.Project, terrain []byte, record sheetRecord, name string, slots int) {
+func verifyObjects(t *testing.T, root string, baseProject project.Project, terrain []byte, record sheetRecord, name string, slots int) project.Project {
 	alone := freshRoom(t, filepath.Join(root, "objects"), record.Palette.Name, record.colors)
 	record.importInto(t, alone)
 
@@ -321,6 +347,54 @@ func verifyObjects(t *testing.T, root string, baseProject project.Project, terra
 	}
 	render(t, record.ID, record.Scene, 256, 192, want.RGBAAt)
 	verifyRoom(t, p, g, layers, name, slots, want.RGBAAt)
+	return p
+}
+
+// Extend a copy of the reopened map using its saved groups, without importing
+// either PNG again. Use the original artwork only as a pixel reference.
+func verifyExtension(t *testing.T, room project.Project, set tile.SetID, terrain, objects sheetRecord, name string, slots int, edits []extension) {
+	t.Helper()
+	reopened, err := project.Existing(room.Root)
+	check(t, err)
+	m, err := reopened.ReadConfig()
+	check(t, err)
+	g, _, err := m.Graphics()
+	check(t, err)
+	sheet, ok := g.SheetFor(set)
+	if !ok {
+		t.Fatal("missing saved terrain")
+	}
+	layers, err := tilemap.LoadLayers(*m.Tilemap, nil, nil, nil)
+	check(t, err)
+	check(t, layers.ResolveTileIDs(g))
+	base, err := png.Decode(bytes.NewReader(read(t, objects.ID, objects.Scene)))
+	check(t, err)
+	source, err := png.Decode(bytes.NewReader(terrain.data))
+	check(t, err)
+	want := image.NewRGBA(base.Bounds())
+	draw.Draw(want, want.Bounds(), base, image.Point{}, draw.Src)
+	for _, edit := range edits {
+		i := slices.IndexFunc(sheet.Groups, func(group tile.SheetGroup) bool { return group.Name == edit.group })
+		if i < 0 {
+			t.Fatal("missing saved group", edit.group)
+		}
+		bounds := sheet.Groups[i].Bounds()
+		brush, next, err := tilemap.SheetStamp(g, set, bounds, tile.Identity, nil, false, false)
+		check(t, err)
+		g = next
+		for _, x := range edit.columns {
+			at := image.Pt(x, edit.row)
+			if !brush.Fits(at) {
+				t.Fatalf("%s outside Map at %v", edit.group, at)
+			}
+			brush.Paint(layers, at, false, func() {})
+			dest := image.Rectangle{Min: at.Mul(tile.Side), Max: at.Add(bounds.Size()).Mul(tile.Side)}
+			draw.Draw(want, dest, source, bounds.Min.Mul(tile.Side), draw.Src)
+		}
+	}
+	p := freshRoom(t, room.Root+"-extended", terrain.Palette.Name, terrain.colors)
+	check(t, p.SaveConfig(m))
+	verifyRoom(t, p, g, layers, name+"-extended", slots, want.RGBAAt)
 }
 
 func (record sheetRecord) importInto(t *testing.T, p project.Project) (tile.Project, tile.SetID) {
