@@ -163,19 +163,37 @@ func TestSpaceStation(t *testing.T) {
 
 func TestDeepOcean(t *testing.T) {
 	verifyPair(t, loadSheet(t, "ocean-reef", "ocean-wreck", 12), "reef", "wreck", 12, 119, 267,
-		extension{"Reef shelf", 8, []int{10, 12, 14, 16, 18, 20, 22}})
+		terrainStamp("Reef shelf", 8, 10, 12, 14, 16, 18, 20, 22))
 }
 
 func TestLavaCaves(t *testing.T) {
 	verifyPair(t, loadSheet(t, "lava-crossing", "lava-vents", 12), "flow", "vents", 12, 96, 155,
-		extension{"Left turn", 18, []int{2}}, extension{"Upper bank", 18, []int{4}},
-		extension{"Left bank", 20, []int{2}}, extension{"Molten current", 20, []int{4}},
-		extension{"Left bank", 22, []int{2}}, extension{"Molten current", 22, []int{4}})
+		terrainStamp("Left turn", 18, 2), terrainStamp("Upper bank", 18, 4),
+		terrainStamp("Left bank", 20, 2), terrainStamp("Molten current", 20, 4),
+		terrainStamp("Left bank", 22, 2), terrainStamp("Molten current", 22, 4))
 }
 
 func TestMetropolis(t *testing.T) {
 	verifyPair(t, loadSheet(t, "metro-junction", "metro-express", 12), "junction", "express", 12, 123, 276,
-		extension{"Elevated track", 10, []int{26, 28, 30}})
+		terrainStamp("Elevated track", 10, 26, 28, 30))
+}
+
+func TestMedievalVillage(t *testing.T) {
+	verifyPair(t, loadSheet(t, "medieval-square", "medieval-mill", 12), "square", "mill", 16, 141, 342,
+		terrainStamp("Millrace", 12, 24), objectStamp("Waterwheel", 6, 24))
+}
+
+func TestVikingVillage(t *testing.T) {
+	verifyPair(t, loadSheet(t, "viking-fjord", "viking-longship", 12), "fjord", "longship", 16, 148, 353,
+		terrainStamp("Fjord water", 18, 18, 22, 26, 30), terrainStamp("Ripple", 18, 20, 24, 28),
+		terrainStamp("Fjord water", 20, 18, 22, 26, 30), terrainStamp("Ripple", 20, 20, 24, 28),
+		objectStamp("Longship", 8, 18))
+}
+
+func TestGreekVillage(t *testing.T) {
+	verifyPair(t, loadSheet(t, "greek-terraces", "greek-fountain", 12), "terraces", "fountain", 16, 108, 321,
+		terrainStamp("Courtyard paving", 14, 16, 18), terrainStamp("Courtyard paving", 16, 16, 18),
+		terrainStamp("Courtyard paving", 18, 16, 18), objectStamp("Marble fountain", 14, 10))
 }
 
 func outputDir() string {
@@ -185,13 +203,22 @@ func outputDir() string {
 	return os.Getenv("SMS_WOODLAND_OUTPUT")
 }
 
-type extension struct {
+type mapEdit struct {
+	objects bool
 	group   string
 	row     int
 	columns []int
 }
 
-func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, objectRows, baseSlots, pairSlots int, edits ...extension) {
+func terrainStamp(group string, row int, columns ...int) mapEdit {
+	return mapEdit{group: group, row: row, columns: columns}
+}
+
+func objectStamp(group string, row int, columns ...int) mapEdit {
+	return mapEdit{objects: true, group: group, row: row, columns: columns}
+}
+
+func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, objectRows, baseSlots, pairSlots int, edits ...mapEdit) {
 	t.Helper()
 	blocks := strings.Fields(string(read(t, record.ID, "scene.txt")))
 	if len(blocks) != 16*12 {
@@ -263,9 +290,9 @@ func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, obj
 		if objects.colors != record.colors {
 			t.Fatal("mismatched companion palette")
 		}
-		room := verifyObjects(t, root, p, terrain, objects, pairName, pairSlots)
+		room, objectSet := verifyObjects(t, root, p, terrain, objects, pairName, pairSlots)
 		if len(edits) > 0 {
-			verifyExtension(t, room, set, record, objects, pairName, pairSlots, edits)
+			verifyEdits(t, room, set, objectSet, record, objects, pairName, pairSlots, edits)
 		}
 	})
 	if record.ID != woodland {
@@ -303,7 +330,7 @@ func (record sheetRecord) groups() []tile.SheetGroup {
 	return groups
 }
 
-func verifyObjects(t *testing.T, root string, baseProject project.Project, terrain []byte, record sheetRecord, name string, slots int) project.Project {
+func verifyObjects(t *testing.T, root string, baseProject project.Project, terrain []byte, record sheetRecord, name string, slots int) (project.Project, tile.SetID) {
 	alone := freshRoom(t, filepath.Join(root, "objects"), record.Palette.Name, record.colors)
 	record.importInto(t, alone)
 
@@ -347,12 +374,12 @@ func verifyObjects(t *testing.T, root string, baseProject project.Project, terra
 	}
 	render(t, record.ID, record.Scene, 256, 192, want.RGBAAt)
 	verifyRoom(t, p, g, layers, name, slots, want.RGBAAt)
-	return p
+	return p, set
 }
 
-// Extend a copy of the reopened map using its saved groups, without importing
+// Edit a copy of the reopened map using its saved groups, without importing
 // either PNG again. Use the original artwork only as a pixel reference.
-func verifyExtension(t *testing.T, room project.Project, set tile.SetID, terrain, objects sheetRecord, name string, slots int, edits []extension) {
+func verifyEdits(t *testing.T, room project.Project, terrainSet, objectSet tile.SetID, terrain, objects sheetRecord, name string, slots int, edits []mapEdit) {
 	t.Helper()
 	reopened, err := project.Existing(room.Root)
 	check(t, err)
@@ -360,20 +387,28 @@ func verifyExtension(t *testing.T, room project.Project, set tile.SetID, terrain
 	check(t, err)
 	g, _, err := m.Graphics()
 	check(t, err)
-	sheet, ok := g.SheetFor(set)
-	if !ok {
-		t.Fatal("missing saved terrain")
-	}
 	layers, err := tilemap.LoadLayers(*m.Tilemap, nil, nil, nil)
 	check(t, err)
 	check(t, layers.ResolveTileIDs(g))
 	base, err := png.Decode(bytes.NewReader(read(t, objects.ID, objects.Scene)))
 	check(t, err)
-	source, err := png.Decode(bytes.NewReader(terrain.data))
+	ground, err := png.Decode(bytes.NewReader(terrain.data))
+	check(t, err)
+	props, err := png.Decode(bytes.NewReader(objects.data))
 	check(t, err)
 	want := image.NewRGBA(base.Bounds())
 	draw.Draw(want, want.Bounds(), base, image.Point{}, draw.Src)
+	suffix := "-extended"
 	for _, edit := range edits {
+		set, source := terrainSet, ground
+		if edit.objects {
+			set, source = objectSet, props
+			suffix = "-moved"
+		}
+		sheet, ok := g.SheetFor(set)
+		if !ok {
+			t.Fatal("missing saved sheet", set)
+		}
 		i := slices.IndexFunc(sheet.Groups, func(group tile.SheetGroup) bool { return group.Name == edit.group })
 		if i < 0 {
 			t.Fatal("missing saved group", edit.group)
@@ -392,9 +427,9 @@ func verifyExtension(t *testing.T, room project.Project, set tile.SetID, terrain
 			draw.Draw(want, dest, source, bounds.Min.Mul(tile.Side), draw.Src)
 		}
 	}
-	p := freshRoom(t, room.Root+"-extended", terrain.Palette.Name, terrain.colors)
+	p := freshRoom(t, room.Root+suffix, terrain.Palette.Name, terrain.colors)
 	check(t, p.SaveConfig(m))
-	verifyRoom(t, p, g, layers, name+"-extended", slots, want.RGBAAt)
+	verifyRoom(t, p, g, layers, name+suffix, slots, want.RGBAAt)
 }
 
 func (record sheetRecord) importInto(t *testing.T, p project.Project) (tile.Project, tile.SetID) {

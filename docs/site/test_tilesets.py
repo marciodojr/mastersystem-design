@@ -135,6 +135,29 @@ class TestTileSets(TestCase):
         for query, themes in [("path", {"Woodland", "Snow village"}), ("airlock", {"Space station"})]:
             self.assertEqual({c["data-theme"] for c in cards if query in c["data-search"].lower()}, themes)
 
+    def test_village_search_and_landmarks(self):
+        villages = {
+            "Snow village": ("snow-lane", "snow-cabins", "snowman"),
+            "Medieval village": ("medieval-square", "medieval-mill", "waterwheel"),
+            "Viking village": ("viking-fjord", "viking-longship", "longship"),
+            "Greek village": ("greek-terraces", "greek-fountain", "fountain"),
+        }
+        for terrain, objects, _ in villages.values():
+            self.add_sheet(terrain)
+            self.add_sheet(objects)
+        pages = self.render()
+        catalog = pages["tilesets.html"]
+        cards = catalog.select(".tile-card")
+        for theme, (terrain, objects, landmark) in villages.items():
+            with self.subTest(theme=theme):
+                self.assertIsNotNone(catalog.find("option", value=theme))
+                pair = [c.select_one(".tile-link")["href"] for c in cards
+                        if c["data-theme"] == theme and "village" in c["data-search"].lower()]
+                self.assertCountEqual(pair, [f"tileset-{terrain}.html", f"tileset-{objects}.html"])
+                hits = [c.select_one(".tile-link")["href"] for c in cards if landmark in c["data-search"].lower()]
+                self.assertEqual(hits, [f"tileset-{objects}.html"])
+                self.assertIn(landmark, pages[hits[0]].tbody.get_text().lower())
+
     def test_public_build_links_native_file_without_inlining(self):
         with patch.object(tilesets, "PUBLIC", True), patch.object(check, "PUBLIC", True):
             pages = self.render()

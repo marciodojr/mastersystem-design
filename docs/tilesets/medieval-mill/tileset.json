@@ -1,0 +1,37 @@
+{
+  "id": "medieval-mill",
+  "name": "Medieval Mill",
+  "theme": "Medieval village",
+  "type": "Objects",
+  "companion": "medieval-square",
+  "tags": ["mill", "waterwheel", "water wheel", "timber house", "market", "stall", "bread", "cart", "barrel"],
+  "description": "Connect a timber mill to a waterwheel on the millrace. Set up two striped stalls and a handcart on the square.",
+  "columns": 16,
+  "rows": 16,
+  "tileSize": 8,
+  "palette": {
+    "name": "Village daylight",
+    "slot": 0,
+    "colors": [16, 20, 24, 29, 46, 1, 6, 27, 47, 2, 7, 11, 37, 53, 62, 63]
+  },
+  "download": "medieval-mill.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "A red-roofed house faces a timber mill and waterwheel. Striped awnings shade the market below.",
+  "sheetAlt": "Two timber buildings, a wooden waterwheel, pennant, market stalls, sacks, cask, handcart, hay and crate.",
+  "groups": [
+    {"id": 1, "name": "Timber house", "x": 0, "y": 0, "width": 8, "height": 8, "places": [[2, 4]]},
+    {"id": 2, "name": "Mill house", "x": 0, "y": 8, "width": 8, "height": 8, "places": [[16, 4]]},
+    {"id": 3, "name": "Waterwheel", "x": 8, "y": 0, "width": 6, "height": 6, "places": [[24, 8]]},
+    {"id": 4, "name": "Pennant", "x": 14, "y": 0, "width": 2, "height": 6, "places": [[12, 5]]},
+    {"id": 5, "name": "Produce stall", "x": 8, "y": 6, "width": 6, "height": 4, "places": [[2, 16]]},
+    {"id": 6, "name": "Bread stall", "x": 8, "y": 10, "width": 6, "height": 4, "places": [[10, 16]]},
+    {"id": 7, "name": "Flour sacks", "x": 14, "y": 6, "width": 2, "height": 4, "places": [[10, 8]]},
+    {"id": 8, "name": "Cask", "x": 14, "y": 10, "width": 2, "height": 2, "places": [[20, 16], [22, 16]]},
+    {"id": 9, "name": "Handcart", "x": 8, "y": 14, "width": 4, "height": 2, "places": [[18, 18]]},
+    {"id": 10, "name": "Hay bales", "x": 12, "y": 14, "width": 4, "height": 2, "places": []},
+    {"id": 11, "name": "Wooden crate", "x": 14, "y": 12, "width": 2, "height": 2, "places": [[18, 16]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}
