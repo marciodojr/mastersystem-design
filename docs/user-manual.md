@@ -450,6 +450,8 @@ In **Log**, open the dropdown on the right of the secondary toolbar and check an
 
 ## Import artwork into Tiles
 
+Try [Woodland Crossing](tilesets/woodland-crossing/README.md) to download a sheet, match its colors with a bundled palette and place a timber bridge in a new map.
+
 In the importer, **Tab** and **Shift+Tab** move the blue border between enabled controls. Text fields put the caret at the end. Press **Enter** or **Space** to activate a focused button. While **Original** is active, Tab skips the read-only canvas. Focus **Indexed**, press **Space**, then press **Tab** to enter the grid. Use the arrow keys to move and **Space** to apply the current tool. In the palette, the arrow keys scroll the focused swatch into view.
 
 Opening an empty folder with `smsengine project open` creates `smsengine.json` and `cmd/main.go`. If the file chooser shows only `cmd/`, the project has no PNG or WebP files at its root. You can select an image anywhere on your computer without copying it into the project.

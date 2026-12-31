@@ -1,0 +1,21 @@
+{
+  "id": "woodland-crossing",
+  "name": "Woodland Crossing",
+  "theme": "Woodland",
+  "type": "Terrain",
+  "tags": ["forest", "bridge", "timber", "river", "stream", "bank", "path", "grass", "flowers", "lily pads", "mushrooms"],
+  "description": "Bend a stream around a rocky bank and carry a woodland path across it on a timber bridge. Shorten the deck to cross a narrow channel.",
+  "columns": 16,
+  "rows": 16,
+  "tileSize": 8,
+  "palette": {
+    "name": "Village daylight",
+    "slot": 0,
+    "colors": [16, 20, 24, 29, 46, 1, 6, 27, 47, 2, 7, 11, 37, 53, 62, 63]
+  },
+  "download": "woodland-crossing.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

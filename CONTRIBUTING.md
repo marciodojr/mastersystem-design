@@ -159,6 +159,12 @@ romkit/build/site-env/bin/python docs/site/check.py
 
 Open **romkit/build/website/index.html**. Rerun the last two commands after edits. Check links to sections in other lessons, wide tables, GIF controls, audio and the Go exercise. The [preview workflow](.github/workflows/website.yml) checks local links and compares rendered text, code, tables and media with the guide. The build also packages **red-suns-complete-game.zip** from the [complete project](romkit/examples/redsuns/complete-game/). It builds **tidewatch-complete-game.zip** from the [Tidewatch starter](romkit/examples/tidewatch/starter/) with the [Lesson 6 manifest and Lesson 7 opening](romkit/examples/tidewatch/checkpoints/). Compare each extracted project with its finished lesson and the installed package build. Include only each project’s manifest, declared Go sources, generated declarations and license. Keep shell commands and checkpoint files out of the reader steps. Generated files stay in the ignored build directory. Publishing to GitHub Pages is a separate release step.
 
+### Check Woodland Crossing
+
+The [Woodland Crossing download](docs/tilesets/woodland-crossing/README.md) uses the bundled **Village daylight** palette. Each digit in [sheet.txt](docs/tilesets/woodland-crossing/sheet.txt) is a hexadecimal ink index. Spaces divide 16-pixel blocks. Each pair of digits in [scene.txt](docs/tilesets/woodland-crossing/scene.txt) selects a block by row and column. Keep the [catalog record](docs/tilesets/woodland-crossing/tileset.json) and its ordered SMS color values in sync with the art.
+
+Run `CGO_ENABLED=0 go test -count=1 -v ./docs/tilesets` to check the download, enlarged preview, saved sheet and both bridge lengths. After editing the source grids, append `-redraw-woodland` to regenerate the three PNGs. Review them at native size and rerun without the flag. See the [independent replay](docs/milestones/179-woodland-crossing.md#repeat-the-checks) before changing the recorded cartridge results.
+
 ### Check the sitemap
 
 Add new public HTML pages to `pages` in the [site builder](docs/site/build.py). Each build writes `sitemap.xml` and `robots.txt` beside `index.html` in the preview. The sitemap uses each page’s canonical URL once, including `https://omg.xyz.br/` for the homepage. Downloads, media and search filters stay out of the page list. Keep source files outside the preview directory. Rebuilding removes retired SMS Engine pages from that directory.
