@@ -49,6 +49,10 @@ Each shore introduces four regular enemies and one boss. Preview new enemies alo
 | Twin Locks · two routes merge | **Ray** flies over the bend. Aim a Flare at its shortcut. **Inkling** hides until revealed. **Mender** heals the leader until interrupted. **Courier** accelerates on an empty lane, so cover both approaches. | **Ink Queen** darkens one lock before sending a hidden escort. Follow the ripple and reveal that lane. |
 | Storm Steps · the tide switches routes between waves | **Jammer** silences a nearby tower after a windup. Use Ward or a fuse. **Burrower** resurfaces at a marked exit. Cover the exit. **Leech** steals coins on a leak. Hold it with a Net. **Conductor** links nearby shields. Break the group with Frost. | **Storm Eel** lights the pads it will jam, then calls fliers. Protect the marked Flare or save a fuse for the attack. |
 
+## Change the opening
+
+In [Lesson 7](../../guides/tidewatch/07-opening.md), the player controls the time between entries by choosing how far the lead Skitter walks before the next one can follow. Compare a gap of 20 pixels with 40 on PIER 01. Leave the rest of the route and the three bosses unchanged. Raise Pierce from one coin to two and use the same price for buying and reselling it, including when the player adds Skewer. [The two settings](../../../romkit/examples/tidewatch/starter/cmd/opening.go) live in a project copy so the player can switch between designs.
+
 ## Fit the busiest wave
 
 Keep the full catalog available over a campaign. Measure the simultaneous load separately. Use the [32 × 24 background](../../concepts/16-tiles-palettes.md) for roads, pads, towers and the HUD. Reuse tile groups for item icons, branch badges and damage states. Give moving threats priority over decorative impact effects.

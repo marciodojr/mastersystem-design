@@ -218,7 +218,8 @@ func tracePierSound(t *testing.T, rom []byte, keys string, onFrame func(pierFram
 			}
 			continue
 		}
-		if frame >= 40 {
+		// Like voyage, exclude full map transfers with the display blanked.
+		if frame >= 40 && before < 32*24*2 {
 			peak = max(peak, ticks-start)
 			peakWrite = max(peakWrite, last)
 			writes = max(writes, before)

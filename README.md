@@ -20,7 +20,7 @@ The [Welcome screen](docs/reviews/welcome/README.md) puts recent projects, illus
 - [User manual](docs/user-manual.md) for setup, ROM playback, controls, and troubleshooting.
 - [Workspace guide](docs/guides/smsengine-workspace.md) to copy an example, edit it, and build and play your ROM.
 - Follow the [Escape the Red Suns course](docs/guides/red-suns/README.md) to [create and share two palettes](docs/guides/red-suns/01-palettes.md), [draw and publish the game tiles](docs/guides/red-suns/02-tiles.md), [build three planet maps](docs/guides/red-suns/03-maps.md), [animate both walking directions](docs/guides/red-suns/04-sprites-and-animations.md), [place the crew](docs/guides/red-suns/05-entities.md) and [add sound effects](docs/guides/red-suns/06-sounds.md). Finish by [connecting your edits to Go](docs/guides/red-suns/from-editor-to-go.md). See the [complete example](romkit/examples/redsuns/README.md#escape-all-three-planets) for the source.
-- [Tidewatch preview](docs/guides/tidewatch/README.md) for the second tutorial in development. [Defend Lantern Pier](romkit/examples/tidewatch/README.md) with a single Bolt.
+- [Tidewatch preview](docs/guides/tidewatch/README.md) for the second tutorial in development. [Defend Lantern Pier](romkit/examples/tidewatch/README.md) with a single Bolt, [save the fleet across 30 waves](docs/guides/tidewatch/06-fleet.md) and [edit a wave in Go](docs/guides/tidewatch/07-opening.md).
 - [Bernadete's Adventures](romkit/examples/bernadete/README.md) for a twelve-phase side-scroller with four playable rescue stories.
 - [ROM development kit reference](romkit/README.md) for command-line builds, assets, and the Go ROM API.
 

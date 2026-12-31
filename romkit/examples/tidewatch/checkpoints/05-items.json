@@ -25,7 +25,7 @@
     ]
   },
   "version": 3,
-  "sources": ["cmd/main.go", "cmd/game.go", "cmd/display.go", "cmd/route.go", "cmd/towers.go", "cmd/walk.go", "cmd/scout.go", "cmd/enemies.go", "cmd/refit.go", "cmd/upgrades.go", "cmd/pack.go", "cmd/items.go", "cmd/voyage.go"],
+  "sources": ["cmd/main.go", "cmd/game.go", "cmd/display.go", "cmd/route.go", "cmd/towers.go", "cmd/walk.go", "cmd/scout.go", "cmd/enemies.go", "cmd/refit.go", "cmd/upgrades.go", "cmd/pack.go", "cmd/items.go", "cmd/voyage.go", "cmd/opening.go"],
   "assets": [
     {"name":"Patterns","type":"tiles","path":"build/assets/patterns.bin"},
     {"name":"Coast","type":"palette","path":"build/assets/coast.bin"},

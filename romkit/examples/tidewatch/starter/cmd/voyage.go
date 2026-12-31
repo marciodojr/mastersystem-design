@@ -10,7 +10,7 @@ import "github.com/marciodojr/mastersystem-design/romkit/sms"
 // Entry zero is practice. Chart can look two entries past wave 30.
 var firstGroup = [33]uint8{
 	0,
-	runners, barnacles, shellbacks, brood, runners, barnacles, shellbacks, brood, shellbacks, 0,
+	openingGroup, barnacles, shellbacks, brood, runners, barnacles, shellbacks, brood, shellbacks, 0,
 	rays, inklings, menders, couriers, rays, couriers, menders, barnacles, rays, inklings,
 	jammers, burrowers, leeches, conductors, jammers, leeches, conductors, burrowers, jammers, jammers,
 	runners, barnacles,

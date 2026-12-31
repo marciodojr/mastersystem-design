@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 )
 
-//go:embed starter/smsengine.json starter/cmd/*.go checkpoints/*.json
+//go:embed starter/smsengine.json starter/cmd/*.go checkpoints/*.json checkpoints/07-opening.go.txt
 var resources embed.FS
 
 // A course can be moved or renamed. The marker has no paths or user settings.
@@ -20,7 +20,16 @@ func IsCourse(root string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
-var checkpoints = [...]string{"", "01-pier", "02-towers", "03-enemies", "04-upgrades", "05-items", "06-fleet"}
+var checkpoints = [...]struct{ manifest, opening string }{
+	{},
+	{"01-pier", ""},
+	{"02-towers", ""},
+	{"03-enemies", ""},
+	{"04-upgrades", ""},
+	{"05-items", ""},
+	{"06-fleet", ""},
+	{"06-fleet", "07-opening.go.txt"}, // Lesson 7 changes only the rules.
+}
 
 // LessonCount excludes the unedited starter at index zero.
 const LessonCount = len(checkpoints) - 1
@@ -45,11 +54,20 @@ func Practice(dir string, lesson int) (err error) {
 	if err = os.CopyFS(dir, starter); err != nil || lesson == 0 {
 		return err
 	}
-	data, err := resources.ReadFile("checkpoints/" + checkpoints[lesson] + ".json")
-	if err != nil {
-		return err
+	restore := func(src, dst string) error {
+		data, err := resources.ReadFile("checkpoints/" + src)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(dir, dst), data, 0644)
 	}
-	return os.WriteFile(filepath.Join(dir, "smsengine.json"), data, 0644)
+	c := checkpoints[lesson]
+	if c.opening != "" {
+		if err = restore(c.opening, "cmd/opening.go"); err != nil {
+			return err
+		}
+	}
+	return restore(c.manifest+".json", "smsengine.json")
 }
 
 func Setup(root string) (err error) {

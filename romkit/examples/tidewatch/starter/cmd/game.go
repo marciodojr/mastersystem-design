@@ -141,9 +141,13 @@ func walk() {
 		return
 	}
 	moveColumn()
+	gap := uint8(spacing)
+	if stage == 1 {
+		gap = openingGap
+	}
 	// The previous spawn may be dead. Release the next walker as soon
 	// as it has gone or cleared the entry.
-	if spawned < count && (life[spawned-1] == 0 || distance[spawned-1] >= spacing) {
+	if spawned < count && (life[spawned-1] == 0 || distance[spawned-1] >= gap) {
 		spawn()
 	}
 }

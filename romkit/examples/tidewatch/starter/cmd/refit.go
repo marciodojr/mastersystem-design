@@ -34,15 +34,27 @@ func installed() uint8 {
 	return gunMod
 }
 
+// Use the same prices when buying, previewing a sale and refunding
+// both ranks of an upgraded tower.
+func price(mod uint8) uint8 {
+	if mod == pierce {
+		return piercePrice
+	}
+	if mod&1 == 1 {
+		return 1
+	}
+	return 2
+}
+
 func extraCost() uint8 {
 	m := installed()
 	if m == 0 {
 		return 0
 	}
 	if m&1 == 1 {
-		return 1
+		return price(m)
 	}
-	return 3
+	return price(m-1) + price(m)
 }
 
 func openBranch() {
@@ -58,13 +70,6 @@ func openBranch() {
 	}
 }
 
-func price() uint8 {
-	if installed() == 0 {
-		return 1
-	}
-	return 2
-}
-
 func refusal() uint16 {
 	have := installed()
 	if have != 0 {
@@ -75,7 +80,7 @@ func refusal() uint16 {
 			return maxSign
 		}
 	}
-	if coins < price() {
+	if coins < price(choice) {
 		return empty
 	}
 	return 0
@@ -100,7 +105,7 @@ func upgrade(k uint8) {
 			choice++
 		}
 	} else if k == accept && refusal() == 0 {
-		coins = coins - price()
+		coins = coins - price(choice)
 		if focus == support {
 			beatMod = choice
 		} else {
@@ -143,7 +148,7 @@ func refitBoard() {
 		sms.SetBackgroundTile(20, 2, badge[choice])
 		prompt(modName[choice])
 		sms.RestoreMapTile(20, 14, Pier)
-		sms.SetBackgroundTile(20, 15, 1+uint16(price()))
+		sms.SetBackgroundTile(20, 15, 1+uint16(price(choice)))
 		label(20, 20, modName[choice]+5)
 		label(22, 1, branchSign)
 		label(22, 11, cancelSign)

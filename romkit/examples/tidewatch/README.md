@@ -53,6 +53,12 @@ On the empty left pad press **X** for the [campaign](starter/cmd/voyage.go). Spe
 
 [Lesson 6](../../../docs/guides/tidewatch/06-fleet.md) paints the pennant in [the sixth checkpoint](checkpoints/06-fleet.json). **Map** contains Lantern Pier, Twin Locks, Storm Steps and a separate Homecoming scene. The pier follows the Solid path you edited in Lesson 1. The other two maps draw the routes defined in `waterways` and `laneY`. To move a junction there, change both the bridge art and the route in Go. See [the two winning strategies, sound cues and timings](../../../docs/milestones/175-bring-the-fleet-home.md).
 
+## Design a wave in Go
+
+[Lesson 7](../../../docs/guides/tidewatch/07-opening.md) uses a copy of Lesson 6. The [opening rules](starter/cmd/opening.go) select the first campaign group, its entry gap in pixels and the price of Pierce. In a disposable starter copy, use [06-fleet.json](checkpoints/06-fleet.json) as `smsengine.json` and replace only `cmd/opening.go` with [the worked template](checkpoints/07-opening.go.txt) to reproduce the edited game. The course recovery action does both for you.
+
+Press **X** on the empty pier, then **Z, Z, Left, Up, Z, Right, Z**. A Bolt with Pierce should leave eight coins in the original and seven in the edited game. Both keep two hearts. See the [isolated edits and replays](../../../docs/milestones/176-design-a-wave.md).
+
 ## Check from a checkout
 
 ```sh

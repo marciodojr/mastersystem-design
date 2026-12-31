@@ -6,7 +6,7 @@ Four Skitters are racing along Lantern Pier. You have six coins, enough for one 
 
 ## Play first
 
-This preview includes six lessons, six towers, 24 upgrades, 18 items, twelve scouting encounters and a 30-wave campaign with three bosses. Use the development build of SMS Engine for course setup. The published v1.26.0 desktop can open the standalone project.
+This preview includes seven lessons, six towers, 24 upgrades, 18 items, twelve scouting encounters and a 30-wave campaign with three bosses. Use the development build of SMS Engine for course setup. The published v1.26.0 desktop can open the standalone project.
 
 1. Get the [Tidewatch preview project](../../../romkit/examples/tidewatch/README.md) and extract the ZIP from the website preview. In the repository, use a copy of the **starter** folder.
 2. On Welcome choose **Open project**, select the extracted **Tidewatch-preview** folder and confirm **Open project**.
@@ -32,3 +32,4 @@ After setup, use **Open folder → Tidewatch · Tower defense → Practice** to 
 | 4 · [Specialize a tower](04-upgrades.md) | Paint a pair of badges and try 24 upgrades. Compare piercing a line with stripping armor. |
 | 5 · [Pack for a siege](05-items.md) | Weave a Net and make its cast sound. Compare three ways to save a heart and shop for 18 items. |
 | 6 · [Bring the fleet home](06-fleet.md) | Paint your pennant, defend three shores and guide the fleet home through 30 waves. |
+| 7 · [Design a wave in Go](07-opening.md) | Space out the Skitters, change the price of Pierce and compare two runs without losing your original. |
