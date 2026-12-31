@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -197,8 +198,12 @@ def add_lesson(doc, lesson, name, course, game):
     doc.select_one("#lesson").append(lesson)
 
 
+def page_url(name):
+    return WEBSITE if name == "index.html" else WEBSITE + quote(name)
+
+
 def add_metadata(doc, name, game):
-    canonical = WEBSITE if name == "index.html" else WEBSITE + name
+    canonical = page_url(name)
     heading = doc.h1.get_text()
     title = heading if "SMS Engine" in heading else heading + " · SMS Engine"
     if name == "index.html":
@@ -232,6 +237,29 @@ def add_metadata(doc, name, game):
     meta("twitter:description", description)
     meta("twitter:image", WEBSITE + "icons/sms-engine-wide.png")
     meta("twitter:image:alt", alt)
+
+
+def write_pages(pages):
+    # Retire old generated pages when a lesson is renamed in a local preview.
+    for path in OUTPUT.rglob("*.html"):
+        name = path.relative_to(OUTPUT).as_posix()
+        if name not in pages:
+            old = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+            if (old.find("link", rel="canonical", href=page_url(name))
+                    and old.select_one('meta[property="og:site_name"][content="SMS Engine"]')):
+                path.unlink()
+
+    sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    for name in sorted(pages, key=page_url):
+        path = OUTPUT / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(pages[name]), encoding="utf-8")
+        entry = ET.SubElement(sitemap, "url")
+        ET.SubElement(entry, "loc").text = page_url(name)
+    ET.indent(sitemap)
+    ET.ElementTree(sitemap).write(OUTPUT / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+    (OUTPUT / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\n\nSitemap: {WEBSITE}sitemap.xml\n", encoding="utf-8", newline="\n")
 
 
 def check_links(pages):
@@ -292,7 +320,7 @@ def main():
     check_links(pages)
     for name, doc in pages.items():
         add_metadata(doc, name, owners.get(name, RED))
-        (OUTPUT / name).write_text(str(doc), encoding="utf-8")
+    write_pages(pages)
     print(f"Built and checked {len(pages)} pages. Open {OUTPUT / 'index.html'}")
 
 

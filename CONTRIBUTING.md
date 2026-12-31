@@ -159,6 +159,12 @@ romkit/build/site-env/bin/python docs/site/check.py
 
 Open **romkit/build/website/index.html**. Rerun the last two commands after edits. Check links to sections in other lessons, wide tables, GIF controls, audio and the Go exercise. The [preview workflow](.github/workflows/website.yml) checks local links and compares rendered text, code, tables and media with the guide. The build also packages **red-suns-complete-game.zip** from the [complete project](romkit/examples/redsuns/complete-game/). It builds **tidewatch-complete-game.zip** from the [Tidewatch starter](romkit/examples/tidewatch/starter/) with the [Lesson 6 manifest and Lesson 7 opening](romkit/examples/tidewatch/checkpoints/). Compare each extracted project with its finished lesson and the installed package build. Include only each project’s manifest, declared Go sources, generated declarations and license. Keep shell commands and checkpoint files out of the reader steps. Generated files stay in the ignored build directory. Publishing to GitHub Pages is a separate release step.
 
+### Check the sitemap
+
+Add new public HTML pages to `pages` in the [site builder](docs/site/build.py). Each build writes `sitemap.xml` and `robots.txt` beside `index.html` in the preview. The sitemap uses each page’s canonical URL once, including `https://omg.xyz.br/` for the homepage. Downloads, media and search filters stay out of the page list. Keep source files outside the preview directory. Rebuilding removes retired SMS Engine pages from that directory.
+
+Run the build and [site check](docs/site/check.py) above. Check the reported page count and run `romkit/build/site-env/bin/python -m unittest discover -s docs/site` to test additions, renames and removals. After an [authorized deployment](#separate-release-and-pages-publication), verify that `/robots.txt` advertises `https://omg.xyz.br/sitemap.xml` and the public sitemap matches the reviewed build.
+
 ## Package and verify the desktop release
 
 The Windows package uses `go run github.com/akavel/rsrc@v0.10.2` at build time to embed the icon in the executable. macOS uses `iconutil` to build the standard and Retina sizes before signing the app. The Linux archive includes `smsengine.png` for launchers. Check the application icon in the shell and the running window on each supported desktop.

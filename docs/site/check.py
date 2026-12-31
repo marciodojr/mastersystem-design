@@ -2,16 +2,17 @@
 from filecmp import cmp
 from pathlib import Path
 from struct import unpack
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 
-from build import COURSES, MARKDOWN, OUTPUT, ROOT, WEBSITE
+from build import COURSES, MARKDOWN, OUTPUT, ROOT, WEBSITE, page_url
 from downloads import BASE, PUBLIC, SIGNED, checksums
 
 
 def check_brand(doc, page):
-    url = WEBSITE + ("" if page.name == "index.html" else page.name)
+    url = page_url(page.relative_to(OUTPUT).as_posix())
     if [link.get("href") for link in doc.select('head link[rel="canonical"]')] != [url]:
         raise ValueError(f"{page.name}: expected one canonical URL at {url}")
     if not doc.select_one('header .brand img[src="icons/icon-32.png"]'):
@@ -47,6 +48,28 @@ def check_brand(doc, page):
         check_png(link["href"], (size, size))
     if not doc.head.select_one('link[rel="icon"][href="favicon.ico"]'):
         raise ValueError(f"{page.name}: missing favicon")
+    return url
+
+
+def check_sitemap(urls):
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    root = ET.parse(OUTPUT / "sitemap.xml").getroot()
+    if root.tag != ns + "urlset":
+        raise ValueError("Expected a sitemap urlset")
+    found = set()
+    for entry in root:
+        locations = entry.findall(ns + "loc")
+        if entry.tag != ns + "url" or len(locations) != 1 or not locations[0].text:
+            raise ValueError("Expected one loc per sitemap URL")
+        url = locations[0].text
+        if url in found:
+            raise ValueError(f"Duplicate sitemap URL: {url}")
+        found.add(url)
+    if found != urls:
+        raise ValueError(f"Sitemap mismatch. Missing {sorted(urls - found)}, extra {sorted(found - urls)}")
+    robots = (OUTPUT / "robots.txt").read_text(encoding="utf-8").splitlines()
+    if robots != ["User-agent: *", "Allow: /", "", f"Sitemap: {WEBSITE}sitemap.xml"]:
+        raise ValueError("robots.txt must allow crawling and point to the public sitemap")
 
 
 def check_signing_policy(doc):
@@ -97,9 +120,12 @@ def check_lesson(game, source):
 
 
 if __name__ == "__main__":
-    for page in OUTPUT.glob("*.html"):
+    urls = set()
+    for page in OUTPUT.rglob("*.html"):
         doc = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
-        check_brand(doc, page)
+        urls.add(check_brand(doc, page))
+    check_sitemap(urls)
+    print(f"Sitemap and robots.txt match {len(urls)} canonical pages.")
     install = BeautifulSoup((OUTPUT / "install.html").read_text(encoding="utf-8"), "html.parser")
     check_signing_policy(install)
     downloads = {a["href"] for a in install.select(".packages a, #play-first a[download]")}
