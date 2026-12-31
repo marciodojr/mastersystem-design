@@ -32,7 +32,7 @@ On Welcome, press **Tab** or **Shift+Tab** to move between controls. Use the arr
 |---|---|
 | **New project** | Enter a name, keep or change the suggested icon and choose **Create project**. Tiles opens with a small sample program. |
 | **Open project** | Select a folder containing `smsengine.json`, check its icon and confirm **Open project**. If the folder is empty, you can create a named project inside it. Cancel to leave it unchanged. |
-| **Tidewatch · Tower defense** (development build) | Choose **Create course** to make a separate Practice, Imports and Course library. Return here for **Practice**, **Recover Tidewatch** or **Play a fresh copy**. [Guard the bend](guides/tidewatch/first-wave.md). |
+| **Tidewatch · Tower defense** (development build) | Choose **Create course** to make a separate Practice, Imports and Course library. Return here for **Practice**, **Recover Tidewatch** or **Play a fresh copy**. [Guard the bend](guides/tidewatch/first-wave.md) or [draw your own route](guides/tidewatch/01-pier.md). |
 | **Set up Red Suns** | Choose **Create course**. **Practice**, **Imports** and **Course library** are created together. To reuse that course, choose **Resume**. |
 | **Recent projects** | Click a name or path to open the project. Click its picture to choose an icon. **View all** lists up to twelve projects. Hover over a name or give it keyboard focus to see the full path. If a project moved, choose **Locate folder**. |
 | **Walkthroughs** | Select the Red Suns illustration for Play first and all seven lessons. The smaller cards preview Tiles, Sprites and Sound. **Read lesson** opens the full instructions in your browser. |

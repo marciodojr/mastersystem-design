@@ -3,6 +3,7 @@ package rombuild_test
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
 func TestTidewatch(t *testing.T) {
@@ -200,4 +202,83 @@ func tidewatchTrace(t *testing.T, rom []byte, quiet bool) [][7]byte {
 	}
 	t.Fatal("storm trace timed out")
 	return nil
+}
+
+// A map-only edit changes the cartridge's path without replacing its Go rules.
+func TestTidewatchRoute(t *testing.T) {
+	root := t.TempDir()
+	source := filepath.Join(filepath.Dir(mode4Example), "tidewatch", "starter")
+	if err := os.CopyFS(root, os.DirFS(source)); err != nil {
+		t.Fatal(err)
+	}
+	manifest := filepath.Join(root, workspaceFilename)
+	p, err := rombuild.ReadProject(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pair, err := p.Palettes.Resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func() *emulator.Machine {
+		t.Helper()
+		data, err := json.Marshal(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(manifest, data, 0644); err != nil {
+			t.Fatal(err)
+		}
+		m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, manifest))
+		if err != nil {
+			t.Fatal(err)
+		}
+		advanceRoom(t, m, 0, 100)
+		return m
+	}
+	expect := func(m *emulator.Machine, col int, text string) {
+		t.Helper()
+		for i, c := range text {
+			glyph := strings.IndexRune(" 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ?", c)
+			checkRoomPixels(t, m, 20, col+i, func(n int) byte { return pair[0][p.Tiles.Tiles[glyph][n]] })
+		}
+	}
+	p.Environment[14][25].Properties = 0
+	gap := run()
+	expect(gap, 3, "PAINT CELL")
+	expect(gap, 16, "X25  Y14")
+	p.Environment[13][24].Properties = tilemap.Solid
+	p.Environment[14][25].Properties = tilemap.Solid
+	fork := run()
+	expect(fork, 3, "ERASE CELL")
+	expect(fork, 16, "X25  Y14")
+	p.Environment[14][25].Properties = 0
+	m := run()
+	for _, b := range []input.Button{input.ButtonRight, input.ButtonRight, input.Button1} {
+		advanceRoom(t, m, b, 8)
+		advanceRoom(t, m, 0, 12)
+	}
+	// Unopposed leader climbs at X=192 while the original path still runs east.
+	advanceRoom(t, m, 0, 352)
+	pixels := m.CompletedFrame().Pixels
+	found := false
+	for y := 104; y < 112; y++ {
+		for x := 192; x < 200; x++ {
+			pos := 3 * (y*256 + x)
+			if [3]byte(pixels[pos:pos+3]) == [3]byte{255, 0, 0} {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Fatal("leader did not take the new bend")
+	}
+	advanceRoom(t, m, 0, 320)
+	expect(m, 3, "OUT  RETRY")
+	for _, b := range []input.Button{input.Button1, input.ButtonRight, input.Button1, input.Button1, input.Button1} {
+		advanceRoom(t, m, b, 8)
+		advanceRoom(t, m, 0, 12)
+	}
+	advanceRoom(t, m, 0, 600)
+	expect(m, 3, "WIN  RETRY")
 }

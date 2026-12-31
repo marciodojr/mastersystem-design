@@ -11,8 +11,6 @@ const (
 	reload   = 40
 	spacing  = 20 // pixels, including room for the two-part crab
 	limit    = 5
-	turn     = 184
-	finish   = turn + 48
 )
 
 var coins, health, tower, focus uint8
@@ -92,9 +90,9 @@ func inRange(d uint8) bool {
 	// A 32-pixel square radius around each tower, measured center to center.
 	// The far pad covers the turn and the vertical run to the door.
 	if tower == straight {
-		return d >= 16 && d <= 80
+		return pathX[d] >= 32 && pathX[d] <= 96
 	}
-	return d >= 124
+	return pathX[d] >= 140
 }
 
 func fire() {
@@ -120,18 +118,12 @@ func fire() {
 			remaining--
 		}
 		flash = 14
-		sparkX = 24 + d
-		sparkY = 112
+		sparkX = pathX[d] + 8
+		sparkY = pathY[d]
 		if storm && i == 0 {
 			sparkX = sparkX + 8
 		}
-		if d > turn {
-			sparkX = 208
-			if storm && i == 0 {
-				sparkX = 216
-			}
-			sparkY = 112 - (d - turn)
-		}
+
 		return
 	}
 }

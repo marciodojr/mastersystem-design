@@ -35,12 +35,8 @@ func prepare() {
 			continue
 		}
 		d := distance[i]
-		px[i] = 16 + d
-		py[i] = 112
-		if d > turn {
-			px[i] = 200
-			py[i] = 112 - (d - turn)
-		}
+		px[i] = pathX[d]
+		py[i] = pathY[d]
 		pose[i] = skitter
 		if chilled && !quiet {
 			pose[i] = skitter + 2
@@ -188,24 +184,26 @@ func label(row, column, offset uint8) {
 
 // Ten tiles per sign, in the order of the Pier signs sheet.
 const (
-	normal  = 0
-	boss    = 10
-	build   = 20
-	confirm = 30
-	launch  = 40
-	built   = 50
-	empty   = 60
-	attack  = 70
-	lost    = 80
-	win     = 90
-	leak    = 100
-	ready   = 110
-	watch   = 120
-	lit     = 130
-	dark    = 140
+	normal    = 0
+	boss      = 10
+	build     = 20
+	confirm   = 30
+	launch    = 40
+	built     = 50
+	empty     = 60
+	attack    = 70
+	lost      = 80
+	win       = 90
+	leak      = 100
+	ready     = 110
+	watch     = 120
+	lit       = 130
+	dark      = 140
+	paintLane = 150
+	eraseLane = 160
 )
 
-var signs = [150]uint8{
+var signs = [170]uint8{
 	5, 0, 29, 21, 19, 30, 30, 15, 28, 29, // 4 SKITTERS
 	13, 28, 11, 12, 0, 11, 24, 14, 0, 5, // CRAB AND 4
 	12, 31, 19, 22, 14, 0, 12, 25, 22, 30, // BUILD BOLT
@@ -221,4 +219,6 @@ var signs = [150]uint8{
 	25, 24, 0, 33, 11, 30, 13, 18, 0, 0, // ON WATCH
 	12, 15, 11, 13, 25, 24, 0, 25, 24, 0, // BEACON ON
 	22, 19, 17, 18, 30, 0, 25, 31, 30, 0, // LIGHT OUT
+	26, 11, 19, 24, 30, 0, 13, 15, 22, 22, // PAINT CELL
+	15, 28, 11, 29, 15, 0, 13, 15, 22, 22, // ERASE CELL
 }

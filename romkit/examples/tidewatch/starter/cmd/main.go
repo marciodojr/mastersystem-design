@@ -89,6 +89,11 @@ func main() {
 	for i := uint16(0); i < n; i++ {
 		sms.UploadTile(i, Patterns, i)
 	}
+	if !readRoute() {
+		sms.WaitVBlank()
+		sms.ShowDisplay()
+		return
+	}
 	retry()
 	plan()
 	sms.WaitVBlank()

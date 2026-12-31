@@ -2,7 +2,7 @@
 
 ![A Bolt facing the Harbor Crab and four chilled Skitters on the pier](../../../docs/guides/tidewatch/images/storm.png)
 
-Open a copy of [starter](starter) with SMS Engine and choose **Emulator → Build & Play**. The [first wave](../../../docs/milestones/168-lantern-pier.md) is a silent prototype. Its road and ranges are fixed in [game.go](starter/cmd/game.go). The editor holds the tiles, two palettes and map. Work on a copy so you can replay the original.
+Open a copy of [starter](starter) with SMS Engine and choose **Emulator → Build & Play**. The [first wave](../../../docs/milestones/168-lantern-pier.md) is a silent prototype. Its [route reader](starter/cmd/route.go) follows Solid planks. The two tower ranges live in [game.go](starter/cmd/game.go). The editor holds the tiles, two palettes and map. Work on a copy so you can replay the original.
 
 | While planning | Keyboard | Controller |
 |---|---|---|
@@ -21,13 +21,17 @@ Release each button between presses. Building selects **Send wave** automaticall
 
 Press **Up** before the last sequence to try the storm. The slowed column turns blue and the crab takes three hits. Retry keeps your wave and effects choices.
 
+## Move the bend
+
+[Lesson 1](../../../docs/guides/tidewatch/01-pier.md) edits the coast and moves the bend through the Map workspace. To check the finished lesson from a checkout, copy [the checkpoint](checkpoints/01-pier.json) over the manifest in a **copy** of starter. The [lesson replay](../../../docs/milestones/170-draw-the-pier.md) includes the new image hashes and repair cases.
+
 ## Check from a checkout
 
 ```sh
 work=$(mktemp -d)
 cp -R romkit/examples/tidewatch/starter "$work/Practice"
 go run ./cmd/smsengine-cli rom build -o "$work/game.sms" "$work/Practice/smsengine.json"
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestTidewatch$'
+go test -count=1 -v ./romkit/examples/tidewatch ./internal/romkit/rombuild -run '^Test(PierCheckpoint|Tidewatch)'
 ```
 
 See the [replays and hardware budget](../../../docs/milestones/168-lantern-pier.md) and [campaign design](../../../docs/games/tidewatch/game-design.md).

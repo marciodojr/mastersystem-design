@@ -25,3 +25,5 @@ For a harder test, press **Up** before building. The next group changes to the H
 Pause playback. Save with **Ctrl+S** or **Command+S** on Mac. Choose **Open folder**, then **Tidewatch · Tower defense → Practice**. Build again. The map is saved and the wave starts with two empty pads.
 
 To start over, choose **Open folder → Tidewatch · Tower defense → Recover Tidewatch → Lantern Pier · First wave**. Keep the suggested unused folder name and choose **Open as new practice**. The Practice shortcut follows the recovered copy. Your earlier folder remains available through **Open project**.
+
+[Draw a route and defend it](01-pier.md) · [Course home](README.md)

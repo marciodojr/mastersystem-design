@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 )
 
-//go:embed starter/smsengine.json starter/cmd/*.go
+//go:embed starter/smsengine.json starter/cmd/*.go checkpoints/01-pier.json
 var resources embed.FS
 
 // A course can be moved or renamed. The marker has no paths or user settings.
@@ -20,8 +20,7 @@ func IsCourse(root string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
-// Practice creates a fresh project. The first checkpoint and the starter
-// currently share the playable wave.
+// Practice pairs the selected lesson map with its editable game code.
 func Practice(dir string, lesson int) (err error) {
 	if lesson != 0 && lesson != 1 {
 		return fmt.Errorf("unknown Tidewatch checkpoint %d", lesson)
@@ -38,7 +37,14 @@ func Practice(dir string, lesson int) (err error) {
 	if err != nil {
 		return err
 	}
-	return os.CopyFS(dir, starter)
+	if err = os.CopyFS(dir, starter); err != nil || lesson == 0 {
+		return err
+	}
+	data, err := resources.ReadFile("checkpoints/01-pier.json")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "smsengine.json"), data, 0644)
 }
 
 func Setup(root string) (err error) {
