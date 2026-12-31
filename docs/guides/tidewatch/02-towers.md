@@ -102,6 +102,6 @@ Try **CRAB AND 4** with Flare alone on the bend. Predict how many hearts will re
 
 ## Recover the towers
 
-Save your project. Choose **Open folder → Tidewatch · Tower defense → Recover Tidewatch → 2 · Choose a tower**. Keep the unused folder name and choose **Open as new practice**. Check the barrel, range star and moved bend. The game starts with empty pads each time you build. Your previous project remains available through **Open project**.
+Save your project. Choose **Open folder → Tidewatch → … → Recover Tidewatch → 2 · Choose a tower**. Keep the unused folder name and choose **Open as new practice**. Check the barrel, range star and moved bend. The game starts with empty pads each time you build. Your previous project remains available through **Open project**.
 
 [Read the next wave](03-enemies.md) · [Return to Tidewatch](README.md)

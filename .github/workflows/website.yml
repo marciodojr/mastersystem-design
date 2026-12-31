@@ -5,6 +5,7 @@ on:
       - 'docs/site/**'
       - 'romkit/examples/redsuns/complete-game/**'
       - 'romkit/examples/tidewatch/starter/**'
+      - 'romkit/examples/tidewatch/checkpoints/**'
       - 'LICENSE'
       - 'docs/guides/red-suns/**'
       - 'docs/guides/tidewatch/**'

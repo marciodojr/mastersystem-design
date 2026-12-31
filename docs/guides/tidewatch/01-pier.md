@@ -88,13 +88,13 @@ Try a longer climb. From the finished route, erase **(25,13)** and paint **(24,1
 
 1. In **Practice**, open **Palettes → Library** and check **Course library**. Choose **Publish**, select **Coast** and click **Publish** on the right. Enter **Dusk coast** and confirm.
 2. Select **Pier details** in **Tiles → Editor**. In **Library → Source → Publish** enter **Pier lights**. Choose **Review publication** and confirm the publication. Check for the 4 × 4 sheet and three groups.
-3. Choose **Open folder → Tidewatch · Tower defense → Imports**. In **Palettes → Library → Browse**, select **Dusk coast** and choose **Copy to project**. Confirm the new name. In **Tiles → Library → Browse**, select **Pier lights**, then **Import set and open in Editor**.
+3. Choose **Open folder → Tidewatch → … → Imports**. In **Palettes → Library → Browse**, select **Dusk coast** and choose **Copy to project**. Confirm the new name. In **Tiles → Library → Browse**, select **Pier lights**, then **Import set and open in Editor**.
 4. Paint over the arrow on the imported sheet and save. Check the library preview again. The original arrow remains. Return to **Practice** through Tidewatch and check its arrow too.
 
 The library stores reusable palettes and Tile Sets. To keep the map and game rules together, save and choose **Open folder → Save a project copy**. Use a fresh name. Open that copy separately and try **Build & Play**. See [library controls](../use-asset-library.md) and [map layers](../smsengine-workspace.md#work-with-map-layers).
 
 ## Recover the finished pier
 
-Choose **Open folder → Tidewatch · Tower defense → Recover Tidewatch → Lantern Pier · First wave**. Choose **Open as new practice**. The new folder contains the edited sky, flower, beacon, arrow and bend. Your previous folder remains available through **Open project**.
+Choose **Open folder → Tidewatch → … → Recover Tidewatch → Lantern Pier · First wave**. Choose **Open as new practice**. The new folder contains the edited sky, flower, beacon, arrow and bend. Your previous folder remains available through **Open project**.
 
 [Choose a tower](02-towers.md) · [Return to Tidewatch](README.md)

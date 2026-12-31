@@ -21,6 +21,7 @@ import (
 var welcomeFiles embed.FS
 
 type welcomeView struct {
+	tide   bool // Selected walkthrough for this desktop session.
 	home   string
 	art    map[string]*ebiten.Image
 	bold   *text.GoTextFaceSource
@@ -249,10 +250,14 @@ func (w *workspace) drawWelcome(dst *ebiten.Image) {
 		p.caption(boxAt(x, cy, l.empty.Dx(), 24), "", shell.Projects["empty"].Title, "", 16, true, theme.Text)
 		p.caption(boxAt(x, cy+31, l.empty.Dx(), 22), "", shell.Projects["empty"].Message, "", p.size(14, 13), false, theme.SecondaryText)
 	}
-	p.image("suns", l.feature, nil)
+	course, art, tint := shell.Projects["lessons"], "suns", ink.Course
+	if w.welcome.tide {
+		course, art, tint = shell.Projects["tideLessons"], "tidewatch", ink.Primary
+	}
+	p.image(art, l.feature, nil)
 	bx, by := l.feature.Min.X+p.size(24, 17), l.feature.Min.Y+p.size(27, 19)
-	p.label(bx, by, p.size(12, 11), shell.Projects["lessons"].Confirm, ink.Course, true)
-	p.label(bx, by+p.size(22, 18), p.size(24, 18), shell.Projects["lessons"].Title, theme.Text, true)
+	p.label(bx, by, p.size(12, 11), course.Confirm, tint, true)
+	p.label(bx, by+p.size(22, 18), p.size(24, 18), course.Title, theme.Text, true)
 	ui.FillRect(dst, boxAt(0, l.footer.Min.Y, w.Size.X, 1), ink.Line)
 	if w.project.Root == "" {
 		cy := l.footer.Min.Y + l.footer.Dy()/2
@@ -293,6 +298,13 @@ func (w *workspace) drawWelcome(dst *ebiten.Image) {
 	}
 }
 
+func (p welcomePainter) courseColor() color.RGBA {
+	if p.welcome.tide {
+		return ink.Primary
+	}
+	return ink.Course
+}
+
 func (p welcomePainter) homeControl(c welcomeControl, hot, focused bool) {
 	r := c.bounds
 	x, y := r.Min.X, r.Min.Y
@@ -314,7 +326,23 @@ func (p welcomePainter) homeControl(c welcomeControl, hot, focused bool) {
 		}
 		p.surface(r, bg, theme.Border)
 		p.caption(r, icon, title, "", p.size(17, 15), true, fg)
-	case "recent", "tidewatch":
+	case "coursePrev", "courseNext", "redChoice", "tideChoice":
+		bg, fg, size := ink.Card, theme.Text, p.size(14, 12)
+		if active {
+			bg = theme.Hover
+		}
+		switch {
+		case c.key == "coursePrev" || c.key == "courseNext":
+			size = 22
+			ui.Hint(p.dst, r, shell.Projects[c.key].Message)
+		case c.key == "redChoice" && !p.welcome.tide:
+			bg, fg = ink.Course, ink.Ink
+		case c.key == "tideChoice" && p.welcome.tide:
+			bg, fg = ink.Primary, ink.Ink
+		}
+		p.surface(r, bg, nil)
+		p.caption(r, "", title, "", size, true, fg)
+	case "recent":
 		p.caption(r, "", title, "arrow", 14, false, theme.Focus)
 	case "recentIcon":
 		p.recentIcon(c, active)
@@ -325,10 +353,13 @@ func (p welcomePainter) homeControl(c welcomeControl, hot, focused bool) {
 		p.recentRow(r, c.index, active)
 	case "lessons":
 		if active {
-			p.outline(r, ink.Course)
+			p.outline(r, p.courseColor())
 		}
 	case "setup", "practice":
-		bg := ink.Course
+		bg := p.courseColor()
+		if p.welcome.tide && c.key == "setup" {
+			title = shell.Projects["tideSetup"].Title
+		}
 		if active {
 			bg = theme.Text
 		}

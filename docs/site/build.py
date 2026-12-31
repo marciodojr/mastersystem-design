@@ -32,6 +32,11 @@ class Course:
     home: str
     description: str
     prefix: str = ""
+    # The Tidewatch finale reuses the starter's sources with two saved lesson files.
+    overrides: tuple[tuple[str, Path], ...] = ()
+
+    def source(self, name):
+        return dict(self.overrides).get(name, self.project / name)
 
     def page(self, source):
         if source == "README.md":
@@ -50,23 +55,26 @@ RED = Course("Escape the Red Suns", ROOT / "docs/guides/red-suns",
              ROOT / "romkit/examples/redsuns/complete-game", ARCHIVE, "complete-game",
              WEBSITE + "install.html#play-first", "tutorials.html",
              "Build Escape the Red Suns in SMS Engine, from your first palette to a playable Master System game.")
+TIDE_CHECKPOINTS = ROOT / "romkit/examples/tidewatch/checkpoints"
 TIDE = Course("Tidewatch", ROOT / "docs/guides/tidewatch",
-              ROOT / "romkit/examples/tidewatch/starter", "tidewatch-preview.zip", "Tidewatch-preview",
+              ROOT / "romkit/examples/tidewatch/starter", "tidewatch-complete-game.zip", "Tidewatch-complete",
               "../../../romkit/examples/tidewatch/README.md", "tidewatch.html",
-              "Defend three shores through 30 waves with six towers, 24 upgrades and 18 items.", "tidewatch-")
+              "Defend three shores through 30 waves with six towers, 24 upgrades and 18 items.", "tidewatch-",
+              (("smsengine.json", TIDE_CHECKPOINTS / "06-fleet.json"),
+               ("cmd/opening.go", TIDE_CHECKPOINTS / "07-opening.go.txt")))
 COURSES = (RED, TIDE)
 
 
 def package_game(game):
     # Only the editable workspace and its license belong in the play-first download.
-    manifest = json.loads((game.project / "smsengine.json").read_text(encoding="utf-8"))
+    manifest = json.loads(game.source("smsengine.json").read_text(encoding="utf-8"))
     files = ["smsengine.json", "cmd/manifest_assets.go", *manifest["sources"]]
     with ZipFile(OUTPUT / game.archive, "w") as archive:
         for name in sorted(files):
             path = game.project / name
             if name != "smsengine.json" and (path.parent != game.project / "cmd" or path.suffix != ".go"):
                 raise ValueError(f"Unexpected game source: {name}")
-            archive.writestr(ZipInfo(f"{game.folder}/{name}"), path.read_bytes(), ZIP_DEFLATED)
+            archive.writestr(ZipInfo(f"{game.folder}/{name}"), game.source(name).read_bytes(), ZIP_DEFLATED)
         archive.writestr(ZipInfo(f"{game.folder}/LICENSE"), (ROOT / "LICENSE").read_bytes(), ZIP_DEFLATED)
 
 
@@ -156,7 +164,7 @@ def add_lesson(doc, lesson, name, course, game):
 
     doc.select_one(".syllabus > summary").string = game.title
     if game == TIDE:
-        doc.select_one(".source-note").string = "Preview · Play the 30-wave campaign in SMS Engine. No separate Go installation is needed."
+        doc.select_one(".source-note").string = "Seven lessons and a 30-wave campaign. Course setup requires the development build of SMS Engine."
     for other in COURSES:
         if other != game:
             doc.select_one("aside").insert(0, link("Switch to " + other.title + " →", other.home))

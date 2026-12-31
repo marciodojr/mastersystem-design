@@ -8,6 +8,16 @@ SMS Engine v1.25.0 opens Welcome on launch and from **Open folder** in an active
 
 [Compact desktop at 848 × 620](images/implemented/welcome-848.png) · [What’s new in the running app](images/implemented/release-848.png) · [First launch in the approved design](images/first-848.png)
 
+## Two-game carousel
+
+The [development build](../../milestones/177-verify-both-tutorials.md) replaces the single Red Suns feature and the separate Tidewatch link with one card and a manual selector. The maintainer chose both names and arrows. The following images show the packaged Linux desktop under Xvfb. The earlier captures above document the original Welcome layout.
+
+![Red Suns selected at 1160 × 820. Both tutorial names appear beside Walkthroughs.](images/carousel-red.png)
+
+![Tidewatch selected at 848 × 620. The lighthouse and setup button fit above the three shorter walkthroughs.](images/carousel-tide.png)
+
+The new lighthouse illustration uses the existing banner dimensions. Switching leaves the project list and footer fixed. Tested pointer selection and keyboard wraparound at the compact size. Escape returns from the lesson list to the selected card. [Watch setup and Build & Play](../../guides/tidewatch/images/welcome.gif).
+
 ## Project icons
 
 [Browse all 256 icons](project-icons.md). The desktop adds **Change icon** to project creation, opening and copying. The picker keeps eight rows visible at both sizes. [Hover at 1160 × 820](images/icons/hover-1160.png) shows the name of the icon under the pointer. [Keyboard and pointer selection at 848 × 620](images/icons/page-1.png) keeps the chosen icon in the footer. Select the [picture on Welcome](images/icons/recent-1160.png) to change a saved icon or [choose a first icon in View all](images/icons/choose-848.png). The pencil and tooltip identify the editable area. **Use icon** saves immediately and keeps the current list in view.

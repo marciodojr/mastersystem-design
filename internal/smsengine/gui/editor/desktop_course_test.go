@@ -312,10 +312,11 @@ func TestCourseIsolation(t *testing.T) {
 			home := func() { w.showHub("home") }
 			openSetup := func(tide bool) {
 				if tide {
-					click("tidewatch")
+					click("tideChoice")
 				} else {
-					click("setup")
+					click("redChoice")
 				}
+				click("setup")
 				if w.hub.page != "setup" || w.hub.tide != tide {
 					t.Fatal("wrong course setup")
 				}
@@ -369,15 +370,20 @@ func TestCourseIsolation(t *testing.T) {
 			}
 			tools := func(tide bool) {
 				if tide {
-					click("tidewatch")
+					click("tideChoice")
 				} else {
-					click("tools")
+					click("redChoice")
 				}
+				click("tools")
 			}
 			for _, dir := range []string{tide, red} {
 				relaunch()
 				isTide := dir == tide
-				tools(isTide)
+				if isTide {
+					click("tideChoice")
+				} else {
+					click("redChoice")
+				}
 				click("practice")
 				if w.project.Root != dir || w.palettes.Library.Dir != w.desktop.Catalog(dir) {
 					t.Fatal("wrong practice or catalog after relaunch", dir)
@@ -429,6 +435,19 @@ func TestCourseIsolation(t *testing.T) {
 					clickWelcome(t, w, "tidePlay", 4)
 					if w.Tab != shell.PlayTab || w.project.Root != filepath.Join(filepath.Dir(dir), "Lantern Pier") {
 						t.Fatal("wrong play copy")
+					}
+					if _, err := w.project.Build(); err != nil {
+						t.Fatal(err)
+					}
+					for _, file := range []string{"build/game.sms", "cmd/opening.go"} {
+						lesson, err := os.ReadFile(filepath.Join(filepath.Dir(tide), "Practice 07", file))
+						if err != nil {
+							t.Fatal(err)
+						}
+						play, err := os.ReadFile(filepath.Join(w.project.Root, file))
+						if err != nil || string(play) != string(lesson) {
+							t.Fatal("play copy differs from final checkpoint", file, err)
+						}
 					}
 				}
 			}

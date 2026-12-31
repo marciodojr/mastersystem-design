@@ -6,21 +6,23 @@ Four Skitters are racing along Lantern Pier. You have six coins, enough for one 
 
 ## Play first
 
-This preview includes seven lessons, six towers, 24 upgrades, 18 items, twelve scouting encounters and a 30-wave campaign with three bosses. Use the development build of SMS Engine for course setup. The published v1.26.0 desktop can open the standalone project.
+The finished game includes seven lessons, six towers, 24 upgrades, 18 items, twelve scouting encounters and a 30-wave campaign with three bosses. Use the development build of SMS Engine for course setup. The published v1.26.0 desktop can open the standalone project.
 
-1. Get the [Tidewatch preview project](../../../romkit/examples/tidewatch/README.md) and extract the ZIP from the website preview. In the repository, use a copy of the **starter** folder.
-2. On Welcome choose **Open project**, select the extracted **Tidewatch-preview** folder and confirm **Open project**.
+1. Download the [complete Tidewatch project](../../../romkit/examples/tidewatch/README.md) from the course website. Extract **tidewatch-complete-game.zip** into a writable folder. It includes the pennant, Patter walk and the [Lesson 7 rules](07-opening.md).
+2. On Welcome choose **Open project**, select the extracted **Tidewatch-complete** folder and confirm **Open project**.
 3. Choose **Emulator → Build & Play**. Press **Right** once. Tap **Z** to see the price, **Z** to confirm and **Z** again to send the wave. Release each key before the next press.
 
 To start the campaign immediately, tap **X** on the empty left pad instead. Look for **PIER 01** and eleven coins. [Bring the fleet home](06-fleet.md) has the wave chart and a build for each shore.
 
 ## Set up Practice
 
-On Welcome choose **Tidewatch · Tower defense** beside **Walkthroughs**. Check the folder name and choose **Create course**. This works offline without the optional download. You get **Practice**, **Imports** and a private **Course library**. Your Red Suns work stays in its own folder.
+On Welcome, choose **Tidewatch** beside **Walkthroughs**, then **Set up Tidewatch**. You can also use the arrows beside the two game names. Click the lighthouse to see all seven lessons. Check the folder name and choose **Create course**. This works offline without the optional download. You get **Practice**, **Imports** and a private **Course library**. Your Red Suns work stays in its own folder.
 
-After setup, use **Open folder → Tidewatch · Tower defense → Practice** to return. Choose **Play a fresh copy** to experiment without changing Practice. Every play copy gets its own folder.
+After setup, use **Open folder → Tidewatch → Open Practice** to return. Choose **… → Play a fresh copy** beside **Open Practice** for the finished game with a 40-pixel opening gap and two-coin Pierce. Practice starts with a 20-pixel gap and one-coin Pierce. Every play copy gets its own folder.
 
 [Guard the bend](first-wave.md) to compare three outcomes before editing. To scout immediately, press **Left** on the empty starting pad. Use **Left / Right** to change opponents, **X** to switch defenses, **Z** to play or retry and **Up** to return to the shop between fights. Press **Down** in a preview to spend eleven coins on your own towers, upgrades and items. Press **Right** at **START** to open the pack.
+
+![Switch to Tidewatch, open the lesson list, create Practice and start the game with Build & Play.](images/welcome.gif)
 
 ## Course
 

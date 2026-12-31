@@ -59,6 +59,8 @@ var Projects = map[string]ui.DialogPrompt{
 	"changeIcon":    {Title: "Change icon", Message: "", Confirm: ""},
 	"copy":          {Title: "Save a project copy", Message: "Copy saved assets and code. Leave the original open.", Confirm: "Save a copy"},
 	"courseName":    {Title: "Course name", Message: "", Confirm: ""},
+	"courseNext":    {Title: "›", Message: "Next tutorial", Confirm: ""},
+	"coursePrev":    {Title: "‹", Message: "Previous tutorial", Confirm: ""},
 	"discard":       {Title: "Discard changes?", Message: "Unsaved edits will be lost if you continue.", Confirm: "Discard changes"},
 	"docs":          {Title: "Documentation", Message: "", Confirm: ""},
 	"downloads":     {Title: "Downloads", Message: "", Confirm: ""},
@@ -107,6 +109,7 @@ var Projects = map[string]ui.DialogPrompt{
 	"recentIcon":    {Title: "Change project icon", Message: "Choose project icon", Confirm: ""},
 	"recover":       {Title: "Recover a checkpoint", Message: "Restore a finished lesson and keep your earlier work.", Confirm: "Open as new practice"},
 	"red":           {Title: "Red Suns", Message: "Make a playable copy from saved work or edit this project’s Go source.", Confirm: "Create and open"},
+	"redChoice":     {Title: "Red Suns", Message: "", Confirm: ""},
 	"release":       {Title: "What’s new", Message: "What’s new in", Confirm: ""},
 	"resume":        {Title: "Resume", Message: "Return to this course and keep all your work.", Confirm: ""},
 	"return":        {Title: "Return to", Message: "", Confirm: ""},
@@ -115,6 +118,7 @@ var Projects = map[string]ui.DialogPrompt{
 	"setup":         {Title: "Set up Red Suns", Message: "Create Practice and Imports with a private Course library.", Confirm: "Create course"},
 	"sounds":        {Title: "Test sounds", Message: "Play all three planets with your five effects.", Confirm: "Sound test"},
 	"start":         {Title: "Start", Message: "", Confirm: ""},
+	"tideChoice":    {Title: "Tidewatch", Message: "", Confirm: ""},
 	"tideLesson1":   {Title: "Lantern Pier · First wave", Message: "", Confirm: ""},
 	"tideLesson2":   {Title: "2 · Choose a tower", Message: "", Confirm: ""},
 	"tideLesson3":   {Title: "3 · Read the next wave", Message: "", Confirm: ""},
@@ -122,11 +126,11 @@ var Projects = map[string]ui.DialogPrompt{
 	"tideLesson5":   {Title: "5 · Pack for a siege", Message: "", Confirm: ""},
 	"tideLesson6":   {Title: "6 · Bring the fleet home", Message: "", Confirm: ""},
 	"tideLesson7":   {Title: "7 · Design a wave in Go", Message: "", Confirm: ""},
+	"tideLessons":   {Title: "Tidewatch", Message: "Defend three shores through 30 waves. Choose a lesson to open in your browser.", Confirm: "TOWER DEFENSE   ·   7 LESSONS"},
 	"tidePlay":      {Title: "Play a fresh copy", Message: "", Confirm: ""},
 	"tideRecover":   {Title: "Recover Tidewatch", Message: "Choose a lesson and keep your previous work.", Confirm: "Open as new practice"},
 	"tideSetup":     {Title: "Set up Tidewatch", Message: "Create a playable Practice project and Imports with a private Course library.", Confirm: "Create course"},
 	"tideTools":     {Title: "Tidewatch projects", Message: "", Confirm: ""},
-	"tidewatch":     {Title: "Tidewatch · Tower defense", Message: "Defend Lantern Pier with one Bolt.", Confirm: ""},
 	"tools":         {Title: "Red Suns projects", Message: "Imports, checkpoints and course setup", Confirm: "Open Practice"},
 	"vscode":        {Title: "Open in VS Code", Message: "Edit the Go rules for this project in VS Code.", Confirm: ""},
 }
@@ -185,6 +189,15 @@ var LessonPages = [...]string{
 	"05-entities.html",
 	"06-sounds.html",
 	"from-editor-to-go.html",
+}
+var TideLessonPages = [...]string{
+	"tidewatch-01-pier.html",
+	"tidewatch-02-towers.html",
+	"tidewatch-03-enemies.html",
+	"tidewatch-04-upgrades.html",
+	"tidewatch-05-items.html",
+	"tidewatch-06-fleet.html",
+	"tidewatch-07-opening.html",
 }
 var Welcome = struct{ Base, Card, Line, Primary, Ink, Course, Purple, Green, Teal, Plum, Blue color.RGBA }{
 	Base:    color.RGBA{R: 16, G: 21, B: 33, A: 255},

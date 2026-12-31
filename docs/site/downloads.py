@@ -38,12 +38,13 @@ def render_install(doc, project):
         notice = doc.select_one(".notice")
         notice.string = f"SMS Engine {VERSION} · "
         link = doc.new_tag("a", href=BASE + "SHA256SUMS")
-        link.string = "SHA-256 checksums for all downloads"
+        link.string = "SHA-256 checksums for release files"
         notice.append(link)
-        doc.select_one("#play-first a[download]")["href"] = BASE + ARCHIVE
+        red = doc.select_one(f'#play-first a[download][href="{ARCHIVE}"]')
+        red["href"] = BASE + ARCHIVE
         label = doc.new_tag("code")
         label.string = "SHA-256  " + verified[ARCHIVE]
-        doc.select_one("#play-first .links").insert_after(label)
+        red.parent.insert_after(label)
     packages = doc.select(".packages code")
     if {node.text for node in packages} != PACKAGES:
         raise ValueError("Install page and release targets differ")

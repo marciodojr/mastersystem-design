@@ -3,8 +3,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
+import build
 import downloads
 
 
@@ -36,6 +38,22 @@ class TestDownloads(TestCase):
                          [downloads.BASE + self.package.name, downloads.BASE + self.bundle.name])
         self.assertEqual(doc.select_one(".packages").get_text().count("Unavailable"), 3)
         self.assertIn(sha256(self.package.read_bytes()).hexdigest(), doc.get_text())
+
+    def test_both_editable_games_have_distinct_downloads(self):
+        doc = self.render()
+        links = {a["href"] for a in doc.select("#play-first a[download]")}
+        self.assertEqual(links, {downloads.BASE + downloads.ARCHIVE, "tidewatch-complete-game.zip"})
+
+    def test_tidewatch_includes_the_last_lesson(self):
+        with patch.object(build, "OUTPUT", self.root):
+            build.package_game(build.TIDE)
+        with ZipFile(self.root / build.TIDE.archive) as archive:
+            for file, checkpoint in (("smsengine.json", "06-fleet.json"),
+                                     ("cmd/opening.go", "07-opening.go.txt")):
+                with self.subTest(file=file):
+                    self.assertEqual(archive.read(f"Tidewatch-complete/{file}"),
+                                     (build.TIDE_CHECKPOINTS / checkpoint).read_bytes())
+            self.assertFalse(any(name.endswith("_test.go") for name in archive.namelist()))
 
     def test_only_linux_has_a_signature_bundle(self):
         self.assertEqual(downloads.SIGNED, {f"smsengine-{downloads.VERSION}-linux-amd64.tar.gz"})

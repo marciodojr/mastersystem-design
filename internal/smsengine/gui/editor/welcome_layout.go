@@ -128,18 +128,29 @@ func (w *workspace) welcomeLayout() welcomeLayout {
 	if len(w.desktop.Recent) > 4 {
 		l.add("recent", boxAt(x+col-100, recentY, 100, 30))
 	}
+	selectorHeight, arrow, red, tide := 32, 34, 88, 99
+	if compact {
+		selectorHeight, arrow, red, tide = 28, 28, 71, 80
+	}
+	ax := l.right.Max.X - 2*arrow - red - tide - 10
+	ay := l.right.Min.Y - 2
+	l.add("coursePrev", boxAt(ax, ay, arrow, selectorHeight))
+	ax += arrow + 4
+	l.add("redChoice", boxAt(ax, ay, red, selectorHeight))
+	ax += red + 2
+	l.add("tideChoice", boxAt(ax, ay, tide, selectorHeight))
+	l.add("courseNext", boxAt(ax+tide+4, ay, arrow, selectorHeight))
 	bx, by, bw, bh := right+24, l.feature.Min.Y+99, 165, 37
 	if compact {
 		bx, by, bw, bh = right+17, l.feature.Min.Y+74, 141, 32
 	}
-	if w.desktop.Course == "" {
+	if w.selectedCourseRoot() == "" {
 		l.add("setup", boxAt(bx, by, bw, bh))
 	} else {
 		l.add("practice", boxAt(bx, by, bw-20, bh))
 		l.add("tools", boxAt(bx+bw-12, by, bh, bh))
 	}
 	l.add("lessons", l.feature)
-	l.add("tidewatch", boxAt(l.right.Max.X-220, l.right.Min.Y, 220, 30))
 	for i, g := range walkthroughs {
 		l.indexed(g.key, i, boxAt(right, l.feature.Max.Y+pad+i*(card+pad), l.feature.Dx(), card))
 	}
@@ -219,11 +230,11 @@ func (w *workspace) welcomePanel() welcomeLayout {
 			list(key, i)
 		}
 	case "lessons":
-		for i := range shell.LessonPages {
+		for i := range h.lessonPages() {
 			list("lessonURL", i)
 		}
 		secondary("playFirst", 125)
-		if w.desktop.Course != "" {
+		if h.courseRoot(w.desktop) != "" {
 			action("tools", 165)
 		} else {
 			action("setup", 165)
@@ -294,9 +305,18 @@ func (h *projectHub) courseLabel(key string) string {
 			return "tideTools"
 		case "recover":
 			return "tideRecover"
+		case "lessons":
+			return "tideLessons"
 		}
 	}
 	return key
+}
+
+func (h *projectHub) lessonPages() []string {
+	if h.tide {
+		return shell.TideLessonPages[:]
+	}
+	return shell.LessonPages[:]
 }
 
 func (h *projectHub) lessonTitle(i int) string {

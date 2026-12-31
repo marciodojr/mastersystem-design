@@ -59,6 +59,13 @@ func (w *workspace) showHub(page string) {
 	w.showCourseHub(page, false)
 }
 
+func (w *workspace) selectedCourseRoot() string {
+	if w.welcome.tide {
+		return w.desktop.Tidewatch
+	}
+	return w.desktop.Course
+}
+
 func (h *projectHub) courseRoot(d *project.Desktop) string {
 	if h.tide {
 		return d.Tidewatch
@@ -321,17 +328,21 @@ func (w *workspace) hubAction(key string, index int) error {
 				return errors.New(shell.Projects["otherCourse"].Title)
 			}
 			dest := filepath.Join(root, nextProject(root, "Lantern Pier"))
-			if err := tidewatch.Practice(dest, 0); err != nil {
+			if err := tidewatch.Practice(dest, tidewatch.LessonCount); err != nil {
 				return err
 			}
 			return w.openDesktop(dest, false, true, lighthouseIcon)
 		})
 	case "resume", "practice", "imports", "entry":
 		root := h.courseRoot(d)
+		tide := h.tide
+		if h.page == "home" && key == "practice" {
+			root, tide = w.selectedCourseRoot(), w.welcome.tide
+		}
 		if key == "resume" {
 			root = filepath.Join(h.parent, h.name)
 		}
-		if key != "entry" && h.tide != tidewatch.IsCourse(root) {
+		if key != "entry" && tide != tidewatch.IsCourse(root) {
 			w.runProject(func() error { return errors.New(shell.Projects["otherCourse"].Title) })
 			return nil
 		}

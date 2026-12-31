@@ -67,7 +67,16 @@ def exercise(binary, folder):
     run("rom", "build", "-o", rom, game / "smsengine.json")
     if digest(rom) != "e8ae8806efbcf44b1d1dd73584c253d2ba69061e5f91969303f2d36f2b6f8285":
         raise ValueError("Packaged compiler did not reproduce Red Suns")
-    print(f"Verified {len(expected)} library files and Red Suns")
+    tide = ROOT / "romkit/examples/tidewatch"
+    game = folder / "Tidewatch"
+    shutil.copytree(tide / "starter", game, ignore=shutil.ignore_patterns("build"))
+    shutil.copyfile(tide / "checkpoints/06-fleet.json", game / "smsengine.json")
+    shutil.copyfile(tide / "checkpoints/07-opening.go.txt", game / "cmd/opening.go")
+    rom = folder / "tidewatch.sms"
+    run("rom", "build", "-o", rom, game / "smsengine.json")
+    if digest(rom) != "e61c2d0a5d67d54837de52cce3f5a18259824aaf9d47fc5c74f556392d83b6dd":
+        raise ValueError("Packaged compiler did not reproduce Tidewatch")
+    print(f"Verified {len(expected)} library files, Red Suns and Tidewatch")
     return "".join(f"{expected[name]}  {name}\n" for name in sorted(expected))
 
 

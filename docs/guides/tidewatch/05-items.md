@@ -136,6 +136,6 @@ A new tower sells for its full price including upgrades. A carried tower normall
 
 ## Recover the pack
 
-Choose **Open folder → Tidewatch · Tower defense → Recover Tidewatch → 5 · Pack for a siege**. Keep the fresh name and choose **Open as new practice**. Check **Market**, **Net cast** and the Net offer in the game. The project keeps the earlier pier, Mortar, walk and badges. The coins and inventory belong to the current play session.
+Choose **Open folder → Tidewatch → … → Recover Tidewatch → 5 · Pack for a siege**. Keep the fresh name and choose **Open as new practice**. Check **Market**, **Net cast** and the Net offer in the game. The project keeps the earlier pier, Mortar, walk and badges. The coins and inventory belong to the current play session.
 
 [Next · Bring the fleet home](06-fleet.md) · [Return to Tidewatch](README.md) · [Review the twelve encounters](03-enemies.md#try-all-twelve-encounters)

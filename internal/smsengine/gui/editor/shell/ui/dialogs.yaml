@@ -45,7 +45,11 @@ dialogs:
     icons: {title: Choose a project icon, confirm: Use icon}
     prevIcons: {title: Previous page}
     nextIcons: {title: Next page}
-    tidewatch: {title: Tidewatch · Tower defense, message: Defend Lantern Pier with one Bolt.}
+    coursePrev: {title: "‹", message: Previous tutorial}
+    courseNext: {title: "›", message: Next tutorial}
+    redChoice: {title: Red Suns}
+    tideChoice: {title: Tidewatch}
+    tideLessons: {title: Tidewatch, message: Defend three shores through 30 waves. Choose a lesson to open in your browser., confirm: TOWER DEFENSE   ·   7 LESSONS}
     tideSetup: {title: Set up Tidewatch, message: Create a playable Practice project and Imports with a private Course library., confirm: Create course}
     tideTools: {title: Tidewatch projects}
     tideRecover: {title: Recover Tidewatch, message: Choose a lesson and keep your previous work., confirm: Open as new practice}
@@ -143,6 +147,7 @@ dialogs:
         message: The website now uses the colors from Welcome. Choose Install for downloads or Tutorials for Escape the Red Suns.
       - title: Signed Linux downloads
         message: Verify Linux with the signature bundle. Windows signing and Apple Developer ID signing for macOS are coming soon.
+    tide_pages: [tidewatch-01-pier, tidewatch-02-towers, tidewatch-03-enemies, tidewatch-04-upgrades, tidewatch-05-items, tidewatch-06-fleet, tidewatch-07-opening]
     pages: [01-palettes, 02-tiles, 03-maps, 04-sprites-and-animations, 05-entities, 06-sounds, from-editor-to-go]
     # Rows and names match shell/welcome/project-icons.png from left to right.
     icons:

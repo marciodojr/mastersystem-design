@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 
-from build import ARCHIVE, COURSES, MARKDOWN, OUTPUT, ROOT, WEBSITE
+from build import COURSES, MARKDOWN, OUTPUT, ROOT, WEBSITE
 from downloads import BASE, PUBLIC, SIGNED, checksums
 
 
@@ -103,10 +103,10 @@ if __name__ == "__main__":
     install = BeautifulSoup((OUTPUT / "install.html").read_text(encoding="utf-8"), "html.parser")
     check_signing_policy(install)
     downloads = {a["href"] for a in install.select(".packages a, #play-first a[download]")}
-    expected_links = {ARCHIVE}
+    expected_links = {game.download for game in COURSES}
     if PUBLIC:
         names = set(checksums(Path(PUBLIC)))
-        expected_links = {BASE + name for name in names}
+        expected_links.update(BASE + name for name in names)
         expected_links.update(BASE + name + ".sigstore.json" for name in names & SIGNED)
     if downloads != expected_links:
         raise ValueError("Missing or unverified Install downloads")
@@ -114,6 +114,8 @@ if __name__ == "__main__":
         expected = {f"{game.folder}/smsengine.json": game.project / "smsengine.json",
                     f"{game.folder}/LICENSE": ROOT / "LICENSE"}
         expected.update({f"{game.folder}/cmd/{p.name}": p for p in (game.project / "cmd").glob("*.go")})
+        for name, path in game.overrides:
+            expected[f"{game.folder}/{name}"] = path
         with ZipFile(OUTPUT / game.archive) as archive:
             if sorted(archive.namelist()) != sorted(expected):
                 raise ValueError(f"Unexpected project files in {game.archive}")

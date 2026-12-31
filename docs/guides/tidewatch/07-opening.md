@@ -109,7 +109,7 @@ Each kill earns one coin. The wider gap delays the last kill. The extra coin you
 
 ## Return to Practice
 
-1. Pause, close the file in your text editor and return to **Open folder → Tidewatch · Tower defense → Practice**. Check the name at the bottom left. Look for your painted Fleet pennant and Skitter's **Patter** walk.
+1. Pause, close the file in your text editor and return to **Open folder → Tidewatch → Open Practice**. Check the name at the bottom left. Look for your painted Fleet pennant and Skitter's **Patter** walk.
 
 ![Pause the seven-coin victory in Long Pier and return through Tidewatch to Practice 06. Skitter still has the Patter animation.](images/07-opening/back.gif)
 
@@ -120,6 +120,6 @@ Each kill earns one coin. The wider gap delays the last kill. The extra coin you
 
 ## Recover the experiment
 
-Choose **Open folder → Tidewatch · Tower defense → Recover Tidewatch → 7 · Design a wave in Go**. Choose **Open as new practice** with an unused name. This moves the Practice shortcut to a fresh project with the Lesson 6 artwork, the **40**-pixel gap and **2**-coin Pierce. Earlier projects stay in **Recent projects**. To start from **20** and **1** again, recover **6 · Bring the fleet home**.
+Choose **Open folder → Tidewatch → … → Recover Tidewatch → 7 · Design a wave in Go**. Choose **Open as new practice** with an unused name. This moves the Practice shortcut to a fresh project with the Lesson 6 artwork, the **40**-pixel gap and **2**-coin Pierce. Earlier projects stay in **Recent projects**. To start from **20** and **1** again, recover **6 · Bring the fleet home**.
 
 [Return to Tidewatch](README.md) · [Try the full campaign](06-fleet.md#start-the-voyage) · [Build and play in SMS Engine](../smsengine-workspace.md)

@@ -136,6 +136,6 @@ After the last Ray falls, look for your pennant on the boats around the flagship
 
 ## Recover the fleet
 
-Choose **Open folder → Tidewatch · Tower defense → Recover Tidewatch → 6 · Bring the fleet home**. Keep the new name and choose **Open as new practice**. Look for the painted boat in Fleet, the three shores and **Homecoming** in Map, and four effects in Sound. Build and press **X** from the empty left pad.
+Choose **Open folder → Tidewatch → … → Recover Tidewatch → 6 · Bring the fleet home**. Keep the new name and choose **Open as new practice**. Look for the painted boat in Fleet, the three shores and **Homecoming** in Map, and four effects in Sound. Build and press **X** from the empty left pad.
 
 [Next · Design a wave in Go](07-opening.md) · [Return to Tidewatch](README.md) · [Review all 18 items](05-items.md#fill-the-other-slots)
