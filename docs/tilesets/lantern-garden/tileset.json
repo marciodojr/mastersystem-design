@@ -1,0 +1,38 @@
+{
+  "id": "lantern-garden",
+  "name": "Lantern Garden",
+  "theme": "Oriental village",
+  "type": "Objects",
+  "companion": "lantern-canal",
+  "tags": ["gate", "moon gate", "lantern", "pavilion", "tiled roof", "koi", "plum", "bamboo", "tea", "garden"],
+  "description": "Frame the moon with a circular opening. Hang lanterns beneath the pavilion roofs and add koi to the canal.",
+  "columns": 16,
+  "rows": 16,
+  "tileSize": 8,
+  "palette": {
+    "name": "Design review",
+    "slot": 0,
+    "colors": [0, 16, 1, 6, 27, 47, 20, 24, 45, 36, 57, 18, 23, 43, 58, 63]
+  },
+  "download": "lantern-garden.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "Lanterns light a round gate between two pavilions. Koi swim near a red bridge under a flowering plum.",
+  "sheetAlt": "A round moon gate, tiled pavilion, flowering plum, lanterns, bamboo, tea table, koi, bonsai and stones.",
+  "groups": [
+    {"id": 1, "name": "Moon gate", "x": 0, "y": 0, "width": 8, "height": 8, "places": [[12, 0]]},
+    {"id": 2, "name": "Tiled pavilion", "x": 8, "y": 0, "width": 8, "height": 8, "places": [[0, 0], [24, 0]]},
+    {"id": 3, "name": "Flowering plum", "x": 0, "y": 8, "width": 6, "height": 6, "places": [[0, 18]]},
+    {"id": 4, "name": "Garden lantern", "x": 6, "y": 8, "width": 2, "height": 4, "places": [[8, 8], [22, 8], [8, 20], [22, 20]]},
+    {"id": 5, "name": "Bamboo", "x": 8, "y": 8, "width": 4, "height": 4, "places": [[0, 8], [28, 8]]},
+    {"id": 6, "name": "Tea table", "x": 12, "y": 8, "width": 4, "height": 4, "places": [[26, 20]]},
+    {"id": 7, "name": "Koi", "x": 8, "y": 12, "width": 4, "height": 2, "places": [[6, 16], [22, 16]]},
+    {"id": 8, "name": "Floating lantern", "x": 12, "y": 12, "width": 2, "height": 2, "places": [[6, 14], [26, 14]]},
+    {"id": 9, "name": "Stone lamp", "x": 14, "y": 12, "width": 2, "height": 4, "places": []},
+    {"id": 10, "name": "Bonsai", "x": 8, "y": 14, "width": 4, "height": 2, "places": []},
+    {"id": 11, "name": "Peony", "x": 12, "y": 14, "width": 2, "height": 2, "places": []},
+    {"id": 12, "name": "Rock garden", "x": 0, "y": 14, "width": 6, "height": 2, "places": [[24, 18]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

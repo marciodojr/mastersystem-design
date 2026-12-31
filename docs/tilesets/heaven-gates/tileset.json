@@ -1,0 +1,35 @@
+{
+  "id": "heaven-gates",
+  "name": "Heaven Gates",
+  "theme": "Heaven",
+  "type": "Objects",
+  "companion": "heaven-ascent",
+  "tags": ["gate", "winged gates", "wing", "harp", "marble pillar", "feather", "sun", "dove", "bell", "trumpet"],
+  "description": "Crown the stairway with a pair of winged gates. Raise pillars on the ledge and rest golden harps on the clouds.",
+  "columns": 16,
+  "rows": 16,
+  "tileSize": 8,
+  "palette": {
+    "name": "Design review",
+    "slot": 0,
+    "colors": [0, 16, 1, 6, 27, 47, 20, 24, 45, 36, 57, 18, 23, 43, 58, 63]
+  },
+  "download": "heaven-gates.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "White wings spread from the golden gates. A pair of harps and pillars stand above the sky bridge.",
+  "sheetAlt": "A gold arch framed by feathered wings, fluted pillar, harp, sun, feather, bell, dove, stars and trumpet.",
+  "groups": [
+    {"id": 1, "name": "Winged gates", "x": 0, "y": 0, "width": 12, "height": 8, "places": [[10, 0]]},
+    {"id": 2, "name": "Fluted pillar", "x": 12, "y": 0, "width": 4, "height": 8, "places": [[2, 0], [26, 0]]},
+    {"id": 3, "name": "Golden harp", "x": 0, "y": 8, "width": 4, "height": 4, "places": [[4, 10], [24, 10]]},
+    {"id": 4, "name": "Sun medallion", "x": 4, "y": 8, "width": 4, "height": 4, "places": []},
+    {"id": 5, "name": "Feather", "x": 8, "y": 8, "width": 4, "height": 4, "places": [[4, 18], [24, 18]]},
+    {"id": 6, "name": "Angel bell", "x": 12, "y": 8, "width": 4, "height": 4, "places": []},
+    {"id": 7, "name": "White dove", "x": 0, "y": 12, "width": 6, "height": 4, "places": []},
+    {"id": 8, "name": "Star cluster", "x": 6, "y": 12, "width": 4, "height": 4, "places": [[8, 18], [20, 18]]},
+    {"id": 9, "name": "Trumpet", "x": 10, "y": 12, "width": 6, "height": 4, "places": []}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

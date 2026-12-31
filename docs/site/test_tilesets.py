@@ -141,6 +141,7 @@ class TestTileSets(TestCase):
             "Medieval village": ("medieval-square", "medieval-mill", "waterwheel"),
             "Viking village": ("viking-fjord", "viking-longship", "longship"),
             "Greek village": ("greek-terraces", "greek-fountain", "fountain"),
+            "Oriental village": ("lantern-canal", "lantern-garden", "moon gate"),
         }
         for terrain, objects, _ in villages.values():
             self.add_sheet(terrain)
@@ -157,6 +158,30 @@ class TestTileSets(TestCase):
                 hits = [c.select_one(".tile-link")["href"] for c in cards if landmark in c["data-search"].lower()]
                 self.assertEqual(hits, [f"tileset-{objects}.html"])
                 self.assertIn(landmark, pages[hits[0]].tbody.get_text().lower())
+
+    def test_gate_search_reaches_each_entrance_and_its_companion(self):
+        gates = {
+            "Medieval village": ("medieval-square", "medieval-mill", "Town gate"),
+            "Oriental village": ("lantern-garden", "lantern-canal", "Moon gate"),
+            "Heaven": ("heaven-gates", "heaven-ascent", "Winged gates"),
+            "Hell": ("furnace-gates", "furnace-descent", "Iron gates"),
+        }
+        for entrance, companion, _ in gates.values():
+            self.add_sheet(entrance)
+            self.add_sheet(companion)
+        pages = self.render()
+        cards = pages["tilesets.html"].select(".tile-card")
+        matches = [c for c in cards if "gate" in c["data-search"].lower()]
+        self.assertCountEqual([c["data-theme"] for c in matches], list(gates))
+        for card in matches:
+            entrance, companion, group = gates[card["data-theme"]]
+            with self.subTest(entrance=entrance):
+                detail = f"tileset-{entrance}.html"
+                other = f"tileset-{companion}.html"
+                self.assertEqual(card.select_one(".tile-link")["href"], detail)
+                self.assertIn(group, pages[detail].tbody.get_text())
+                self.assertEqual(pages[detail].select_one(".pair a")["href"], other)
+                self.assertEqual(pages[other].select_one(".pair a")["href"], detail)
 
     def test_public_build_links_native_file_without_inlining(self):
         with patch.object(tilesets, "PUBLIC", True), patch.object(check, "PUBLIC", True):

@@ -196,6 +196,29 @@ func TestGreekVillage(t *testing.T) {
 		terrainStamp("Courtyard paving", 18, 16, 18), objectStamp("Marble fountain", 14, 10))
 }
 
+func TestOrientalVillage(t *testing.T) {
+	verifyPair(t, loadSheet(t, "lantern-canal", "lantern-garden", 12), "canal", "garden", 16, 118, 324,
+		terrainStamp("Garden wall", 0, 16, 18), terrainStamp("Paver", 8, 10, 12, 14, 16),
+		objectStamp("Moon gate", 0, 8))
+}
+
+func TestHeaven(t *testing.T) {
+	verifyPair(t, loadSheet(t, "heaven-ascent", "heaven-gates", 12), "ascent", "wings", 16, 91, 198,
+		terrainStamp("Clear sky", 0, 10), terrainStamp("Clear sky", 2, 10),
+		terrainStamp("Clear sky", 4, 10), terrainStamp("Clear sky", 6, 10),
+		terrainStamp("Marble ledge", 8, 12), terrainStamp("Gold landing", 8, 14),
+		terrainStamp("Clear sky", 10, 12), terrainStamp("Clear sky", 12, 12),
+		terrainStamp("Marble steps", 10, 14), terrainStamp("Marble steps", 12, 14),
+		objectStamp("Winged gates", 0, 12))
+}
+
+func TestHell(t *testing.T) {
+	verifyPair(t, loadSheet(t, "furnace-descent", "furnace-gates", 12), "descent", "iron", 16, 132, 280,
+		terrainStamp("Furnace wall", 14, 10), terrainStamp("Embers", 20, 10),
+		terrainStamp("Cracked stone", 22, 10), terrainStamp("Threshold", 12, 14),
+		terrainStamp("Ember marker", 12, 18), objectStamp("Iron gates", 14, 12))
+}
+
 func outputDir() string {
 	if dir := os.Getenv("SMS_TILESET_OUTPUT"); dir != "" {
 		return dir
