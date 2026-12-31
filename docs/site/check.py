@@ -1,4 +1,5 @@
-"""Check the generated course against the original Markdown and media."""
+"""Check the generated website against the original guides, downloads and media."""
+from base64 import b64decode
 from filecmp import cmp
 from pathlib import Path
 from struct import unpack
@@ -9,6 +10,7 @@ from bs4 import BeautifulSoup
 
 from build import COURSES, MARKDOWN, OUTPUT, ROOT, WEBSITE, page_url
 from downloads import BASE, PUBLIC, SIGNED, checksums
+from tilesets import read_records, search_terms
 
 
 def check_brand(doc, page):
@@ -17,6 +19,8 @@ def check_brand(doc, page):
         raise ValueError(f"{page.name}: expected one canonical URL at {url}")
     if not doc.select_one('header .brand img[src="icons/icon-32.png"]'):
         raise ValueError(f"{page.name}: missing SMS Engine mark")
+    if not doc.select_one('header nav a[href="tilesets.html"]'):
+        raise ValueError(f"{page.name}: missing Tile Sets navigation")
     if not doc.select_one('footer a[href="install.html#code-signing-policy"]'):
         raise ValueError(f"{page.name}: missing code signing policy link")
 
@@ -89,6 +93,40 @@ def check_png(name, size):
         raise ValueError(f"{name}: expected a {size} PNG")
 
 
+def check_catalog(source):
+    records = read_records(source)
+    catalog = BeautifulSoup((OUTPUT / "tilesets.html").read_text(encoding="utf-8"), "html.parser")
+    cards = catalog.select(".tile-card")
+    expected = {f"tileset-{key}.html" for key in records}
+    if len(cards) != len(records) or {c.select_one(".tile-link")["href"] for c in cards} != expected:
+        raise ValueError("Catalog and Tile Set records differ")
+    if not cmp(OUTPUT / "tilesets/LICENSE.txt", ROOT / "LICENSE", shallow=False):
+        raise ValueError("Missing or incorrect Tile Set license")
+    descriptions = {catalog.select_one('meta[name="description"]')["content"]}
+    for card in cards:
+        name = card.select_one(".tile-link")["href"]
+        key = name.removeprefix("tileset-").removesuffix(".html")
+        record = records[key]
+        doc = BeautifulSoup((OUTPUT / name).read_text(encoding="utf-8"), "html.parser")
+        if card["data-theme"] != record["theme"] or card["data-search"] != search_terms(record):
+            raise ValueError(f"{key}: stale search data")
+        description = doc.select_one('meta[name="description"]')["content"]
+        if description != record["description"] or description in descriptions:
+            raise ValueError(f"{key}: expected a unique sheet description")
+        descriptions.add(description)
+        for tag, field in [(".native", "download"), (".scene", "scene")]:
+            img = doc.select_one(tag)
+            if not img.get("alt") or not cmp(OUTPUT / img["src"], source / key / record[field], shallow=False):
+                raise ValueError(f"{key}: missing description or changed {field} image")
+        for panel in (card, doc):
+            link = panel.select_one("a[download]")
+            if link["href"] != doc.select_one(".native")["src"] or link["download"] != record["download"]:
+                raise ValueError(f"{key}: download must use the native PNG")
+            if not PUBLIC and b64decode(link["data-local"], validate=True) != (OUTPUT / link["href"]).read_bytes():
+                raise ValueError(f"{key}: incorrect offline download")
+    return len(records)
+
+
 def check_lesson(game, source):
     path = OUTPUT / game.page(source.name)
     lesson = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser").select_one("#lesson")
@@ -126,6 +164,8 @@ if __name__ == "__main__":
         urls.add(check_brand(doc, page))
     check_sitemap(urls)
     print(f"Sitemap and robots.txt match {len(urls)} canonical pages.")
+    count = check_catalog(ROOT / "docs/tilesets")
+    print(f"Catalog, search data and {count} Tile Set downloads match the records.")
     install = BeautifulSoup((OUTPUT / "install.html").read_text(encoding="utf-8"), "html.parser")
     check_signing_policy(install)
     downloads = {a["href"] for a in install.select(".packages a, #play-first a[download]")}

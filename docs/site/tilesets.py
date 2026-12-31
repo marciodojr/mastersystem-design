@@ -1,0 +1,158 @@
+"""Render the static Tile Set catalog and its downloadable sheets."""
+from base64 import b64encode
+from copy import deepcopy
+import json
+from pathlib import Path
+import re
+import shutil
+from struct import unpack
+
+from bs4 import BeautifulSoup
+from downloads import PUBLIC
+
+SITE = Path(__file__).resolve().parent
+
+
+def read_records(source):
+    records = {}
+    for path in sorted(source.glob("*/tileset.json")):
+        sheet = json.loads(path.read_text(encoding="utf-8"))
+        key = sheet["id"]
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key) or key != path.parent.name:
+            raise ValueError(f"{path}: expected a unique lowercase ID matching the folder")
+        for field in ("name", "theme", "description", "creator", "sceneAlt", "sheetAlt"):
+            if not sheet[field].strip():
+                raise ValueError(f"{key}: missing {field}")
+        if sheet["type"] not in ("Terrain", "Objects") or sheet["license"] != "MIT":
+            raise ValueError(f"{key}: unexpected sheet type or license")
+        if sheet["tileSize"] != 8 or min(sheet["rows"], sheet["columns"]) < 1:
+            raise ValueError(f"{key}: invalid tile grid")
+        pal = sheet["palette"]
+        if (not pal["name"] or pal["slot"] not in (0, 1) or len(pal["colors"]) != 16
+                or not all(isinstance(v, int) and 0 <= v < 64 for v in pal["colors"])):
+            raise ValueError(f"{key}: invalid SMS palette")
+        for group in sheet.get("groups", []):
+            if not (0 <= group["x"] < group["x"] + group["width"] <= sheet["columns"]
+                    and 0 <= group["y"] < group["y"] + group["height"] <= sheet["rows"]):
+                raise ValueError(f"{key}: group outside the sheet")
+        records[key] = sheet
+    if not records:
+        raise ValueError("No Tile Set records found")
+    return records
+
+
+def copy_art(folder, output, filename, size):
+    if not re.fullmatch(r"[a-z0-9-]+\.png", filename):
+        raise ValueError(f"{folder}: expected a local PNG filename")
+    path = folder / filename
+    with path.open("rb") as f:
+        header = f.read(24)
+    if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or unpack(">II", header[16:]) != size:
+        raise ValueError(f"{path}: expected a {size} PNG")
+    target = Path("tilesets") / folder.name / filename
+    (output / target).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(path, output / target)
+    return target.as_posix()
+
+
+def search_terms(sheet):
+    groups = [group["name"] for group in sheet.get("groups", [])]
+    return " ".join([sheet["name"], sheet["theme"], sheet["type"], *sheet["tags"], *groups])
+
+
+def render_sheet(card, detail, sheet, companion, folder, output):
+    cols, rows = sheet["columns"], sheet["rows"]
+    width, height = cols * 8, rows * 8
+    native = copy_art(folder, output, sheet["download"], (width, height))
+    if not PUBLIC:
+        # File URLs can open a local PNG in the tab even with a download attribute.
+        encoded = b64encode((output / native).read_bytes()).decode("ascii")
+    scene = copy_art(folder, output, sheet["scene"], (256, 192))
+    card["data-theme"] = sheet["theme"]
+    card["data-search"] = search_terms(sheet)
+    card.select_one(".tile-link")["href"] = f'tileset-{sheet["id"]}.html'
+    card.h2.string = detail.h1.string = sheet["name"]
+    detail.select_one(".lead").string = sheet["description"]
+    for panel in (card, detail):
+        panel.select_one(".kicker").string = f'{sheet["theme"]} / {sheet["type"]}'
+        panel.select_one(".dimensions").string = f"{cols} × {rows} tiles · {width} × {height} px"
+        link = panel.select_one(".get-png")
+        link["href"] = native
+        link["download"] = sheet["download"]
+        if not PUBLIC:
+            link["data-local"] = encoded
+        link["aria-label"] = f'Download PNG for {sheet["name"]}'
+    detail.select_one(".scene").attrs.update(src=scene, alt=sheet["sceneAlt"])
+    detail.select_one(".native").attrs.update(src=native, alt=sheet["sheetAlt"], width=width, height=height)
+    # A terrain scene shows the joins. The object sheet shows every available pose.
+    cover = detail.select_one(".scene" if sheet["type"] == "Terrain" else ".native")
+    card.img.attrs.update(src=cover["src"], alt=cover["alt"], loading="lazy")
+    detail.select_one(".credits span").string = sheet["creator"]
+    detail.select_one(".credits a").string = sheet["license"] + " license"
+    if companion:
+        if (sheet["theme"] != companion["theme"] or sheet["type"] == companion["type"]
+                or sheet["palette"] != companion["palette"]):
+            raise ValueError(f'{sheet["id"]}: incompatible companion sheet')
+        pair = detail.select_one(".pair a")
+        pair["href"] = f'tileset-{companion["id"]}.html'
+        pair.string = companion["name"]
+    else:
+        detail.select_one(".pair").decompose()
+
+    palette = sheet["palette"]
+    detail.select_one(".palette").string = f'{palette["name"]} palette · Slot {palette["slot"]}'
+    for index, value in enumerate(palette["colors"]):
+        rgb = tuple((value >> shift & 3) * 85 for shift in (0, 2, 4))
+        label = f"Ink {index:X} · SMS {value:02X}"
+        swatch = detail.new_tag("span", title=label, style=f"background:rgb{rgb}")
+        swatch.string = label
+        detail.select_one(".swatches").append(swatch)
+
+    if not sheet.get("groups"):
+        detail.select_one(".groups").decompose()
+        return
+    for group in sheet["groups"]:
+        row = detail.new_tag("tr")
+        values = [group["name"], f'{group["x"]}–{group["x"] + group["width"] - 1}',
+                  f'{group["y"]}–{group["y"] + group["height"] - 1}']
+        for value in values:
+            cell = detail.new_tag("td")
+            cell.string = value
+            row.append(cell)
+        detail.tbody.append(row)
+    first = sheet["groups"][0]
+    if first.get("places"):
+        x, y = first["places"][0]
+        detail.select_one(".placement").string = (
+            f'To follow the sample map, place the top left of {first["name"]} at column {x}, row {y}.')
+
+
+def pages(shell, source, output):
+    records = read_records(source)
+    markup = BeautifulSoup((SITE / "tilesets.html").read_text(encoding="utf-8"), "html.parser")
+    shell.head.append(shell.new_tag("script", src="tilesets.js", defer=""))
+    shutil.copyfile(SITE / "tilesets.js", output / "tilesets.js")
+    (output / "tilesets").mkdir(exist_ok=True)
+    shutil.copyfile(SITE.parents[1] / "LICENSE", output / "tilesets/LICENSE.txt")
+
+    def page(section):
+        doc = deepcopy(shell)
+        doc.select_one("#tilesets").extend([section, deepcopy(markup.select_one("#import"))])
+        return doc
+
+    catalog = page(markup.select_one("#catalog"))
+    template = catalog.select_one(".tile-card").extract()
+    for name in sorted({s["theme"] for s in records.values()}):
+        option = catalog.new_tag("option", value=name)
+        option.string = name
+        catalog.select_one("#theme").append(option)
+    count = len(records)
+    catalog.select_one("#matches").string = f"{count} Tile Set" + ("s" if count != 1 else "")
+    for sheet in sorted(records.values(), key=lambda s: (s["theme"], s["type"] != "Terrain", s["name"])):
+        key = sheet["id"]
+        card = deepcopy(template)
+        detail = page(deepcopy(markup.select_one("#sheet")))
+        render_sheet(card, detail, sheet, records.get(sheet.get("companion")), source / key, output)
+        catalog.select_one(".tile-grid").append(card)
+        yield f"tileset-{key}.html", detail, sheet["description"]
+    yield "tilesets.html", catalog, "Browse and download free 8 × 8 terrain and object Tile Sets for SMS Engine. Search by theme or object and learn how to import a PNG."

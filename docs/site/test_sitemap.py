@@ -25,7 +25,7 @@ class TestSitemap(TestCase):
         pages = {}
         for name in names:
             doc = BeautifulSoup("<head><title></title></head><h1>Example</h1>", "html.parser")
-            build.add_metadata(doc, name, build.RED)
+            build.add_metadata(doc, name, build.RED.description)
             pages[name] = doc
         build.write_pages(pages)
         canonicals = {doc.select_one('link[rel="canonical"]')["href"] for doc in pages.values()}

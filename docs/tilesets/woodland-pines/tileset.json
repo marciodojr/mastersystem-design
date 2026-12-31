@@ -17,6 +17,8 @@
   "download": "woodland-pines.png",
   "preview": "preview.png",
   "scene": "scene.png",
+  "sceneAlt": "A fox sits under two pines by the bridge, with a berry bush and signpost on the far bank.",
+  "sheetAlt": "Two pine sizes, sitting and walking red foxes, a low bush, stump, signpost and berry bush.",
   "groups": [
     {"id": 1, "name": "Tall pine", "x": 0, "y": 0, "width": 4, "height": 6, "places": [[0, 0], [28, 16]]},
     {"id": 2, "name": "Young pine", "x": 4, "y": 0, "width": 4, "height": 5, "places": [[4, 1]]},

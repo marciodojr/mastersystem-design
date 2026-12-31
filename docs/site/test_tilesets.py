@@ -1,0 +1,103 @@
+import json
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+import build
+import check
+import tilesets
+
+
+class TestTileSets(TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.source = Path(folder.name) / "source"
+        self.site = Path(folder.name) / "site"
+        self.site.mkdir()
+        self.add_sheet("woodland-crossing")
+        for module in (build, check):
+            output = patch.object(module, "OUTPUT", self.site)
+            output.start()
+            self.addCleanup(output.stop)
+
+    def add_sheet(self, name):
+        shutil.copytree(build.ROOT / "docs/tilesets" / name, self.source / name)
+
+    def render(self):
+        layout = (build.SITE / "layout.html").read_text(encoding="utf-8")
+        pages = {}
+        for name, doc, description in tilesets.pages(build.template(layout, "tilesets"), self.source, self.site):
+            build.add_metadata(doc, name, description)
+            pages[name] = doc
+        build.write_pages(pages)
+        check.check_sitemap({build.page_url(name) for name in pages})
+        check.check_catalog(self.source)
+        return pages
+
+    def test_new_record_adds_search_detail_partner_and_sitemap(self):
+        first = "tileset-woodland-crossing.html"
+        other = "tileset-woodland-pines.html"
+        pages = self.render()
+        self.assertEqual(set(pages), {"tilesets.html", first})
+        self.assertFalse(pages[first].select(".pair"))
+        self.assertIn("bridge", pages["tilesets.html"].select_one(".tile-card")["data-search"])
+        self.add_sheet("woodland-pines")
+        pages = self.render()
+        self.assertEqual(set(pages), {"tilesets.html", first, other})
+        self.assertEqual(pages[first].select_one(".pair a")["href"], other)
+        self.assertEqual(pages[other].select_one(".pair a")["href"], first)
+        catalog = pages["tilesets.html"]
+        self.assertEqual([tag["value"] for tag in catalog.select("#theme option")], ["", "Woodland"])
+        self.assertIn("Walking fox", catalog.select(".tile-card")[1]["data-search"])
+        self.assertEqual(len(pages[other].select("tbody tr")), 8)
+        self.assertEqual(len(pages[other].select(".swatches span")), 16)
+        self.assertTrue(pages[other].select_one('a[href="#import"]'))
+        self.assertTrue(pages[other].select_one('a[href="tilesets.html"].back'))
+        self.assertTrue(catalog.select_one("#filters").has_attr("hidden"))
+        for card in catalog.select(".tile-card"):
+            self.assertFalse(card.has_attr("hidden"))
+            self.assertTrue(card.select_one("a[download][href]"))
+        shutil.rmtree(self.source / "woodland-pines")
+        self.render()
+        self.assertFalse((self.site / other).exists())
+
+    def test_another_theme_and_escaped_metadata(self):
+        self.add_sheet("woodland-pines")
+        record = self.source / "woodland-pines/tileset.json"
+        data = json.loads(record.read_text(encoding="utf-8"))
+        data.update(theme="Snow village", name="Pines & <snow>", companion=None)
+        record.write_text(json.dumps(data), encoding="utf-8")
+        first = self.source / "woodland-crossing/tileset.json"
+        data = json.loads(first.read_text(encoding="utf-8"))
+        data.pop("companion")
+        first.write_text(json.dumps(data), encoding="utf-8")
+        pages = self.render()
+        options = pages["tilesets.html"].select("#theme option")
+        self.assertEqual([tag["value"] for tag in options], ["", "Snow village", "Woodland"])
+        self.assertIn("Pines &amp; &lt;snow&gt;", str(pages["tilesets.html"]))
+
+    def test_reject_invalid_art_or_paths(self):
+        record = self.source / "woodland-crossing/tileset.json"
+        data = json.loads(record.read_text(encoding="utf-8"))
+        for change in ({"id": "../index"}, {"download": "../scene.png"}, {"download": "preview.png"},
+                       {"columns": 17}, {"sheetAlt": ""}, {"tileSize": 16}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                record.write_text(json.dumps(data | change), encoding="utf-8")
+                self.render()
+
+    def test_public_build_links_native_file_without_inlining(self):
+        with patch.object(tilesets, "PUBLIC", True), patch.object(check, "PUBLIC", True):
+            pages = self.render()
+            for page in pages.values():
+                link = page.select_one("a[download]")
+                self.assertNotIn("data-local", link.attrs)
+                self.assertEqual(link["href"], "tilesets/woodland-crossing/woodland-crossing.png")
+
+    def test_reject_changed_download(self):
+        self.render()
+        (self.site / "tilesets/woodland-crossing/woodland-crossing.png").write_bytes(b"wrong PNG")
+        with self.assertRaisesRegex(ValueError, "changed download"):
+            check.check_catalog(self.source)

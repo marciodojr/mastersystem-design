@@ -1,4 +1,4 @@
-"""Build the course website from each game’s Markdown guide."""
+"""Build the SMS Engine website from the game guides and Tile Set records."""
 from dataclasses import dataclass
 import json
 import os
@@ -12,6 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from bs4 import BeautifulSoup
 from downloads import RED_ARCHIVE, TIDE_ARCHIVE, VERSION, project_link, render_install
 from markdown_it import MarkdownIt
+import tilesets
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parents[1]
@@ -202,18 +203,18 @@ def page_url(name):
     return WEBSITE if name == "index.html" else WEBSITE + quote(name)
 
 
-def add_metadata(doc, name, game):
+def add_metadata(doc, name, description):
     canonical = page_url(name)
     heading = doc.h1.get_text()
     title = heading if "SMS Engine" in heading else heading + " · SMS Engine"
     if name == "index.html":
         title = "SMS Engine · " + heading.rstrip(".")
+    elif name == "tilesets.html":
+        title = "Master System Tile Sets · SMS Engine"
+    elif name.startswith("tileset-"):
+        title = heading + " Tile Set · SMS Engine"
     doc.title.string = title
     doc.head.append(doc.new_tag("link", rel="canonical", href=canonical))
-    description = {
-        "index.html": "Draw, build and play Master System games in one desktop editor and emulator.",
-        "install.html": "Download SMS Engine for Windows, macOS or Linux and try the complete Escape the Red Suns game.",
-    }.get(name, game.description)
 
     def meta(key, value):
         attr = "property" if key.startswith("og:") else "name"
@@ -297,7 +298,13 @@ def main():
     layout = (SITE / "layout.html").read_text(encoding="utf-8")
     pages = {f"{key}.html": template(layout, key) for key in ("index", "install")}
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    owners = {}
+    descriptions = {
+        "index.html": "Draw, build and play Master System games in one desktop editor and emulator.",
+        "install.html": "Download SMS Engine for Windows, macOS or Linux and try the complete Escape the Red Suns game.",
+    }
+    for name, doc, description in tilesets.pages(template(layout, "tilesets"), ROOT / "docs/tilesets", OUTPUT):
+        pages[name] = doc
+        descriptions[name] = description
     for game in COURSES:
         guides, course = read_course(game)
         if game == RED:
@@ -305,7 +312,7 @@ def main():
         for name, lesson in guides.items():
             if name in pages:
                 raise ValueError(f"Duplicate course URL: {name}")
-            owners[name] = game
+            descriptions[name] = game.description
             pages[name] = template(layout, "tutorials")
             add_lesson(pages[name], lesson, name, course, game)
         for folder in ("images", "audio"):
@@ -319,7 +326,7 @@ def main():
     shutil.copyfile(ROOT / "docs/images/frontend/map-1160.png", OUTPUT / "map-1160.png")
     check_links(pages)
     for name, doc in pages.items():
-        add_metadata(doc, name, owners.get(name, RED))
+        add_metadata(doc, name, descriptions[name])
     write_pages(pages)
     print(f"Built and checked {len(pages)} pages. Open {OUTPUT / 'index.html'}")
 

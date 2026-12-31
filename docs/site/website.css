@@ -163,3 +163,83 @@ footer { padding-block: 22px; border-top: 1px solid var(--rule); color: var(--mu
 }
 .packages a, .packages code, #play-first code { overflow-wrap: anywhere }
 .packages a, #play-first code { display: block; margin-top: 14px }
+
+/* Tile Sets */
+#tilesets [hidden] { display: none }
+#tilesets img { image-rendering: pixelated }
+#tilesets h1 { margin: 0 0 12px }
+#tilesets h2 { font-size: clamp(25px, 2.3vw, 32px) }
+#tilesets .kicker { color: var(--course) }
+.catalog-head, .results-summary, .guide-link, .get-png { display: flex; align-items: center; gap: 10px }
+.catalog-head, .results-summary { justify-content: space-between }
+.catalog-head { align-items: end; flex-wrap: wrap; gap: 20px }
+#catalog svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2; fill: none }
+#filters { display: grid; grid-template-columns: 1fr minmax(210px, 24%); gap: 16px; margin-top: 32px }
+.tile-query { display: flex; align-items: center; position: relative; min-width: 0 }
+.tile-query svg { position: absolute; left: 16px; color: var(--muted); pointer-events: none }
+#filters :is(input, select) {
+  width: 100%; border: 1px solid var(--border); border-radius: 5px; background: var(--card);
+  padding: 13px 16px; color: var(--text); font: inherit; min-width: 0;
+}
+#filters input { padding-left: 50px }
+#filters input::placeholder { color: var(--muted); opacity: 1 }
+#filters select, #clear { cursor: pointer }
+.results-summary { min-height: 60px; color: var(--muted); font-size: 15px; font-weight: 600 }
+#clear { background: transparent; border: none; padding: 8px 0; font: inherit; color: var(--primary); text-decoration: underline; text-underline-offset: .25em }
+#no-matches { padding: 42px 0; text-align: center; background: var(--card) }
+.tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px }
+.tile-card { background: var(--card); border: 1px solid var(--rule); border-radius: 7px; position: relative }
+.tile-card:hover, .tile-card:focus-within { border-color: var(--primary) }
+.tile-card .tile-link { color: inherit; text-decoration: none; display: block; border-radius: inherit }
+.tile-card .cover { aspect-ratio: 2; object-fit: cover; border-radius: 6px 6px 0 0; background: var(--canvas) }
+.caption { padding: 22px 190px 24px 24px }
+.caption h2 { margin: 8px 0; overflow-wrap: anywhere }
+.tile-link:hover h2 { color: var(--primary) }
+.dimensions { font-size: 15px; font-weight: 500 }
+.tile-card .get-png {
+  position: absolute; bottom: 26px; right: 24px; padding: 10px 14px; background: var(--blue);
+  text-decoration: none; border: 1px solid var(--border); border-radius: 4px; font-size: 15px;
+}
+.get-png::before { content: '↓'; font: 700 20px/1 monospace }
+.tile-card .get-png:hover { border-color: var(--primary) }
+.sheet-hero, .sheet-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(30px, 6vw, 90px); align-items: center; margin-top: 32px;
+}
+.sheet-info .kicker { margin-bottom: 14px }
+.sheet-info .dimensions { margin-top: 18px; color: var(--text) }
+.sheet-info .credits { margin-top: 18px; font-size: 14px }
+.sheet-hero img { box-shadow: 8px 8px 0 var(--card) }
+.sheet-hero figure { width: min(100%, 512px); justify-self: end }
+.sheet-layout, #import { padding-top: 34px; margin-top: 54px; border-top: 1px solid var(--rule); align-items: start }
+.sheet-layout h2, #import h2 { margin: 0 0 24px }
+.sheet-layout small { color: var(--muted); font-size: 15px; font-weight: 500; letter-spacing: normal; margin-left: 6px }
+.native, .swatches { width: min(100%, 384px) }
+.palette { margin: 18px 0 10px; color: var(--text); font-size: 16px }
+.swatches { display: flex; overflow: hidden; border: 1px solid var(--border) }
+.swatches span { flex: 1; aspect-ratio: 1; font-size: 0 }
+.groups table { margin-block: 20px }
+.groups strong { color: var(--text) }
+#import ol { max-width: 76ch; padding-left: 24px; margin-bottom: 0 }
+#import li { margin-top: 12px; padding-left: 5px; color: var(--muted) }
+#import li::marker { color: var(--primary); font-weight: 700 }
+#import strong, #import b { color: var(--text) }
+@media (max-width: 1110px) {
+  .caption { padding: 18px 20px }
+  .tile-card .get-png { position: static; width: fit-content; margin: 0 20px 20px }
+}
+@media (max-width: 760px) {
+  header nav { gap: 8px 16px; justify-content: space-between; flex-wrap: wrap; font-size: clamp(14px, 4vw, 17px) }
+  #filters, .tile-grid, .sheet-hero, .sheet-layout { grid-template-columns: minmax(0, 1fr) }
+  #filters { gap: 12px; margin-top: 24px }
+  #filters :is(input, select) { font-size: 16px; padding-right: 8px }
+  .sheet-hero figure { justify-self: start }
+  .tile-grid, .sheet-layout { gap: 34px }
+  .sheet-layout, #import { margin-top: 36px }
+  .groups :is(th, td) { padding: 9px 7px; font-size: 14px }
+}
+@media (max-width: 380px) {
+  header nav { gap: 8px; font-size: 13px }
+  #filters input { padding-left: 34px }
+  .tile-query svg { left: 8px }
+}

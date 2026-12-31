@@ -159,7 +159,10 @@ func TestWoodlandCrossing(t *testing.T) {
 	}
 	p := freshRoom(t, filepath.Join(root, woodland), record.Palette.Name, record.colors)
 	g, set := record.importInto(t, p)
-	bridge := tile.SheetGroup{ID: 1, Name: "Timber bridge", X: 0, Y: 8, Width: 12, Height: 6}
+	if len(record.Groups) != 1 || len(record.Groups[0].Places) != 1 {
+		t.Fatal("expected one bridge group and placement")
+	}
+	bridge := record.Groups[0].SheetGroup
 	g, err := g.WithGroups(set, []tile.SheetGroup{bridge})
 	check(t, err)
 	layers := tilemap.NewLayers()
@@ -172,7 +175,8 @@ func TestWoodlandCrossing(t *testing.T) {
 		}
 		brush.Paint(layers, at, false, func() {})
 	}
-	bridgeArea := image.Rectangle{Max: bridge.Bounds().Size()}.Add(image.Pt(10, 10))
+	anchor := record.Groups[0].Places[0]
+	bridgeArea := image.Rectangle{Max: bridge.Bounds().Size()}.Add(image.Pt(anchor[0], anchor[1]))
 	for y := range 12 {
 		for x := range 16 {
 			point := image.Pt(2*x, 2*y)

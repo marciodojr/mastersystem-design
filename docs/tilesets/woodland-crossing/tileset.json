@@ -17,6 +17,11 @@
   "download": "woodland-crossing.png",
   "preview": "preview.png",
   "scene": "scene.png",
+  "sceneAlt": "A winding path crosses a lily-covered stream on a timber bridge.",
+  "sheetAlt": "Stream and path bends, grassy banks, bridge sections, ripples and flowers.",
+  "groups": [
+    {"id": 1, "name": "Timber bridge", "x": 0, "y": 8, "width": 12, "height": 6, "places": [[10, 10]]}
+  ],
   "creator": "SMS Engine contributors",
   "license": "MIT"
 }
