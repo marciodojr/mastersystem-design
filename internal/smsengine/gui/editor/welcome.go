@@ -21,13 +21,20 @@ func (h *projectHub) welcomePage() bool {
 // of a nested sheet. A successful project switch drops the whole stack.
 func (w *workspace) welcomePush(page string) {
 	parent := w.hub
+	tide := parent.tide || page == "tidewatch"
+	if page == "tidewatch" {
+		page = "tools"
+		if w.desktop.Tidewatch == "" {
+			page = "setup"
+		}
+	}
 	for prev := parent.previous; prev != nil; prev = prev.previous {
-		if prev.page == page {
+		if prev.page == page && prev.tide == tide {
 			w.hub = prev
 			return
 		}
 	}
-	w.showHub(page)
+	w.showCourseHub(page, tide)
 	w.hub.keyboard = parent.keyboard
 	w.hub.previous = parent
 }
@@ -217,7 +224,7 @@ func (w *workspace) welcomeAction(c welcomeControl) error {
 	case "locate", "open":
 		w.welcomePush("open")
 		w.pickFolder()
-	case "new", "setup", "tools", "lessons", "recent", "copy", "recover", "release", "guideTiles", "guideSprite", "guideSound":
+	case "new", "tidewatch", "setup", "tools", "lessons", "recent", "copy", "recover", "release", "guideTiles", "guideSprite", "guideSound":
 		w.welcomePush(c.key)
 		if c.key == "copy" && (w.hasUnsavedChanges() || w.importer.changed()) {
 			w.hub.message = shell.Projects["saveFirst"].Title
@@ -237,7 +244,7 @@ func (w *workspace) welcomeAction(c welcomeControl) error {
 			return nil
 		}
 		return w.hubAction(c.key, c.index)
-	case "entry", "practice", "imports", "resume", "browse", "lesson":
+	case "entry", "tidePlay", "practice", "imports", "resume", "browse", "lesson":
 		return w.hubAction(c.key, c.index)
 	case "read":
 		for _, g := range walkthroughs {

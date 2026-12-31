@@ -6,8 +6,8 @@ from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 
-from build import ARCHIVE, GAME, GUIDE, MARKDOWN, OUTPUT, ROOT, WEBSITE, page_name
-from downloads import BASE, GAME_LINK, PUBLIC, SIGNED, checksums
+from build import ARCHIVE, COURSES, MARKDOWN, OUTPUT, ROOT, WEBSITE
+from downloads import BASE, PUBLIC, SIGNED, checksums
 
 
 def check_brand(doc, page):
@@ -66,8 +66,8 @@ def check_png(name, size):
         raise ValueError(f"{name}: expected a {size} PNG")
 
 
-def check_lesson(source):
-    path = OUTPUT / page_name(source.name)
+def check_lesson(game, source):
+    path = OUTPUT / game.page(source.name)
     lesson = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser").select_one("#lesson")
     original = BeautifulSoup(MARKDOWN.render(source.read_text(encoding="utf-8")), "html.parser")
 
@@ -75,9 +75,9 @@ def check_lesson(source):
         raise ValueError(f"{source.name}: keep shell instructions in the contributor example")
     for a in lesson.select("a[href]"):
         if a["href"].endswith((".json", ".zip", ".go", ".sms")):
-            if source.name != "README.md" or a["href"] != GAME_LINK:
+            if source.name != "README.md" or a["href"] != game.download:
                 raise ValueError(f"{source.name}: unexpected course dependency {a['href']}")
-    if source.name == "README.md" and not lesson.find("a", href=GAME_LINK):
+    if source.name == "README.md" and not lesson.find("a", href=game.download):
         raise ValueError("Play first is missing the complete project download")
 
     # Ignore the website's playback controls when comparing the reader's text.
@@ -91,7 +91,8 @@ def check_lesson(source):
     if len(lesson.select(".recording img")) != len(original.select('img[src$=".gif"]')):
         raise ValueError(f"{source.name}: missing recording controls")
     for attr in ("src", "alt"):
-        if [t[attr] for t in lesson.select("img")] != [t[attr] for t in original.select("img")]:
+        expected = [game.media(t[attr]) if attr == "src" else t[attr] for t in original.select("img")]
+        if [t[attr] for t in lesson.select("img")] != expected:
             raise ValueError(f"{source.name}: image {attr} changed during rendering")
 
 
@@ -109,19 +110,20 @@ if __name__ == "__main__":
         expected_links.update(BASE + name + ".sigstore.json" for name in names & SIGNED)
     if downloads != expected_links:
         raise ValueError("Missing or unverified Install downloads")
-    expected = {"complete-game/smsengine.json": GAME / "smsengine.json",
-                "complete-game/LICENSE": ROOT / "LICENSE"}
-    expected.update({f"complete-game/cmd/{p.name}": p for p in (GAME / "cmd").glob("*.go")})
-    with ZipFile(OUTPUT / ARCHIVE) as archive:
-        if sorted(archive.namelist()) != sorted(expected):
-            raise ValueError("Play first must include exactly the complete game and license")
-        for name, path in expected.items():
-            if archive.read(name) != path.read_bytes():
-                raise ValueError(f"Project file changed in archive: {name}")
-    for source in GUIDE.glob("*.md"):
-        check_lesson(source)
-    for folder in ("images", "audio"):
-        for source in (GUIDE / folder).rglob("*"):
-            if source.is_file() and not cmp(source, OUTPUT / source.relative_to(GUIDE), shallow=False):
-                raise ValueError(f"Media changed during build: {source}")
-    print("Course content and media match the Markdown guide.")
+    for game in COURSES:
+        expected = {f"{game.folder}/smsengine.json": game.project / "smsengine.json",
+                    f"{game.folder}/LICENSE": ROOT / "LICENSE"}
+        expected.update({f"{game.folder}/cmd/{p.name}": p for p in (game.project / "cmd").glob("*.go")})
+        with ZipFile(OUTPUT / game.archive) as archive:
+            if sorted(archive.namelist()) != sorted(expected):
+                raise ValueError(f"Unexpected project files in {game.archive}")
+            for name, path in expected.items():
+                if archive.read(name) != path.read_bytes():
+                    raise ValueError(f"Project file changed in archive: {name}")
+        for source in game.guide.glob("*.md"):
+            check_lesson(game, source)
+        for folder in ("images", "audio"):
+            for source in (game.guide / folder).rglob("*"):
+                if source.is_file() and not cmp(source, OUTPUT / game.media(source.relative_to(game.guide)), shallow=False):
+                    raise ValueError(f"Media changed during build: {source}")
+        print(f"{game.title} content, project and media match the guide.")

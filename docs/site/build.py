@@ -1,4 +1,5 @@
-"""Build the course website from the Red Suns guide."""
+"""Build the course website from each game’s Markdown guide."""
+from dataclasses import dataclass
 import json
 import os
 import re
@@ -13,33 +14,63 @@ from markdown_it import MarkdownIt
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parents[1]
-GUIDE = ROOT / "docs/guides/red-suns"
 OUTPUT = ROOT / "romkit/build/website"
 WEBSITE = "https://omg.xyz.br/"
-GAME = ROOT / "romkit/examples/redsuns/complete-game"
 REVISION = os.environ.get("SITE_REVISION", VERSION)
 REPO = f"https://github.com/marciodojr/mastersystem-design/blob/{REVISION}/"
 MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
 
 
-def package_game():
+@dataclass(frozen=True)
+class Course:
+    title: str
+    guide: Path
+    project: Path
+    archive: str
+    folder: str
+    download_source: str
+    home: str
+    description: str
+    prefix: str = ""
+
+    def page(self, source):
+        if source == "README.md":
+            return self.home
+        return self.prefix + Path(source).with_suffix(".html").name
+
+    def media(self, path):
+        return f"{self.guide.name}/{path}" if self.prefix else str(path)
+
+    @property
+    def download(self):
+        return GAME_LINK if self.archive == ARCHIVE else self.archive
+
+
+RED = Course("Escape the Red Suns", ROOT / "docs/guides/red-suns",
+             ROOT / "romkit/examples/redsuns/complete-game", ARCHIVE, "complete-game",
+             WEBSITE + "install.html#play-first", "tutorials.html",
+             "Build Escape the Red Suns in SMS Engine, from your first palette to a playable Master System game.")
+TIDE = Course("Tidewatch", ROOT / "docs/guides/tidewatch",
+              ROOT / "romkit/examples/tidewatch/starter", "tidewatch-preview.zip", "Tidewatch-preview",
+              "../../../romkit/examples/tidewatch/README.md", "tidewatch.html",
+              "Defend Lantern Pier with a single Bolt in this playable tower defense preview.", "tidewatch-")
+COURSES = (RED, TIDE)
+
+
+def package_game(game):
     # Only the editable workspace and its license belong in the play-first download.
-    manifest = json.loads((GAME / "smsengine.json").read_text(encoding="utf-8"))
+    manifest = json.loads((game.project / "smsengine.json").read_text(encoding="utf-8"))
     files = ["smsengine.json", "cmd/manifest_assets.go", *manifest["sources"]]
-    with ZipFile(OUTPUT / ARCHIVE, "w") as archive:
+    with ZipFile(OUTPUT / game.archive, "w") as archive:
         for name in sorted(files):
-            path = GAME / name
-            if name != "smsengine.json" and (path.parent != GAME / "cmd" or path.suffix != ".go"):
+            path = game.project / name
+            if name != "smsengine.json" and (path.parent != game.project / "cmd" or path.suffix != ".go"):
                 raise ValueError(f"Unexpected game source: {name}")
-            archive.writestr(ZipInfo("complete-game/" + name), path.read_bytes(), ZIP_DEFLATED)
-        archive.writestr(ZipInfo("complete-game/LICENSE"), (ROOT / "LICENSE").read_bytes(), ZIP_DEFLATED)
+            archive.writestr(ZipInfo(f"{game.folder}/{name}"), path.read_bytes(), ZIP_DEFLATED)
+        archive.writestr(ZipInfo(f"{game.folder}/LICENSE"), (ROOT / "LICENSE").read_bytes(), ZIP_DEFLATED)
 
 
-def page_name(source):
-    return "tutorials.html" if source == "README.md" else Path(source).with_suffix(".html").name
-
-
-def read_guide(source):
+def read_guide(game, source):
     doc = BeautifulSoup(MARKDOWN.render(source.read_text(encoding="utf-8")), "html.parser")
     # Match the heading fragments already used by the guide on GitHub.
     ids = set()
@@ -57,33 +88,34 @@ def read_guide(source):
         if a["href"] == WEBSITE + "install.html":
             a["href"] = "install.html"
             continue
-        if a["href"] == WEBSITE + "install.html#play-first":
-            a["href"] = GAME_LINK
-            a["download"] = ARCHIVE
+        if a["href"] == game.download_source:
+            a["href"] = game.download
+            a["download"] = game.archive
             continue
         url = urlsplit(a["href"])
         if url.scheme or not url.path:
             continue
-        target = (GUIDE / unquote(url.path)).resolve()
+        target = (game.guide / unquote(url.path)).resolve()
         if not target.is_file():
             raise ValueError(f"{source.name}: missing {a['href']}")
-        if target.parent == GUIDE and target.suffix == ".md":
-            destination = page_name(target.name)
-        elif target.is_relative_to(GUIDE):
-            continue  # Images and audio keep their subject folders.
+        if target.parent == game.guide and target.suffix == ".md":
+            destination = game.page(target.name)
+        elif target.is_relative_to(game.guide):
+            destination = game.media(target.relative_to(game.guide))
         else:
             destination = REPO + quote(target.relative_to(ROOT).as_posix())
         a["href"] = url._replace(path=destination).geturl()
     return doc
 
 
-def format_lesson(doc):
+def format_lesson(game, doc):
     for table in doc.select("table"):
         table.wrap(doc.new_tag("div", attrs={"class": "table-scroll", "tabindex": 0}))
     for img in doc.select("img"):
-        path = (GUIDE / img["src"]).resolve()
-        if not path.is_relative_to(GUIDE / "images") or not path.is_file():
+        path = (game.guide / img["src"]).resolve()
+        if not path.is_relative_to(game.guide / "images") or not path.is_file():
             raise ValueError(f"Missing course image: {img['src']}")
+        img["src"] = game.media(img["src"])
         img["loading"] = "lazy"
         if not img.get("alt"):
             raise ValueError(f"Missing image description: {img['src']}")
@@ -116,12 +148,18 @@ def template(layout, section):
     return doc
 
 
-def add_lesson(doc, lesson, name, course):
+def add_lesson(doc, lesson, name, course, game):
     def link(label, href):
         a = doc.new_tag("a", href=href)
         a.string = label
         return a
 
+    doc.select_one(".syllabus > summary").string = game.title
+    if game == TIDE:
+        doc.select_one(".source-note").string = "Preview · Play one wave in SMS Engine. No separate Go installation is needed."
+    for other in COURSES:
+        if other != game:
+            doc.select_one("aside").insert(0, link("Switch to " + other.title + " →", other.home))
     for href, label in course.items():
         a = link(label, href)
         if href == name:
@@ -143,15 +181,15 @@ def add_lesson(doc, lesson, name, course):
         step = "Reference"
         parent = next(a["href"] for a in lesson.select("a[href]") if a["href"] in course)
         left = link("← " + course[parent], parent)
-        right = link("Course home →", "tutorials.html")
+        right = link("Course home →", game.home)
     doc.select_one("#step").string = step
     right["class"] = "button"
     doc.select_one("#paging").extend([left, right])
-    format_lesson(lesson)
+    format_lesson(game, lesson)
     doc.select_one("#lesson").append(lesson)
 
 
-def add_metadata(doc, name):
+def add_metadata(doc, name, game):
     canonical = WEBSITE if name == "index.html" else WEBSITE + name
     heading = doc.h1.get_text()
     title = heading if "SMS Engine" in heading else heading + " · SMS Engine"
@@ -162,7 +200,7 @@ def add_metadata(doc, name):
     description = {
         "index.html": "Draw, build and play Master System games in one desktop editor and emulator.",
         "install.html": "Download SMS Engine for Windows, macOS or Linux and try the complete Escape the Red Suns game.",
-    }.get(name, "Build Escape the Red Suns in SMS Engine, from your first palette to a playable Master System game.")
+    }.get(name, game.description)
 
     def meta(key, value):
         attr = "property" if key.startswith("og:") else "name"
@@ -205,36 +243,47 @@ def check_links(pages):
             raise ValueError(f"{name}: broken link to {href}")
 
 
-def main():
-    guides = {page_name(p.name): read_guide(p) for p in sorted(GUIDE.glob("*.md"))}
+def read_course(game):
+    guides = {game.page(p.name): read_guide(game, p) for p in sorted(game.guide.glob("*.md"))}
     # Lesson order and labels come from the course table. Other files are references.
-    course = {"tutorials.html": "Play first"}
-    table = guides["tutorials.html"].select_one("#course + table")
+    course = {game.home: "Play first"}
+    table = guides[game.home].select_one("#course + table")
     rows = table.select("tbody tr")
     for row in rows:
         course[row.td.a["href"]] = row.td.get_text().strip()
     if len(course) != len(rows) + 1 or not course.keys() <= guides.keys():
         raise ValueError("Every course row must link to a distinct lesson")
 
+    return guides, course
+
+
+def main():
     layout = (SITE / "layout.html").read_text(encoding="utf-8")
     pages = {f"{key}.html": template(layout, key) for key in ("index", "install")}
-    pages["index.html"].select_one("#count").string = str(len(course) - 1)
-    for name, lesson in guides.items():
-        pages[name] = template(layout, "tutorials")
-        add_lesson(pages[name], lesson, name, course)
-
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    package_game()
+    owners = {}
+    for game in COURSES:
+        guides, course = read_course(game)
+        if game == RED:
+            pages["index.html"].select_one("#count").string = str(len(course) - 1)
+        for name, lesson in guides.items():
+            if name in pages:
+                raise ValueError(f"Duplicate course URL: {name}")
+            owners[name] = game
+            pages[name] = template(layout, "tutorials")
+            add_lesson(pages[name], lesson, name, course, game)
+        for folder in ("images", "audio"):
+            if (game.guide / folder).is_dir():
+                shutil.copytree(game.guide / folder, OUTPUT / game.media(folder), dirs_exist_ok=True)
+        package_game(game)
     render_install(pages["install.html"], OUTPUT / ARCHIVE)
     shutil.copyfile(SITE / "website.css", OUTPUT / "website.css")
     shutil.copyfile(SITE / "favicon.ico", OUTPUT / "favicon.ico")
     shutil.copytree(SITE / "icons", OUTPUT / "icons", dirs_exist_ok=True)
     shutil.copyfile(ROOT / "docs/images/frontend/map-1160.png", OUTPUT / "map-1160.png")
-    for folder in ("images", "audio"):
-        shutil.copytree(GUIDE / folder, OUTPUT / folder, dirs_exist_ok=True)
     check_links(pages)
     for name, doc in pages.items():
-        add_metadata(doc, name)
+        add_metadata(doc, name, owners.get(name, RED))
         (OUTPUT / name).write_text(str(doc), encoding="utf-8")
     print(f"Built and checked {len(pages)} pages. Open {OUTPUT / 'index.html'}")
 

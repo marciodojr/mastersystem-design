@@ -138,6 +138,7 @@ func (w *workspace) welcomeLayout() welcomeLayout {
 		l.add("tools", boxAt(bx+bw-12, by, bh, bh))
 	}
 	l.add("lessons", l.feature)
+	l.add("tidewatch", boxAt(l.right.Max.X-220, l.right.Min.Y, 220, 30))
 	for i, g := range walkthroughs {
 		l.indexed(g.key, i, boxAt(right, l.feature.Max.Y+pad+i*(card+pad), l.feature.Dx(), card))
 	}
@@ -187,6 +188,9 @@ func (w *workspace) welcomePanel() welcomeLayout {
 	case "recover":
 		if h.lesson == 0 {
 			height = 417
+			if h.tide {
+				height = 178
+			}
 		}
 	case "missing", "leave", "open":
 		height = 226
@@ -206,7 +210,11 @@ func (w *workspace) welcomePanel() welcomeLayout {
 			l.recentProject(i+l.first, boxAt(x, y+69+i*55, 456, 54))
 		}
 	case "tools":
-		for i, key := range []string{"practice", "imports", "recover", "setup", "lessons"} {
+		keys := []string{"practice", "imports", "recover", "setup", "lessons"}
+		if h.tide {
+			keys[4] = "tidePlay"
+		}
+		for i, key := range keys {
 			list(key, i)
 		}
 	case "lessons":
@@ -244,7 +252,11 @@ func (w *workspace) welcomePanel() welcomeLayout {
 		action("locate", 165)
 	case "new", "setup", "recover", "copy", "path":
 		if h.page == "recover" && h.lesson == 0 {
-			for i := range 6 {
+			count := 6
+			if h.tide {
+				count = 1
+			}
+			for i := range count {
 				list("lesson", i)
 			}
 			break
@@ -272,7 +284,25 @@ func (w *workspace) welcomePanel() welcomeLayout {
 	return l
 }
 
-func welcomeLesson(i int) string { return shell.Projects[fmt.Sprintf("lesson%d", i+1)].Title }
+func (h *projectHub) courseLabel(key string) string {
+	if h.tide {
+		switch key {
+		case "setup":
+			return "tideSetup"
+		case "tools":
+			return "tideTools"
+		case "recover":
+			return "tideRecover"
+		case "lesson1":
+			return "tideLesson1"
+		}
+	}
+	return key
+}
+
+func (h *projectHub) lessonTitle(i int) string {
+	return shell.Projects[h.courseLabel(fmt.Sprintf("lesson%d", i+1))].Title
+}
 
 func (w *workspace) displayPath(path string) string {
 	if home := w.welcome.home; home != "" {

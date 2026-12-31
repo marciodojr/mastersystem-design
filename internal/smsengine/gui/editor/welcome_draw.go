@@ -314,7 +314,7 @@ func (p welcomePainter) homeControl(c welcomeControl, hot, focused bool) {
 		}
 		p.surface(r, bg, theme.Border)
 		p.caption(r, icon, title, "", p.size(17, 15), true, fg)
-	case "recent":
+	case "recent", "tidewatch":
 		p.caption(r, "", title, "arrow", 14, false, theme.Focus)
 	case "recentIcon":
 		p.recentIcon(c, active)

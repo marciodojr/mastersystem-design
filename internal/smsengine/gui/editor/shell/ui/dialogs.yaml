@@ -45,6 +45,13 @@ dialogs:
     icons: {title: Choose a project icon, confirm: Use icon}
     prevIcons: {title: Previous page}
     nextIcons: {title: Next page}
+    tidewatch: {title: Tidewatch · Tower defense, message: Defend Lantern Pier with one Bolt.}
+    tideSetup: {title: Set up Tidewatch, message: Create a playable Practice project and Imports with a private Course library., confirm: Create course}
+    tideTools: {title: Tidewatch projects}
+    tideRecover: {title: Recover Tidewatch, message: Keep your work and open a fresh copy of Lantern Pier., confirm: Open as new practice}
+    tideLesson1: {title: Lantern Pier · First wave}
+    tidePlay: {title: Play a fresh copy}
+    otherCourse: {title: Choose the folder for this course.}
     setup: {title: Set up Red Suns, message: Create Practice and Imports with a private Course library., confirm: Create course}
     recent: {title: Recent projects, message: Reopen a saved project.}
     resume: {title: Resume, message: Return to this course and keep all your work.}

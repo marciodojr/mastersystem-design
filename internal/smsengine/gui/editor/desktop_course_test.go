@@ -294,3 +294,146 @@ func TestDesktopOpenInVSCode(t *testing.T) {
 		t.Fatalf("arguments %q, want %q: %v", got, want, err)
 	}
 }
+
+// Start both with the old, Red-Suns-only preferences and with a fresh desktop.
+// Exercise the same Welcome hit targets as the reader, including relaunch.
+func TestCourseIsolation(t *testing.T) {
+	for _, legacy := range []bool{true, false} {
+		name := "fresh"
+		if legacy {
+			name = "upgrade"
+		}
+		t.Run(name, func(t *testing.T) {
+			w := emptyDesktop(t)
+			root := t.TempDir()
+			prefs := w.desktop.Root
+			click := func(key string) { t.Helper(); clickWelcome(t, w, key, 0) }
+			home := func() { w.showHub("home") }
+			openSetup := func(tide bool) {
+				if tide {
+					click("tidewatch")
+				} else {
+					click("setup")
+				}
+				if w.hub.page != "setup" || w.hub.tide != tide {
+					t.Fatal("wrong course setup")
+				}
+			}
+			save := func() {
+				t.Helper()
+				if err := w.save(); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := w.project.Build(); err != nil {
+					t.Fatal(err)
+				}
+			}
+			relaunch := func() {
+				t.Helper()
+				next, err := newWorkspace()
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { next.finish(nil) })
+				if err = next.startDesktop(prefs); err != nil {
+					t.Fatal(err)
+				}
+				w = next
+			}
+			create := func(tide bool) string {
+				t.Helper()
+				openSetup(tide)
+				w.hub.parent = root
+				w.hub.preview()
+				click("create")
+				if w.hub != nil {
+					t.Fatalf("create failed: %s", w.hub.message)
+				}
+				save()
+				dir := w.project.Root
+				if err := os.WriteFile(filepath.Join(w.desktop.Catalog(dir), "private"), []byte(dir), 0644); err != nil {
+					t.Fatal(err)
+				}
+				home()
+				return dir
+			}
+			first := create(!legacy)
+			if legacy {
+				relaunch()
+			}
+			second := create(legacy)
+			red, tide := first, second
+			if !legacy {
+				red, tide = second, first
+			}
+			tools := func(tide bool) {
+				if tide {
+					click("tidewatch")
+				} else {
+					click("tools")
+				}
+			}
+			for _, dir := range []string{tide, red} {
+				relaunch()
+				isTide := dir == tide
+				tools(isTide)
+				click("practice")
+				if w.project.Root != dir || w.palettes.Library.Dir != w.desktop.Catalog(dir) {
+					t.Fatal("wrong practice or catalog after relaunch", dir)
+				}
+				home()
+				tools(isTide)
+				clickWelcome(t, w, "imports", 1)
+				if w.project.Root != filepath.Join(filepath.Dir(dir), "Imports") || w.palettes.Library.Dir != w.desktop.Catalog(dir) {
+					t.Fatal("wrong Imports")
+				}
+				home()
+				tools(isTide)
+				clickWelcome(t, w, "setup", 3)
+				other := red
+				if !isTide {
+					other = tide
+				}
+				w.hub.name = filepath.Base(filepath.Dir(other))
+				w.hub.preview()
+				if w.hub.resume || w.createProject() == nil {
+					t.Fatal("accepted the other course's root")
+				}
+				home()
+				tools(isTide)
+				clickWelcome(t, w, "recover", 2)
+				click("lesson")
+				click("create")
+				if w.hub != nil || w.project.Root != filepath.Join(filepath.Dir(dir), "Practice 01") {
+					t.Fatal("wrong recovery", w.project.Root)
+				}
+				save()
+				if isTide {
+					home()
+					tools(true)
+					clickWelcome(t, w, "tidePlay", 4)
+					if w.Tab != shell.PlayTab || w.project.Root != filepath.Join(filepath.Dir(dir), "Lantern Pier") {
+						t.Fatal("wrong play copy")
+					}
+				}
+			}
+			relaunch()
+			for _, dir := range []string{red, tide} {
+				root := filepath.Dir(dir)
+				if w.desktop.Practice[root] != filepath.Join(root, "Practice 01") {
+					t.Fatal("recovery shortcut lost")
+				}
+				data, err := os.ReadFile(filepath.Join(w.desktop.Catalog(dir), "private"))
+				if err != nil || string(data) != dir {
+					t.Fatal("publication lost", err)
+				}
+				if _, err = project.Existing(dir); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if w.desktop.Course != filepath.Dir(red) || w.desktop.Tidewatch != filepath.Dir(tide) {
+				t.Fatal("course shortcuts crossed")
+			}
+		})
+	}
+}
