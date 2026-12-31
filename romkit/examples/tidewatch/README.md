@@ -29,6 +29,12 @@ Press **Up** before the last sequence to try the storm. The slowed column turns 
 
 [Lesson 2](../../../docs/guides/tidewatch/02-towers.md) draws the Mortar and its range marker. Try **Z, Left, Z** to buy a Drum. Press **Left, Z** to open the bend shop. Four coins remain, so the six-coin Bolt is too expensive. Tap **Right, Right, Z** for Frost and **Z** to begin. Find the saved art in [the second checkpoint](checkpoints/02-towers.json).
 
+## Scout twelve enemies
+
+[Lesson 3](../../../docs/guides/tidewatch/03-enemies.md) changes Skitter’s graphic to Patter in [the third checkpoint](checkpoints/03-enemies.json). The [walk reader](starter/cmd/walk.go) takes two looping, single-part poses and their durations from the entity just before the first plank. Keep the spawn at (1,14). The game displays **CHECK WALK** if the graphic is a still pose or the walk does not fit the lesson.
+
+On an empty pier tap **Left** from the first pad. Use **Left** and **Right** to scout each group. Press **X** to compare the loan with a plain Bolt, **Z** to play and **Z** after the result to retry. Tap **Up** in the preview to leave. Each trial has three starting coins. Every kill earns one. The [encounter table](starter/cmd/scout.go) selects the defense and the [enemy rules](starter/cmd/enemies.go) handle movement, armor, healing and splitting. The [replays](../../../docs/milestones/172-read-the-wave.md) compare all 24 plans.
+
 ## Check from a checkout
 
 ```sh

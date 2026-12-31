@@ -102,7 +102,25 @@ func shoot(i uint8) {
 	if support != noTower {
 		cooldown = cooldown - 16
 	}
+	if trial == shellbacks && gear != chisel {
+		return
+	}
+	if linked {
+		if weapon != frost {
+			return
+		}
+		linked = false
+	}
 	hit(i)
+	if trial == brood && i == 0 && !split {
+		hatch()
+		return
+	}
+	if weapon == coil && trial == brood && i == 0 && life[limit-1] != 0 {
+		// The sibling beside this hatchling is closer than any escort.
+		hit(limit - 1)
+		return
+	}
 	if weapon == frost {
 		cold[i] = 28
 	}

@@ -53,7 +53,7 @@ RED = Course("Escape the Red Suns", ROOT / "docs/guides/red-suns",
 TIDE = Course("Tidewatch", ROOT / "docs/guides/tidewatch",
               ROOT / "romkit/examples/tidewatch/starter", "tidewatch-preview.zip", "Tidewatch-preview",
               "../../../romkit/examples/tidewatch/README.md", "tidewatch.html",
-              "Try six towers and defend Lantern Pier in three practice waves.", "tidewatch-")
+              "Try six towers and scout twelve enemies at Lantern Pier.", "tidewatch-")
 COURSES = (RED, TIDE)
 
 
@@ -156,7 +156,7 @@ def add_lesson(doc, lesson, name, course, game):
 
     doc.select_one(".syllabus > summary").string = game.title
     if game == TIDE:
-        doc.select_one(".source-note").string = "Preview · Try three waves in SMS Engine. No separate Go installation is needed."
+        doc.select_one(".source-note").string = "Preview · Scout twelve enemies in SMS Engine. No separate Go installation is needed."
     for other in COURSES:
         if other != game:
             doc.select_one("aside").insert(0, link("Switch to " + other.title + " →", other.home))

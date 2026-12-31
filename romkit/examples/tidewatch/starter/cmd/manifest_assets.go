@@ -17,3 +17,5 @@ const Pier = _smsAssetTypes.Tilemap(3)
 const Route = _smsAssetTypes.Environment(4)
 
 const Markers = _smsAssetTypes.Entities(5)
+
+const Walkers = _smsAssetTypes.Actors(6)

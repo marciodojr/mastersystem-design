@@ -82,13 +82,13 @@ func TestPierCheckpoint(t *testing.T) {
 	// of Towers and colors the center of the last star on Tide pool.
 	want := slices.Clone(art.Tiles)
 	for x := 9; x <= 11; x++ {
-		want[303][3*8+x-8] = 7
-		want[303][4*8+x-8] = 8
+		want[319][3*8+x-8] = 7
+		want[319][4*8+x-8] = 8
 	}
 	for x := 3; x <= 12; x++ {
-		want[304+x/8][4*8+x%8] = 8
+		want[320+x/8][4*8+x%8] = 8
 		if x >= 6 && x <= 9 {
-			want[304+x/8][4*8+x%8] = 7
+			want[320+x/8][4*8+x%8] = 7
 		}
 	}
 	for _, i := range []int{27, 28, 35, 36} {
@@ -96,6 +96,24 @@ func TestPierCheckpoint(t *testing.T) {
 	}
 	if !slices.Equal(painted.Tiles, want) {
 		t.Fatal("unexpected changes to the tower or range marker")
+	}
+	walk := filepath.Join(root, "Practice 03")
+	if err := Practice(walk, 3); err != nil {
+		t.Fatal(err)
+	}
+	changed := read(walk)
+	if !reflect.DeepEqual(changed.Environment, next.Environment) || !reflect.DeepEqual(changed.Tiles, next.Tiles) || !reflect.DeepEqual(changed.Placements, next.Placements) {
+		t.Fatal("editing the walk changed the pier")
+	}
+	actors := changed.ActorLibrary
+	if actors == nil || len(actors.Entities) != 1 || len(actors.Animations) != 2 || len(actors.Sprites) != 4 {
+		t.Fatal("missing poses or animations")
+	}
+	for tick, want := range []int{61, 62, 61} {
+		sprite, ok := actors.Graphic(actors.Entities[0], uint32(8*tick))
+		if !ok || len(sprite.Parts) != 1 || sprite.Parts[0].Tile != want {
+			t.Fatalf("unexpected pose at tick %d: %+v", 8*tick, sprite)
+		}
 	}
 	lib := assetlibrary.Library{Dir: filepath.Join(root, "Course library")}
 	if err = lib.PublishPalette("Dusk coast", pair[0]); err != nil {
@@ -112,7 +130,7 @@ func TestPierCheckpoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(drawing.Catalog.Sheets[0].Groups) != 3 || !slices.Equal(drawing.Tiles, art.Tiles[286:302]) {
+	if len(drawing.Catalog.Sheets[0].Groups) != 3 || !slices.Equal(drawing.Tiles, art.Tiles[302:318]) {
 		t.Fatal("changed sheet or groups")
 	}
 	imports, _, err := read(filepath.Join(root, "Imports")).Graphics()
@@ -124,7 +142,7 @@ func TestPierCheckpoint(t *testing.T) {
 	}
 	drawing.Tiles[0][0] ^= 1
 	again, err := lib.LoadTileSet(browse[0])
-	if err != nil || !slices.Equal(again.Tiles, art.Tiles[286:302]) {
+	if err != nil || !slices.Equal(again.Tiles, art.Tiles[302:318]) {
 		t.Fatal("editing a copy changed the published patterns", err)
 	}
 	first, err := os.ReadFile(filepath.Join(root, "Practice", "build", "game.sms"))

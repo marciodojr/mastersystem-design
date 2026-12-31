@@ -36,6 +36,17 @@ func retry() {
 	spawned = 0
 	remaining = 0
 	chilled = false
+	split = false
+	linked = false
+	spent = false
+	net = 0
+	gear = noGear
+	stride = 0
+	ticks = 0
+	if trial != 0 {
+		equip()
+	}
+
 	for i := uint8(0); i < limit; i++ {
 		distance[i] = 0
 		life[i] = 0
@@ -45,6 +56,9 @@ func retry() {
 
 func spawn() {
 	life[spawned] = 2
+	if trial > runners {
+		birth(spawned)
+	}
 	if storm && spawned == 0 {
 		life[0] = 3
 	}
@@ -58,6 +72,9 @@ func start() {
 	} else if mist {
 		count = 2
 	}
+	if trial != 0 {
+		count = groups[trial]
+	}
 	remaining = count
 	spawn()
 	fighting = true
@@ -67,12 +84,17 @@ func walk() {
 	// The storm slows the whole column together. No escort can catch the
 	// crab, even if the leader is killed on a slow step.
 	clock++
+	animate()
 	if weapon == frost {
 		for i := uint8(0); i < spawned; i++ {
 			if cold[i] != 0 {
 				cold[i]--
 			}
 		}
+	}
+	if trial > runners {
+		march()
+		return
 	}
 	if storm && spawned == limit {
 		chilled = distance[limit-1] >= 10 && distance[limit-1] < 70
@@ -92,14 +114,14 @@ func walk() {
 const shortcut = 136
 
 func enemyX(i, d uint8) uint8 {
-	if mist && i == 0 && d >= shortcut {
+	if ((mist && i == 0) || trial == rays) && d >= shortcut {
 		return 16 + d
 	}
 	return pathX[d]
 }
 
 func enemyY(i, d uint8) uint8 {
-	if mist && i == 0 && d >= shortcut {
+	if ((mist && i == 0) || trial == rays) && d >= shortcut {
 		return 112 - (d - shortcut)
 	}
 	return pathY[d]
@@ -115,7 +137,7 @@ func inRange(d uint8) bool {
 }
 
 func fire() {
-	if tower == noTower || (mist && weapon != flare) {
+	if tower == noTower || ((mist || trial == rays || trial == inklings) && weapon != flare) {
 		return
 	}
 	if cooldown != 0 {
@@ -124,20 +146,29 @@ func fire() {
 	if cooldown != 0 {
 		return
 	}
+	if trial > runners {
+		aim()
+		return
+	}
 	// The leader is always the oldest surviving enemy in range.
 	for i := uint8(0); i < spawned; i++ {
 		d := distance[i]
 		if life[i] == 0 || !inRange(d) {
 			continue
 		}
-		shoot(i)
-		flash = 14
-		sparkX = enemyX(i, d) + 8
-		sparkY = enemyY(i, d)
-		if storm && i == 0 {
-			sparkX = sparkX + 8
-		}
+		strike(i)
 		return
+	}
+}
+
+func strike(i uint8) {
+	d := distance[i]
+	shoot(i)
+	flash = 14
+	sparkX = enemyX(i, d) + 8
+	sparkY = enemyY(i, d)
+	if storm && i == 0 {
+		sparkX = sparkX + 8
 	}
 }
 

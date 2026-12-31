@@ -20,9 +20,13 @@ func IsCourse(root string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
+var checkpoints = [...]string{"", "01-pier", "02-towers", "03-enemies"}
+
+// LessonCount excludes the unedited starter at index zero.
+const LessonCount = len(checkpoints) - 1
+
 // Practice pairs the selected lesson map with its editable game code.
 func Practice(dir string, lesson int) (err error) {
-	checkpoints := [...]string{"", "01-pier", "02-towers"}
 	if lesson < 0 || lesson >= len(checkpoints) {
 		return fmt.Errorf("unknown Tidewatch checkpoint %d", lesson)
 	}

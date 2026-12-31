@@ -42,6 +42,10 @@ func choose(k uint8) {
 		}
 		return
 	}
+	if trial != 0 {
+		browse(k)
+		return
+	}
 	if buying {
 		shop(k)
 		return
@@ -65,6 +69,12 @@ func choose(k uint8) {
 		focus++
 	} else if k == left && focus > straight {
 		focus--
+	} else if k == left && focus == straight && tower == noTower && support == noTower {
+		trial = runners
+		equipped = true
+		storm = false
+		mist = false
+		equip()
 	} else if k == wave {
 		if storm {
 			storm = false
@@ -88,6 +98,12 @@ func main() {
 	n := sms.TileCount(Patterns)
 	for i := uint16(0); i < n; i++ {
 		sms.UploadTile(i, Patterns, i)
+	}
+	if !readWalk() {
+		prompt(walkError)
+		sms.WaitVBlank()
+		sms.ShowDisplay()
+		return
 	}
 	if !readRoute() {
 		sms.WaitVBlank()

@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"fmt"
 	"image"
 	"os"
 	"path/filepath"
@@ -409,18 +410,20 @@ func TestCourseIsolation(t *testing.T) {
 				}
 				save()
 				if isTide {
-					home()
-					tools(true)
-					clickWelcome(t, w, "recover", 2)
-					if title := w.hub.lessonTitle(1); title != "2 · Choose a tower" {
-						t.Fatal("wrong tower lesson", title)
+					for index, title := range []string{"2 · Choose a tower", "3 · Read the next wave"} {
+						home()
+						tools(true)
+						clickWelcome(t, w, "recover", 2)
+						if got := w.hub.lessonTitle(index + 1); got != title {
+							t.Fatal("wrong lesson", got)
+						}
+						clickWelcome(t, w, "lesson", index+1)
+						click("create")
+						if w.hub != nil || w.project.Root != filepath.Join(filepath.Dir(tide), fmt.Sprintf("Practice %02d", index+2)) {
+							t.Fatal("wrong checkpoint", w.project.Root)
+						}
+						save()
 					}
-					clickWelcome(t, w, "lesson", 1)
-					click("create")
-					if w.hub != nil || w.project.Root != filepath.Join(filepath.Dir(tide), "Practice 02") {
-						t.Fatal("wrong tower checkpoint", w.project.Root)
-					}
-					save()
 					home()
 					tools(true)
 					clickWelcome(t, w, "tidePlay", 4)
@@ -434,7 +437,7 @@ func TestCourseIsolation(t *testing.T) {
 				root := filepath.Dir(dir)
 				want := "Practice 01"
 				if dir == tide {
-					want = "Practice 02"
+					want = "Practice 03"
 				}
 				if w.desktop.Practice[root] != filepath.Join(root, want) {
 					t.Fatal("recovery shortcut lost")

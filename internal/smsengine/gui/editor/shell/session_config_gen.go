@@ -117,6 +117,7 @@ var Projects = map[string]ui.DialogPrompt{
 	"start":         {Title: "Start", Message: "", Confirm: ""},
 	"tideLesson1":   {Title: "Lantern Pier · First wave", Message: "", Confirm: ""},
 	"tideLesson2":   {Title: "2 · Choose a tower", Message: "", Confirm: ""},
+	"tideLesson3":   {Title: "3 · Read the next wave", Message: "", Confirm: ""},
 	"tidePlay":      {Title: "Play a fresh copy", Message: "", Confirm: ""},
 	"tideRecover":   {Title: "Recover Tidewatch", Message: "Choose a lesson and keep your previous work.", Confirm: "Open as new practice"},
 	"tideSetup":     {Title: "Set up Tidewatch", Message: "Create a playable Practice project and Imports with a private Course library.", Confirm: "Create course"},

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
@@ -155,15 +156,20 @@ func TestTidewatch(t *testing.T) {
 }
 
 type pierFrame struct {
-	coins, health, tower, buying, finished byte
-	life                                   [5]byte
+	coins, health, tower, buying, finished, remaining byte
+	life                                              [5]byte
 }
 
 // Each letter is a press and release. A ready VBlank per update measures
 // work without idle polling. The machine tests use the real NTSC clock.
 func tidewatchTrace(t *testing.T, rom []byte, keys string) []pierFrame {
 	t.Helper()
-	b := &trackBus{controls: bytes.Repeat([]byte{0xff}, 1200)}
+	return tracePier(t, rom, keys, nil)
+}
+
+func tracePier(t *testing.T, rom []byte, keys string, onFrame func(pierFrame, z80.Memory)) []pierFrame {
+	t.Helper()
+	b := &trackBus{controls: bytes.Repeat([]byte{0xff}, max(1200, 900+len(keys)*20))}
 	buttons := map[rune]byte{'-': 0xff, 'D': 0xfd, 'L': 0xfb, 'R': 0xf7, 'U': 0xfe, 'Z': 0xef, 'X': 0xdf}
 	for k, c := range keys {
 		button, ok := buttons[c]
@@ -198,15 +204,18 @@ func tidewatchTrace(t *testing.T, rom []byte, keys string) []pierFrame {
 			}
 			state := pierFrame{
 				coins: cpu.Memory.Read(0xc000), health: cpu.Memory.Read(0xc002),
-				tower: cpu.Memory.Read(0xc004), buying: cpu.Memory.Read(0xc00c), finished: cpu.Memory.Read(0xc010),
+				tower: cpu.Memory.Read(0xc004), buying: cpu.Memory.Read(0xc00c), finished: cpu.Memory.Read(0xc010), remaining: cpu.Memory.Read(0xc02a),
 			}
 			for i := range state.life {
 				state.life[i] = cpu.Memory.Read(0xc01c + 2*uint16(i))
 			}
+			if onFrame != nil {
+				onFrame(state, cpu.Memory)
+			}
 			trace = append(trace, state)
 		}
 		start, last = ticks, 0
-		if frame == 1150 {
+		if frame == len(b.controls)-50 {
 			t.Logf("%s, peak %d T-states, %d data writes, last at %d, final %+v", keys, peak, writes, peakWrite, trace[len(trace)-1])
 			return trace
 		}

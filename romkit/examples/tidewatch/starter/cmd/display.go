@@ -37,12 +37,15 @@ func prepare() {
 		d := distance[i]
 		px[i] = enemyX(i, d)
 		py[i] = enemyY(i, d)
-		pose[i] = skitter
+		pose[i] = steps[stride]
 		if (chilled || cold[i] != 0) && !quiet {
 			pose[i] = skitter + 2
+			if d&4 != 0 {
+				pose[i]++
+			}
 		}
-		if d&4 != 0 {
-			pose[i]++
+		if trial > runners {
+			enemyPose(i, d)
 		}
 		if mist {
 			pose[i] = 58
@@ -103,7 +106,7 @@ func drawFight() {
 
 // Six 2x2 tower drawings in Bolt and Towers. Keep the signpost and
 // battlefield in the background, leaving the sprites for range corners.
-var base = [6]uint16{bolt, 302, 306, 310, 314, 318}
+var base = [6]uint16{bolt, 318, 322, 326, 330, 334}
 
 func previewShop() {
 	sms.WaitVBlank()
@@ -179,6 +182,10 @@ func plan() {
 	}
 	counters()
 	if !finished {
+		if trial != 0 {
+			preview()
+			return
+		}
 		if buying {
 			previewShop()
 			return
@@ -280,7 +287,7 @@ const (
 )
 
 var names = [6]uint16{confirm, mortarSign, frostSign, coilSign, flareSign, drumSign}
-var signs = [280]uint8{
+var signs = [560]uint8{
 	5, 0, 29, 21, 19, 30, 30, 15, 28, 29, // 4 SKITTERS
 	13, 28, 11, 12, 0, 11, 24, 14, 0, 5, // CRAB AND 4
 	12, 31, 19, 22, 14, 0, 12, 25, 22, 30, // BUILD BOLT
@@ -309,4 +316,32 @@ var signs = [280]uint8{
 	22, 28, 0, 13, 18, 25, 25, 29, 15, 0, // LR CHOOSE
 	28, 11, 35, 0, 0, 0, 19, 24, 21, 0, // RAY   INK
 	26, 19, 13, 21, 0, 30, 25, 33, 15, 28, // PICK TOWER
+	5, 0, 29, 21, 19, 30, 30, 15, 28, 29, // 4 SKITTERS
+	6, 0, 12, 11, 28, 24, 11, 13, 22, 15, // 5 BARNACLE
+	29, 18, 15, 22, 22, 12, 11, 13, 21, 0, // SHELLBACK
+	26, 25, 14, 0, 4, 0, 16, 28, 35, 0, // POD 3 FRY
+	3, 0, 28, 11, 35, 29, 0, 0, 0, 0, // 2 RAYS
+	3, 0, 19, 24, 21, 22, 19, 24, 17, 29, // 2 INKLINGS
+	23, 15, 24, 14, 15, 28, 0, 14, 31, 25, // MENDER DUO
+	2, 0, 13, 25, 31, 28, 19, 15, 28, 0, // 1 COURIER
+	3, 0, 20, 11, 23, 23, 15, 28, 29, 0, // 2 JAMMERS
+	12, 31, 28, 28, 25, 33, 15, 28, 0, 0, // BURROWER
+	3, 0, 22, 15, 15, 13, 18, 15, 29, 0, // 2 LEECHES
+	13, 25, 24, 14, 31, 13, 30, 25, 28, 0, // CONDUCTOR
+	12, 15, 24, 14, 0, 12, 25, 22, 30, 0, // BEND BOLT
+	23, 25, 28, 30, 11, 28, 0, 0, 0, 0, // MORTAR
+	13, 18, 19, 29, 15, 22, 0, 0, 0, 0, // CHISEL
+	13, 25, 19, 22, 0, 0, 0, 0, 0, 0, // COIL
+	16, 22, 11, 28, 15, 0, 0, 0, 0, 0, // FLARE
+	29, 11, 22, 30, 0, 30, 19, 26, 0, 0, // SALT TIP
+	16, 28, 25, 29, 30, 0, 0, 0, 0, 0, // FROST
+	33, 11, 28, 14, 0, 0, 0, 0, 0, 0, // WARD
+	24, 15, 30, 0, 16, 28, 25, 29, 30, 0, // NET FROST
+	26, 22, 11, 35, 0, 0, 0, 0, 0, 0, // PLAY
+	22, 15, 16, 30, 0, 12, 25, 22, 30, 0, // LEFT BOLT
+	22, 28, 0, 29, 13, 25, 31, 30, 0, 0, // LR SCOUT
+	0, 34, 0, 29, 33, 19, 30, 13, 18, 0, // X SWITCH
+	0, 0, 0, 31, 26, 0, 15, 34, 19, 30, // UP EXIT
+	13, 18, 15, 13, 21, 0, 33, 11, 22, 21, // CHECK WALK
+	16, 28, 25, 29, 30, 0, 14, 28, 31, 23, // FROST DRUM
 }

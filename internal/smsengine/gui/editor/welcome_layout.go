@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/romkit/examples/tidewatch"
 )
 
 var walkthroughs = [...]struct {
@@ -189,7 +190,7 @@ func (w *workspace) welcomePanel() welcomeLayout {
 		if h.lesson == 0 {
 			height = 417
 			if h.tide {
-				height = 227
+				height = 129 + 49*tidewatch.LessonCount
 			}
 		}
 	case "missing", "leave", "open":
@@ -254,7 +255,7 @@ func (w *workspace) welcomePanel() welcomeLayout {
 		if h.page == "recover" && h.lesson == 0 {
 			count := 6
 			if h.tide {
-				count = 2
+				count = tidewatch.LessonCount
 			}
 			for i := range count {
 				list("lesson", i)
@@ -293,17 +294,17 @@ func (h *projectHub) courseLabel(key string) string {
 			return "tideTools"
 		case "recover":
 			return "tideRecover"
-		case "lesson1":
-			return "tideLesson1"
-		case "lesson2":
-			return "tideLesson2"
 		}
 	}
 	return key
 }
 
 func (h *projectHub) lessonTitle(i int) string {
-	return shell.Projects[h.courseLabel(fmt.Sprintf("lesson%d", i+1))].Title
+	pattern := "lesson%d"
+	if h.tide {
+		pattern = "tideLesson%d"
+	}
+	return shell.Projects[fmt.Sprintf(pattern, i+1)].Title
 }
 
 func (w *workspace) displayPath(path string) string {
