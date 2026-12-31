@@ -105,6 +105,10 @@ func hit(i uint8) {
 
 func shoot(i uint8) {
 	reload()
+	// The Harbor Crab blocks a head-on shot after lifting its claw.
+	if storm && admiral && i == 0 && tower == straight && distance[i] >= 48 && gunMod != chiselMod && gunMod != breach {
+		return
+	}
 	if trial == shellbacks && gear != chisel && gunMod != chiselMod && gunMod != breach {
 		return
 	}

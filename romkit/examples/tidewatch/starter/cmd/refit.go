@@ -157,10 +157,14 @@ func refitBoard() {
 		return
 	}
 	label(22, 1, moveSign)
-	if focus == send && !continuing {
+	if focus == send && !continuing && stage == 0 {
 		label(22, 11, crabSign)
 	} else {
 		label(22, 11, improveSign)
 	}
-	label(22, 21, scoutBack)
+	if stage != 0 {
+		label(22, 21, leaveFleetSign)
+	} else {
+		label(22, 21, scoutBack)
+	}
 }

@@ -123,6 +123,15 @@ func TestTidewatch(t *testing.T) {
 			if !bytes.Equal(first, m.CompletedFrame().Pixels) {
 				t.Fatal("retry did not restore the board")
 			}
+			if tc.name == "leak" {
+				// Uploading the complete fleet sheet extends the blank interval
+				// at boot. Check the settled board after a warm reset too.
+				m.Reset()
+				advanceRoom(t, m, 0, 100)
+				if !bytes.Equal(first, m.CompletedFrame().Pixels) {
+					t.Fatal("reset did not restore the empty pier")
+				}
+			}
 			if tc.name != "loss" {
 				return
 			}

@@ -2,7 +2,7 @@
 
 **Game design for the [v1.27.0 tutorial](../../roadmaps/v1.27.0.md).** The fleet is coming home through fog. Every ship needs the lighthouse to find the harbor. As the tide recedes, creatures march along exposed causeways to put out the light. Hold each shore for ten waves.
 
-[Play the first wave](../../../romkit/examples/tidewatch/README.md) or check its [measured limits](../../milestones/168-lantern-pier.md). The sections below describe the full campaign target.
+[Play the first wave](../../../romkit/examples/tidewatch/README.md) or check its [measured limits](../../milestones/168-lantern-pier.md). The [campaign lesson](../../guides/tidewatch/06-fleet.md) includes the full wave chart, boss cues and two builds per shore.
 
 ## Play one wave
 
@@ -41,7 +41,7 @@ For the shop exercise, offer a Net and a Lens at the same price. The Net can sto
 
 ## Enemies and campaign
 
-Each shore introduces four regular enemies and one boss. Preview new enemies alone before mixing them with earlier groups. Waves 1–4 teach the four threats, 5–8 combine them, 9 rehearses the counter and 10 brings the boss. That gives **12 regular enemy types and three bosses across 30 waves**.
+Each shore introduces four regular enemies and one boss. Preview new enemies alone before mixing them with earlier groups. Waves 1–4 teach the four threats, 5–8 combine them, 9 rehearses the counter and 10 brings the boss. A mixed wave sends its two groups in sequence with no break for shopping. The second group appears under **THEN** during planning. That gives **12 regular enemy types and three bosses across 30 waves**.
 
 | Shore | Four new threats and counters | Wave 10 |
 |---|---|---|

@@ -21,3 +21,27 @@ const Markers = _smsAssetTypes.Entities(5)
 const Walkers = _smsAssetTypes.Actors(6)
 
 const Cast = _smsAssetTypes.Effect(7)
+
+const Locks = _smsAssetTypes.Tilemap(8)
+
+const LocksFloor = _smsAssetTypes.Environment(9)
+
+const LocksActors = _smsAssetTypes.Entities(10)
+
+const Steps = _smsAssetTypes.Tilemap(11)
+
+const StepsFloor = _smsAssetTypes.Environment(12)
+
+const StepsActors = _smsAssetTypes.Entities(13)
+
+const Harbor = _smsAssetTypes.Tilemap(14)
+
+const HarborFloor = _smsAssetTypes.Environment(15)
+
+const HarborActors = _smsAssetTypes.Entities(16)
+
+const Claw = _smsAssetTypes.Effect(17)
+
+const Ink = _smsAssetTypes.Effect(18)
+
+const Shock = _smsAssetTypes.Effect(19)

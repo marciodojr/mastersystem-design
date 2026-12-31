@@ -15,6 +15,7 @@ const (
 
 var px, py, pose [8]uint8
 var shownCoins, shownHealth uint8
+var fleetHint bool
 
 // Each shot hits immediately. Only the spark travels, so dropping its
 // sprite cannot delay the next shot or change which enemy takes damage.
@@ -63,9 +64,13 @@ func prepare() {
 		}
 	}
 	pose[5] = 0
-	if storm && life[0] != 0 {
+	if (storm || admiral) && life[0] != 0 {
 		pose[0] = crab
 		pose[5] = crab + 1
+		if storm && admiral && distance[0] >= 32 && distance[0] < 124 {
+			pose[0] = 58
+			pose[5] = 59
+		}
 		px[5] = px[0] + 8
 		py[5] = py[0]
 	}
@@ -197,6 +202,15 @@ func plan() {
 		sms.SetSprite(0, 172, 70, pointer)
 	}
 	counters()
+	if !refit {
+		if !finished && trial == 0 && tower == noTower && support == noTower && focus == straight && !buying {
+			fleetHint = true
+			label(19, 1, fleetSign)
+		} else if fleetHint {
+			fleetHint = false
+			label(19, 1, blankSign)
+		}
+	}
 	if !finished {
 		if refit {
 			if shopping {
@@ -229,7 +243,11 @@ func plan() {
 		drawPad(straight, 8)
 		drawPad(bend, 21)
 		if refit {
-			label(1, 18, briefing[trial])
+			if stage != 0 {
+				label(1, 18, waveTitle(stage))
+			} else {
+				label(1, 18, briefing[trial])
+			}
 		} else {
 			if quiet {
 				sms.SetBackgroundTile(22, 28, 0)
@@ -249,6 +267,10 @@ func plan() {
 		if refit {
 			inventory()
 			label(22, 1, blankSign)
+			if stage == 30 && health != 0 {
+				homecoming()
+				return
+			}
 			if health != 0 {
 				label(22, 21, nextWaveSign)
 			}
@@ -370,7 +392,23 @@ const (
 )
 
 var names = [6]uint16{confirm, mortarSign, frostSign, coilSign, flareSign, drumSign}
-var signs = [750]uint16{
+
+const (
+	fleetSign      = 750
+	pierTitle      = 755
+	locksTitle     = 760
+	stepsTitle     = 765
+	crabTitle      = 770
+	queenTitle     = 775
+	eelTitle       = 780
+	flankSign      = 785
+	revealSign     = 790
+	jamSign        = 795
+	thenSign       = 800
+	leaveFleetSign = 805
+)
+
+var signs = [810]uint16{
 	0x0005, 0x151d, 0x1e13, 0x0f1e, 0x1d1c, // 4 SKITTERS
 	0x1c0d, 0x0c0b, 0x0b00, 0x0e18, 0x0500, // CRAB AND 4
 	0x1f0c, 0x1613, 0x000e, 0x190c, 0x1e16, // BUILD BOLT
@@ -521,4 +559,16 @@ var signs = [750]uint16{
 	0x0f18, 0x1e22, 0x1e00, 0x1921, 0x0000, // NEXT TWO
 	0x0000, 0x0000, 0x0000, 0x0000, 0x0000, // Clear a prompt
 	0x0024, 0x0022, 0x1d1f, 0x000f, 0x0000, // Z X USE
+	0x0022, 0x0b0d, 0x1a17, 0x130b, 0x1811, // X CAMPAIGN
+	0x1a00, 0x0f13, 0x001c, 0x0000, 0x0000, //  PIER
+	0x1600, 0x0d19, 0x1d15, 0x0000, 0x0000, //  LOCKS
+	0x1d00, 0x0f1e, 0x1d1a, 0x0000, 0x0000, //  STEPS
+	0x0b12, 0x0c1c, 0x001c, 0x1c0d, 0x0c0b, // HARBR CRAB
+	0x1813, 0x0015, 0x1f1b, 0x0f0f, 0x0018, // INK QUEEN
+	0x1e1d, 0x1c19, 0x0017, 0x0f0f, 0x0016, // STORM EEL
+	0x160d, 0x210b, 0x0000, 0x0f0c, 0x0e18, // CLAW  BEND
+	0x0b0e, 0x151c, 0x1000, 0x0b16, 0x0f1c, // DARK FLARE
+	0x0b14, 0x0017, 0x0000, 0x0b21, 0x0e1c, // JAM   WARD
+	0x121e, 0x180f, 0x0000, 0x0000, 0x0000, // THEN
+	0x180e, 0x0f00, 0x1322, 0x001e, 0x0000, // DN EXIT
 }

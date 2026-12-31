@@ -117,6 +117,10 @@ func sail() {
 	stockGun = gunKit
 	stockDrum = drumKit
 	stockCharm = charm
+	if stage != 0 {
+		nextBattle()
+		return
+	}
 	trial = following(trial)
 	storm = trial == 0
 	if !storm {
@@ -140,8 +144,18 @@ func openPack() {
 	item = castNet
 }
 
+func lastItem() uint8 {
+	if coast == 1 {
+		return rowStart + 1
+	}
+	if coast == 2 {
+		return rowStart + 3
+	}
+	return rowStart + 5
+}
+
 func nextItem() uint8 {
-	if item == rowStart+5 {
+	if item == lastItem() {
 		return rowStart
 	}
 	return item + 1
@@ -225,7 +239,7 @@ func shopPack(k uint8) {
 		item = nextItem()
 	} else if k == left {
 		if item == rowStart {
-			item = rowStart + 5
+			item = lastItem()
 		} else {
 			item--
 		}
@@ -295,9 +309,17 @@ func drawPack() {
 			// Leave a space between full-width names such as CRAB AND 4
 			// and 4 SKITTERS so the two counts cannot run together.
 			label(22, 1, futureSign) // NEXT TWO
-			label(22, 10, briefing[n])
+			if stage != 0 {
+				label(22, 10, waveTitle(stage+1))
+			} else {
+				label(22, 10, briefing[n])
+			}
 			sms.SetBackgroundTile(22, 20, 0)
-			label(22, 21, briefing[following(n)])
+			if stage != 0 {
+				label(22, 21, waveTitle(stage+2))
+			} else {
+				label(22, 21, briefing[following(n)])
+			}
 		} else {
 			category := uint16(supplySign)
 			if rowStart == lens {

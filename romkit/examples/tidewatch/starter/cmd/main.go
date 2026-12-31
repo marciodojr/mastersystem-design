@@ -36,12 +36,24 @@ func key() uint8 {
 }
 
 func choose(k uint8) {
+	if rescued {
+		if k == accept {
+			newFleet()
+		} else if k == back {
+			leaveFleet()
+		}
+		return
+	}
 	if finished {
 		if refit && health != 0 && k == right {
 			sail()
 			return
 		}
 		if k == accept {
+			if stage != 0 {
+				brief()
+				return
+			}
 			retry()
 		}
 		return
@@ -68,6 +80,10 @@ func choose(k uint8) {
 			return
 		}
 		if k == effects {
+			if stage != 0 {
+				leaveFleet()
+				return
+			}
 			continuing = false
 			storm = false
 			trial = returnTrial
@@ -82,7 +98,7 @@ func choose(k uint8) {
 			return
 		}
 		if k == wave {
-			if focus == send && !continuing {
+			if focus == send && !continuing && stage == 0 {
 				storm = !storm
 				trial = returnTrial
 				if storm {
@@ -101,6 +117,10 @@ func choose(k uint8) {
 			openShop()
 		}
 	} else if k == back {
+		if !refit && focus == straight && tower == noTower && support == noTower {
+			newFleet()
+			return
+		}
 		if focus == send {
 			focus = lastPad
 		}

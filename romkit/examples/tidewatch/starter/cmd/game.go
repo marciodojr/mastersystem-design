@@ -23,6 +23,10 @@ var chilled bool
 var supplies [2]uint8
 var gunKit, drumKit, charm uint8
 
+// The voyage advances only after an explicit confirmation. Stage zero is practice.
+var stage, coast, round, reserve uint8
+var admiral, lower, rescued bool
+
 func retry() {
 	coins = budget
 	support = noTower
@@ -71,7 +75,9 @@ func spawn() {
 	if trial > runners {
 		birth(spawned)
 	}
-	if storm && spawned == 0 {
+	if admiral && spawned == 0 {
+		life[0] = 5
+	} else if storm && spawned == 0 {
 		life[0] = 3
 	}
 	spawned++
@@ -87,6 +93,12 @@ func start() {
 	}
 	if trial != 0 {
 		count = groups[trial]
+	}
+	if stage == 20 {
+		count = 3
+	}
+	if stage == 30 {
+		count = 1
 	}
 	remaining = count
 	spawn()
@@ -149,6 +161,9 @@ func enemyX(i, d uint8) uint8 {
 func enemyY(i, d uint8) uint8 {
 	if ((mist && i == 0) || trial == rays) && d >= shortcut {
 		return 112 - (d - shortcut)
+	}
+	if coast >= 2 {
+		return laneY(i, d)
 	}
 	return pathY[d]
 }
@@ -217,6 +232,10 @@ func step() {
 	walk()
 	if health != 0 {
 		fire()
+	}
+	if health != 0 && remaining == 0 && reserve != 0 {
+		reinforcement()
+		return
 	}
 	if health == 0 || remaining == 0 {
 		if health != 0 && interest {

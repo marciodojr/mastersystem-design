@@ -47,6 +47,12 @@ At **START** in refit, press **Right** for the [pack](starter/cmd/pack.go). **Up
 
 With a heart left at the result, **Right** carries the defense to the next scouting group with two extra coins, capped at 75. A carried tower sells for one coin less unless you have the Medal. Selling discards its fitting. **Z** retries from the start of that wave's planning. [Compare the item trials](../../../docs/milestones/174-pack-for-a-siege.md).
 
+## Bring the fleet home
+
+On the empty left pad press **X** for the [campaign](starter/cmd/voyage.go). Spend eleven coins at each new shore. The first four waves introduce its enemies. **THEN** names a second group in the same wave. Tap **Right** at **R NEXT** to continue or **Z** to retry from the planning budget. **Down** in planning leaves the run. At **FLEET HOME**, **Z** starts again and **X** returns to practice.
+
+[Lesson 6](../../../docs/guides/tidewatch/06-fleet.md) paints the pennant in [the sixth checkpoint](checkpoints/06-fleet.json). **Map** contains Lantern Pier, Twin Locks, Storm Steps and a separate Homecoming scene. The pier follows the Solid path you edited in Lesson 1. The other two maps draw the routes defined in `waterways` and `laneY`. To move a junction there, change both the bridge art and the route in Go. See [the two winning strategies, sound cues and timings](../../../docs/milestones/175-bring-the-fleet-home.md).
+
 ## Check from a checkout
 
 ```sh

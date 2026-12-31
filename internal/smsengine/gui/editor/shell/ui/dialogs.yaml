@@ -54,6 +54,7 @@ dialogs:
     tideLesson3: {title: 3 · Read the next wave}
     tideLesson4: {title: 4 · Specialize a tower}
     tideLesson5: {title: 5 · Pack for a siege}
+    tideLesson6: {title: 6 · Bring the fleet home}
     tidePlay: {title: Play a fresh copy}
     otherCourse: {title: Choose the folder for this course.}
     setup: {title: Set up Red Suns, message: Create Practice and Imports with a private Course library., confirm: Create course}

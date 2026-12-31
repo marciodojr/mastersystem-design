@@ -20,7 +20,7 @@ func IsCourse(root string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
-var checkpoints = [...]string{"", "01-pier", "02-towers", "03-enemies", "04-upgrades", "05-items"}
+var checkpoints = [...]string{"", "01-pier", "02-towers", "03-enemies", "04-upgrades", "05-items", "06-fleet"}
 
 // LessonCount excludes the unedited starter at index zero.
 const LessonCount = len(checkpoints) - 1

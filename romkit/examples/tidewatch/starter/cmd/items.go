@@ -109,7 +109,7 @@ func leakCost(i uint8) {
 	}
 	if health != 0 {
 		health--
-		if refit && storm && i == 0 && !braced && health != 0 {
+		if refit && (storm || admiral) && i == 0 && !braced && health != 0 {
 			health--
 		}
 	}

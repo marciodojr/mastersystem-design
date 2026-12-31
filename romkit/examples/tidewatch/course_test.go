@@ -160,8 +160,40 @@ func TestPierCheckpoint(t *testing.T) {
 		{Frames: 9, Updates: []sound.Update{{Channel: 3, Value: 6, Attenuation: 6}}},
 		{Frames: 12, Updates: []sound.Update{{Channel: 3, Value: 6, Attenuation: 12}}},
 	}}
-	if pack.Sound == nil || !reflect.DeepEqual(pack.Sound.Effects, []sound.Effect{cast}) || pack.Effects["Cast"] != cast.Name {
+	if pack.Sound == nil || len(pack.Sound.Effects) != 4 || !reflect.DeepEqual(pack.Sound.Effects[0], cast) || pack.Effects["Cast"] != cast.Name {
 		t.Fatal("unexpected Net cast sound")
+	}
+	fleet := filepath.Join(root, "Practice 06")
+	if err := Practice(fleet, 6); err != nil {
+		t.Fatal(err)
+	}
+	final := read(fleet)
+	if !reflect.DeepEqual(final.Environment, pack.Environment) || !reflect.DeepEqual(final.ActorLibrary, pack.ActorLibrary) ||
+		!reflect.DeepEqual(final.Rooms, pack.Rooms) || !reflect.DeepEqual(final.Sound, pack.Sound) {
+		t.Fatal("painting the fleet changed the course")
+	}
+	for _, i := range []int{5, 6, 7, 13, 14} {
+		want[368][i] = 9
+	}
+	for _, i := range []int{25, 26, 27} {
+		want[368][i] = 8
+	}
+	if !slices.Equal(want, final.Tiles.Tiles) {
+		t.Fatal("unexpected pennant or sail")
+	}
+	if len(final.Rooms) != 3 || final.Rooms[0].Name != "Twin Locks" || final.Rooms[1].Name != "Storm Steps" || final.Rooms[2].Name != "Homecoming" {
+		t.Fatal("missing campaign maps or rescue scene")
+	}
+	for i, name := range []string{"Claw", "Ink", "Shock"} {
+		alarm := final.Sound.Effects[i+1]
+		if final.Effects[name] != alarm.Name || len(alarm.Steps) < 2 {
+			t.Fatal("missing boss cue", name)
+		}
+		for j := 0; j <= i; j++ {
+			if reflect.DeepEqual(final.Sound.Effects[j].Steps, alarm.Steps) {
+				t.Fatal("repeated boss cue", name)
+			}
+		}
 	}
 	lib := assetlibrary.Library{Dir: filepath.Join(root, "Course library")}
 	if err = lib.PublishPalette("Dusk coast", pair[0]); err != nil {
