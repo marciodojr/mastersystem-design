@@ -25,9 +25,14 @@ def read_records(source):
             raise ValueError(f"{path}: duplicate Tile Set ID {key}")
         if key != path.parent.name:
             raise ValueError(f"{path}: expected a unique lowercase ID matching the folder")
-        for field in ("name", "theme", "description", "creator", "license", "download", "scene", "sceneAlt", "sheetAlt"):
+        fields = ["name", "theme", "description", "creator", "license", "download", "scene", "sceneAlt", "sheetAlt"]
+        if "interior" in sheet or "interiorAlt" in sheet:
+            fields.extend(["interior", "interiorAlt"])
+        for field in fields:
             if not isinstance(sheet.get(field), str) or not sheet[field].strip():
                 raise ValueError(f"{key}: missing {field}")
+        if sheet.get("interior") in (sheet["scene"], sheet["download"]):
+            raise ValueError(f"{key}: expected a separate interior PNG")
         if sheet["type"] not in ("Terrain", "Objects") or sheet["license"] != "MIT":
             raise ValueError(f"{key}: unexpected sheet type or license")
         if sheet["tileSize"] != 8 or any(type(sheet.get(k)) is not int or sheet[k] < 1 for k in ("rows", "columns")):
@@ -115,6 +120,16 @@ def render_sheet(card, detail, sheet, companion, folder, output):
     else:
         detail.select_one(".pair").decompose()
 
+    if "interior" in sheet:
+        interior = copy_art(folder, output, sheet["interior"], (256, 192), colors)
+        detail.select_one(".sheet-hero")["class"].append("two-views")
+        detail.select_one(".view-label").string = "Exterior"
+        detail.select_one(".interior").attrs.update(src=interior, alt=sheet["interiorAlt"])
+        if companion:
+            detail.select_one(".credits").insert_before(detail.select_one(".pair").extract())
+    else:
+        detail.select_one(".interior-view").decompose()
+
     detail.select_one(".palette").string = f'{palette["name"]} palette · Slot {palette["slot"]}'
     for index, value in enumerate(palette["colors"]):
         rgb = swatch_rgb(value)
@@ -138,8 +153,11 @@ def render_sheet(card, detail, sheet, companion, folder, output):
     first = sheet["groups"][0]
     if first.get("places"):
         x, y = first["places"][0]
+        where = "the sample map"
+        if "interior" in sheet:
+            where = "both maps" if [x, y] in first.get("interiorPlaces", []) else "the exterior map"
         detail.select_one(".placement").string = (
-            f'To follow the sample map, place the top left of {first["name"]} at column {x}, row {y}.')
+            f'To follow {where}, place the top left of {first["name"]} at column {x}, row {y}.')
 
 
 def import_guide(doc, guide, output):

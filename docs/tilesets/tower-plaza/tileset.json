@@ -1,0 +1,36 @@
+{
+  "id": "tower-plaza",
+  "name": "Skyscraper Plaza",
+  "theme": "Skyscraper",
+  "type": "Terrain",
+  "companion": "tower-lobby",
+  "tags": ["interior", "exterior", "glass", "facade", "façade", "plaza", "steps", "marble floor", "lobby wall", "office", "tower"],
+  "description": "Stack reflective glass panels above the plaza steps. Frame the brass-trimmed entrance with dark lobby walls and gold inlays.",
+  "columns": 16,
+  "rows": 16,
+  "tileSize": 8,
+  "palette": {
+    "name": "Design review",
+    "slot": 0,
+    "colors": [0, 16, 1, 6, 27, 47, 20, 24, 45, 36, 57, 18, 23, 43, 58, 63]
+  },
+  "download": "tower-plaza.png",
+  "preview": "preview.png",
+  "scene": "scene.png",
+  "sceneAlt": "A blue glass façade rises above the central steps and plaza.",
+  "interior": "interior.png",
+  "interiorAlt": "A gold border crosses pale marble to the glass doors of the lobby.",
+  "sheetAlt": "Glass panels, brass-framed doors, blue steps, lobby panels and marble tiles.",
+  "groups": [
+    {"id": 1, "name": "Doorway", "x": 0, "y": 0, "width": 8, "height": 8, "places": [[12, 4]], "interiorPlaces": [[12, 4]]},
+    {"id": 2, "name": "Glass wall", "x": 8, "y": 0, "width": 4, "height": 4, "places": [[0, 0], [4, 0], [8, 0], [12, 0], [16, 0], [20, 0], [24, 0], [28, 0]]},
+    {"id": 3, "name": "Mullion", "x": 12, "y": 0, "width": 2, "height": 2, "places": [[0, 4]]},
+    {"id": 4, "name": "Plaza steps", "x": 14, "y": 2, "width": 2, "height": 2, "places": [[14, 16]]},
+    {"id": 5, "name": "Paving", "x": 12, "y": 2, "width": 2, "height": 2, "places": [[0, 20]]},
+    {"id": 6, "name": "Lobby wall", "x": 0, "y": 8, "width": 2, "height": 8, "places": [], "interiorPlaces": [[0, 4]]},
+    {"id": 7, "name": "Marble floor", "x": 6, "y": 8, "width": 2, "height": 2, "places": [], "interiorPlaces": [[0, 12]]},
+    {"id": 8, "name": "Gold inlay", "x": 8, "y": 8, "width": 2, "height": 2, "places": [], "interiorPlaces": [[10, 12]]}
+  ],
+  "creator": "SMS Engine contributors",
+  "license": "MIT"
+}

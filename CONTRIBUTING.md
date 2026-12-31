@@ -161,13 +161,15 @@ Open **romkit/build/website/index.html**. Rerun the last two commands after edit
 
 ### Check the Tile Set catalog
 
-The [catalog generator](docs/site/tilesets.py) discovers each `docs/tilesets/<id>/tileset.json`. To add a card, detail page and sitemap entry, supply the record and two PNGs. The [catalog tests](docs/site/test_tilesets.py) exercise this with [Station Airlock](docs/tilesets/station-airlock/tileset.json).
+The [catalog generator](docs/site/tilesets.py) discovers each `docs/tilesets/<id>/tileset.json`. To add a card, detail page and sitemap entry, supply the record, native PNG and a sample map. The [catalog tests](docs/site/test_tilesets.py) exercise this with [Station Airlock](docs/tilesets/station-airlock/tileset.json).
 
 1. Choose a unique lowercase ID with letters, digits and hyphens. Create the matching folder under [docs/tilesets](docs/tilesets/). Use [Snow Lane](docs/tilesets/snow-lane/tileset.json) or [Snow Cabins](docs/tilesets/snow-cabins/tileset.json) as a template.
 2. Set `id`, `name`, `theme`, `type` (`Terrain` or `Objects`), a unique `description` and searchable `tags`. Include the creator and MIT license. Keep the license notice with the artwork. Supply `sheetAlt` for the sheet and `sceneAlt` for the assembled map.
 3. Save the native sheet as `<id>.png` and set `download` to that filename. Give its tile counts in `columns` and `rows`, with `tileSize` set to 8. Set `scene` to `scene.png` and include a 256 × 192 map. Use the same 16 SMS colors for both PNGs. Record the palette name, game slot and values in ink order. The build checks every pixel against the swatches, including opacity.
 4. Give each named group an ID and a rectangle in 8 × 8 tiles. Count columns and rows from zero. Set `places` to the top-left map positions of each stamp. An empty list leaves a spare off the map. When a pair is ready, link the two records with reciprocal `companion` IDs and match their theme and palette. A single sheet can omit `companion`.
 5. Run the [preview commands](#preview-the-course-website), including the dependency install for Pillow, and `romkit/build/site-env/bin/python -m unittest discover -s docs/site`. Find the new card by tag, check the group table and compare the downloaded bytes with the source. Confirm `tileset-<id>.html` appears once in the generated sitemap. The page list and search data come from the records.
+
+For two views, follow [Mansion Drive](docs/tilesets/mansion-drive/tileset.json). Keep the exterior in `scene`. Add `interior` with a separate 256 × 192 PNG and describe it in `interiorAlt`. Tag both sheets with “interior” and “exterior”. Check both views with scripting off, then enable it and try both searches under the same theme.
 
 In the extracted preview, open **Tile Sets** and search for “path”. Switch between **Woodland** and **Snow village**. Open a result and return to the catalog. Check that the filters persist. Choose **Clear filters**, search for “airlock” and try a theme with no matches. With JavaScript off, follow each card and save the PNG. See [milestone 183](docs/milestones/183-contrasting-themes.md) for the browser and import checks.
 
@@ -181,7 +183,9 @@ The [Woodland Pines record](docs/tilesets/woodland-pines/tileset.json) defines r
 
 [Seaside](docs/tilesets/seaside-shore/README.md) uses **Design review**. [Desert](docs/tilesets/desert-canyon/README.md) uses **Village daylight**. Keep each terrain group on whole 2 × 2 blocks. Its example placements must agree with the layout. Place objects in whole 8 × 8 tiles. Check the opaque backgrounds against the terrain at each position.
 
-For the worked examples, keep the editable grids, enlarged preview and placement guide alongside the two catalog images. [The Go tests](docs/tilesets/woodland_test.go) import both sheets independently, stamp the advertised groups and check the saved maps. Follow `TestSnowVillage` to add a replay for another pair.
+For [building pairs](docs/tilesets/buildings_test.go), add `interior.txt` alongside `scene.txt` on the terrain sheet. Use `interiorPlaces` for groups stamped inside. Keep the same doorway bounds and placement in both rooms. The generated two-room projects use **Up** to enter and **Down** to return.
+
+For the worked examples, keep the editable grids, enlarged preview and placement guide alongside the catalog images. [The Go tests](docs/tilesets/woodland_test.go) import both sheets independently, stamp the advertised groups and check the saved maps. Follow `TestSnowVillage` to add a replay for another pair.
 
 Run `CGO_ENABLED=0 go test -count=1 -v ./docs/tilesets` to check the native downloads, previews, saved sheets, bridge lengths and combined scenes. After editing the source grids, append `-redraw-tilesets` to regenerate all example PNGs or `-redraw-woodland` for Woodland alone. Review them at native size and rerun without the flag. See the [bridge](docs/milestones/179-woodland-crossing.md#repeat-the-checks), [outdoor](docs/milestones/182-outdoor-themes.md#repeat-the-checks) and [contrasting theme](docs/milestones/183-contrasting-themes.md#repeat-the-checks) replays before changing the recorded cartridge results.
 

@@ -469,8 +469,22 @@ Use **Clear filters** before switching themes. Search for “path” to find bot
 | Snow village | path, lantern, snowman | [Snow Lane](tilesets/snow-lane/README.md) | [Snow Cabins](tilesets/snow-cabins/README.md) | Design review |
 | Underground | trestle, minecart, crystal | [Mine Rails](tilesets/mine-rails/README.md) | [Mine Carts](tilesets/mine-carts/README.md) | Village daylight |
 | Space station | airlock, robot, shuttle | [Station Airlock](tilesets/station-airlock/README.md) | [Station Cargo](tilesets/station-cargo/README.md) | Classic |
+| Deep ocean | reef, shipwreck | [Ocean Reef](tilesets/ocean-reef/README.md) | [Ocean Wreck](tilesets/ocean-wreck/README.md) | Design review |
+| Lava caves | basalt, vent | [Lava Crossing](tilesets/lava-crossing/README.md) | [Lava Vents](tilesets/lava-vents/README.md) | Village daylight |
+| Metropolis | railway, train | [Metro Junction](tilesets/metro-junction/README.md) | [Metro Express](tilesets/metro-express/README.md) | Design review |
+| Medieval village | cobbles, waterwheel | [Medieval Square](tilesets/medieval-square/README.md) | [Medieval Mill](tilesets/medieval-mill/README.md) | Village daylight |
+| Viking village | fjord, longship | [Viking Fjord](tilesets/viking-fjord/README.md) | [Viking Longship](tilesets/viking-longship/README.md) | Design review |
+| Greek village | terraces, fountain | [Greek Terraces](tilesets/greek-terraces/README.md) | [Greek Fountain](tilesets/greek-fountain/README.md) | Design review |
+| Oriental village | canal, moon gate | [Lantern Canal](tilesets/lantern-canal/README.md) | [Lantern Garden](tilesets/lantern-garden/README.md) | Design review |
+| Heaven | cloud, winged gates | [Heaven Ascent](tilesets/heaven-ascent/README.md) | [Heaven Gates](tilesets/heaven-gates/README.md) | Design review |
+| Hell | ash pit, iron gates | [Furnace Descent](tilesets/furnace-descent/README.md) | [Furnace Gates](tilesets/furnace-gates/README.md) | Village daylight |
+| Mansion | gravel, chandelier | [Mansion Drive](tilesets/mansion-drive/README.md) | [Mansion Hall](tilesets/mansion-hall/README.md) | Design review |
+| Asylum | brick, ward signs | [Asylum Courtyard](tilesets/asylum-courtyard/README.md) | [Asylum Reception](tilesets/asylum-reception/README.md) | Village daylight |
+| Skyscraper | glass, elevators | [Skyscraper Plaza](tilesets/tower-plaza/README.md) | [Skyscraper Lobby](tilesets/tower-lobby/README.md) | Design review |
 
 Import the terrain first and follow its layout. Use the objects guide to place groups on the matching background. Use a separate project for each palette to avoid recoloring a finished room.
+
+Search for “interior” or “exterior” and choose **Mansion**, **Asylum** or **Skyscraper**. Both sheets for each building include artwork for both views. Follow **Pair with** to get the other sheet. In **Map**, [create a second room](#switch-or-create-rooms) and place the same **Doorway** group at column 12, row 4 in both rooms. Switch between the two map cards to check the alignment. **Ctrl+S** saves both rooms.
 
 In the importer, **Tab** and **Shift+Tab** move the blue border between enabled controls. Text fields put the caret at the end. Press **Enter** or **Space** to activate a focused button. While **Original** is active, Tab skips the read-only canvas. Focus **Indexed**, press **Space**, then press **Tab** to enter the grid. Use the arrow keys to move and **Space** to apply the current tool. In the palette, the arrow keys scroll the focused swatch into view.
 

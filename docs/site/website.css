@@ -211,6 +211,16 @@ footer { padding-block: 22px; border-top: 1px solid var(--rule); color: var(--mu
 .sheet-info .credits { margin-top: 18px; font-size: 14px }
 .sheet-hero img { box-shadow: 8px 8px 0 var(--card) }
 .sheet-hero figure { width: min(100%, 512px); justify-self: end }
+.sheet-hero figcaption .pair::before { content: "· " }
+.two-views { row-gap: 28px }
+.two-views .sheet-info { grid-column: 1 / -1 }
+.two-views .pair { display: block; margin-top: 18px }
+.two-views .credits { margin-top: 6px }
+.two-views figure { justify-self: center }
+@media (min-width: 761px) {
+  .two-views .sheet-info { display: grid; grid-template-columns: inherit; column-gap: inherit; align-items: center }
+  .two-views .dimensions { margin-top: 0 }
+}
 .sheet-layout, #import { padding-top: 34px; margin-top: 54px; border-top: 1px solid var(--rule); align-items: start }
 .sheet-layout h2, #import h2 { margin: 0 0 24px }
 .sheet-layout small { color: var(--muted); font-size: 15px; font-weight: 500; letter-spacing: normal; margin-left: 6px }

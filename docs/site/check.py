@@ -114,9 +114,15 @@ def check_catalog(source):
         if description != record["description"] or description in descriptions:
             raise ValueError(f"{key}: expected a unique sheet description")
         descriptions.add(description)
-        for tag, field in [(".native", "download"), (".scene", "scene")]:
+        images = [(".native", "download", "sheetAlt"), (".scene", "scene", "sceneAlt")]
+        if "interior" in record:
+            images.append((".interior", "interior", "interiorAlt"))
+        if len(doc.select(".sheet-hero figure")) != len(images) - 1:
+            raise ValueError(f"{key}: unexpected sample map count")
+        for tag, field, alt in images:
             img = doc.select_one(tag)
-            if not img.get("alt") or not cmp(OUTPUT / img["src"], source / key / record[field], shallow=False):
+            if (not img or img.get("alt") != record[alt]
+                    or not cmp(OUTPUT / img["src"], source / key / record[field], shallow=False)):
                 raise ValueError(f"{key}: missing description or changed {field} image")
         for panel in (card, doc):
             link = panel.select_one("a[download]")

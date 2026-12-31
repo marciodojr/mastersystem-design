@@ -78,16 +78,16 @@ func render(t *testing.T, dir, name string, w, h int, at func(x, y int) color.RG
 }
 
 type sheetRecord struct {
-	ID, Name, Download, Preview, Scene, Companion string
-	Columns, Rows, TileSize                       int
-	Palette                                       struct {
+	ID, Name, Download, Preview, Scene, Interior, Companion string
+	Columns, Rows, TileSize                                 int
+	Palette                                                 struct {
 		Name   string
 		Slot   byte
 		Colors []byte
 	}
 	Groups []struct {
 		tile.SheetGroup
-		Places [][2]int
+		Places, InteriorPlaces [][2]int
 	}
 	colors [tile.Colors]byte
 	data   []byte
@@ -227,10 +227,11 @@ func outputDir() string {
 }
 
 type mapEdit struct {
-	objects bool
-	group   string
-	row     int
-	columns []int
+	interior bool
+	objects  bool
+	group    string
+	row      int
+	columns  []int
 }
 
 func terrainStamp(group string, row int, columns ...int) mapEdit {
@@ -241,9 +242,15 @@ func objectStamp(group string, row int, columns ...int) mapEdit {
 	return mapEdit{objects: true, group: group, row: row, columns: columns}
 }
 
-func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, objectRows, baseSlots, pairSlots int, edits ...mapEdit) {
+type layout struct {
+	blocks []string
+	source func(int, int) image.Point
+	pixel  func(int, int) color.RGBA
+}
+
+func readLayout(t *testing.T, record sheetRecord, file string) layout {
 	t.Helper()
-	blocks := strings.Fields(string(read(t, record.ID, "scene.txt")))
+	blocks := strings.Fields(string(read(t, record.ID, file)))
 	if len(blocks) != 16*12 {
 		t.Fatal("expected 16 × 12 blocks")
 	}
@@ -258,26 +265,16 @@ func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, obj
 		at := source(x/16, y/16)
 		return record.pixel(at.X*8+x%16, at.Y*8+y%16)
 	}
-	terrain := render(t, record.ID, record.Scene, 256, 192, scene)
-	root := outputDir()
-	if root == "" {
-		root = t.TempDir()
-	} else {
-		if record.ID != woodland {
-			root = filepath.Join(root, baseName)
-		}
-		// Empty destination for a separate CLI replay.
-		freshRoom(t, filepath.Join(root, "blank"), record.Palette.Name, record.colors)
-	}
-	p := freshRoom(t, filepath.Join(root, record.ID), record.Palette.Name, record.colors)
-	g, set := record.importInto(t, p)
-	g, err := g.WithGroups(set, record.groups())
-	check(t, err)
+	return layout{blocks, source, scene}
+}
+
+func (scene layout) paint(t *testing.T, record sheetRecord, g *tile.Project, set tile.SetID) tilemap.Layers {
+	t.Helper()
 	layers := tilemap.NewLayers()
 	stamp := func(region image.Rectangle, at image.Point) {
-		brush, next, err := tilemap.SheetStamp(g, set, region, tile.Identity, nil, false, false)
+		brush, next, err := tilemap.SheetStamp(*g, set, region, tile.Identity, nil, false, false)
 		check(t, err)
-		g = next
+		*g = next
 		if !brush.Fits(at) {
 			t.Fatalf("stamp %v outside Map at %v", region, at)
 		}
@@ -303,18 +300,42 @@ func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, obj
 	for y := range 12 {
 		for x := range 16 {
 			if !occupied[y][x] {
-				stamp(image.Rect(0, 0, 2, 2).Add(source(x, y)), image.Pt(2*x, 2*y))
+				stamp(image.Rect(0, 0, 2, 2).Add(scene.source(x, y)), image.Pt(2*x, 2*y))
 			}
 		}
 	}
-	verifyRoom(t, p, g, layers, baseName, baseSlots, scene)
+	return layers
+}
+
+func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, objectRows, baseSlots, pairSlots int, edits ...mapEdit) {
+	t.Helper()
+	scene := readLayout(t, record, "scene.txt")
+	terrain := render(t, record.ID, record.Scene, 256, 192, scene.pixel)
+	root := outputDir()
+	if root == "" {
+		root = t.TempDir()
+	} else {
+		if record.ID != woodland {
+			root = filepath.Join(root, baseName)
+		}
+		// Empty destination for a separate CLI replay.
+		freshRoom(t, filepath.Join(root, "blank"), record.Palette.Name, record.colors)
+	}
+	p := freshRoom(t, filepath.Join(root, record.ID), record.Palette.Name, record.colors)
+	g, set := record.importInto(t, p)
+	g, err := g.WithGroups(set, record.groups())
+	check(t, err)
+	layers := scene.paint(t, record, &g, set)
+	verifyRoom(t, p, g, layers, baseName, baseSlots, scene.pixel)
 	t.Run(record.Companion, func(t *testing.T) {
 		objects := loadSheet(t, record.Companion, record.ID, objectRows)
 		if objects.colors != record.colors {
 			t.Fatal("mismatched companion palette")
 		}
 		room, objectSet := verifyObjects(t, root, p, terrain, objects, pairName, pairSlots)
-		if len(edits) > 0 {
+		if record.Interior != "" {
+			verifyBuilding(t, room, set, objectSet, record, objects, pairName, pairSlots, edits)
+		} else if len(edits) > 0 {
 			verifyEdits(t, room, set, objectSet, record, objects, pairName, pairSlots, edits)
 		}
 	})
@@ -330,19 +351,13 @@ func verifyPair(t *testing.T, record sheetRecord, baseName, pairName string, obj
 		"24 60 61 64 65 24",
 		"00 30 66 46 31 02",
 	} {
-		copy(blocks[(4+i)*16+5:], strings.Fields(row))
+		copy(scene.blocks[(4+i)*16+5:], strings.Fields(row))
 	}
-	for _, y := range []int{4, 8} {
-		for x := 5; x <= 10; x++ {
-			stamp(image.Rect(0, 0, 2, 2).Add(source(x, y)), image.Pt(2*x, 2*y))
-		}
-	}
-	stamp(image.Rect(8, 0, 10, 6), image.Pt(10, 10))
-	stamp(image.Rect(0, 8, 4, 14), image.Pt(12, 10))
-	stamp(image.Rect(8, 8, 12, 14), image.Pt(16, 10))
-	stamp(image.Rect(8, 0, 10, 6), image.Pt(20, 10))
+	// Repaint the changed layout without the original bridge group.
+	record.Groups = nil
+	layers = scene.paint(t, record, &g, set)
 	short := freshRoom(t, filepath.Join(root, "short"), record.Palette.Name, record.colors)
-	verifyRoom(t, short, g, layers, "short", 222, scene)
+	verifyRoom(t, short, g, layers, "short", 222, scene.pixel)
 }
 
 func (record sheetRecord) groups() []tile.SheetGroup {
@@ -371,6 +386,13 @@ func verifyObjects(t *testing.T, root string, baseProject project.Project, terra
 	g, err = g.WithGroups(set, record.groups())
 	check(t, err)
 
+	want := paintObjects(t, &g, set, layers, terrain, record)
+	verifyRoom(t, p, g, layers, name, slots, want.RGBAAt)
+	return p, set
+}
+
+func paintObjects(t *testing.T, g *tile.Project, set tile.SetID, layers tilemap.Layers, terrain []byte, record sheetRecord) *image.RGBA {
+	t.Helper()
 	// Compare map stamps with direct pixel copies from the two native PNGs.
 	base, err := png.Decode(bytes.NewReader(terrain))
 	check(t, err)
@@ -382,9 +404,9 @@ func verifyObjects(t *testing.T, root string, baseProject project.Project, terra
 		if len(group.Places) == 0 {
 			continue
 		}
-		brush, next, err := tilemap.SheetStamp(g, set, group.Bounds(), tile.Identity, nil, false, false)
+		brush, next, err := tilemap.SheetStamp(*g, set, group.Bounds(), tile.Identity, nil, false, false)
 		check(t, err)
-		g = next
+		*g = next
 		for _, place := range group.Places {
 			at := image.Pt(place[0], place[1])
 			if !brush.Fits(at) {
@@ -396,8 +418,7 @@ func verifyObjects(t *testing.T, root string, baseProject project.Project, terra
 		}
 	}
 	render(t, record.ID, record.Scene, 256, 192, want.RGBAAt)
-	verifyRoom(t, p, g, layers, name, slots, want.RGBAAt)
-	return p, set
+	return want
 }
 
 // Edit a copy of the reopened map using its saved groups, without importing
@@ -413,6 +434,18 @@ func verifyEdits(t *testing.T, room project.Project, terrainSet, objectSet tile.
 	layers, err := tilemap.LoadLayers(*m.Tilemap, nil, nil, nil)
 	check(t, err)
 	check(t, layers.ResolveTileIDs(g))
+	want := applyEdits(t, &g, layers, terrainSet, objectSet, terrain, objects, edits)
+	suffix := "-extended"
+	if slices.ContainsFunc(edits, func(e mapEdit) bool { return e.objects }) {
+		suffix = "-moved"
+	}
+	p := freshRoom(t, room.Root+suffix, terrain.Palette.Name, terrain.colors)
+	check(t, p.SaveConfig(m))
+	verifyRoom(t, p, g, layers, name+suffix, slots, want.RGBAAt)
+}
+
+func applyEdits(t *testing.T, g *tile.Project, layers tilemap.Layers, terrainSet, objectSet tile.SetID, terrain, objects sheetRecord, edits []mapEdit) *image.RGBA {
+	t.Helper()
 	base, err := png.Decode(bytes.NewReader(read(t, objects.ID, objects.Scene)))
 	check(t, err)
 	ground, err := png.Decode(bytes.NewReader(terrain.data))
@@ -421,12 +454,11 @@ func verifyEdits(t *testing.T, room project.Project, terrainSet, objectSet tile.
 	check(t, err)
 	want := image.NewRGBA(base.Bounds())
 	draw.Draw(want, want.Bounds(), base, image.Point{}, draw.Src)
-	suffix := "-extended"
+
 	for _, edit := range edits {
 		set, source := terrainSet, ground
 		if edit.objects {
 			set, source = objectSet, props
-			suffix = "-moved"
 		}
 		sheet, ok := g.SheetFor(set)
 		if !ok {
@@ -437,9 +469,9 @@ func verifyEdits(t *testing.T, room project.Project, terrainSet, objectSet tile.
 			t.Fatal("missing saved group", edit.group)
 		}
 		bounds := sheet.Groups[i].Bounds()
-		brush, next, err := tilemap.SheetStamp(g, set, bounds, tile.Identity, nil, false, false)
+		brush, next, err := tilemap.SheetStamp(*g, set, bounds, tile.Identity, nil, false, false)
 		check(t, err)
-		g = next
+		*g = next
 		for _, x := range edit.columns {
 			at := image.Pt(x, edit.row)
 			if !brush.Fits(at) {
@@ -450,9 +482,7 @@ func verifyEdits(t *testing.T, room project.Project, terrainSet, objectSet tile.
 			draw.Draw(want, dest, source, bounds.Min.Mul(tile.Side), draw.Src)
 		}
 	}
-	p := freshRoom(t, room.Root+suffix, terrain.Palette.Name, terrain.colors)
-	check(t, p.SaveConfig(m))
-	verifyRoom(t, p, g, layers, name+suffix, slots, want.RGBAAt)
+	return want
 }
 
 func (record sheetRecord) importInto(t *testing.T, p project.Project) (tile.Project, tile.SetID) {
@@ -527,6 +557,21 @@ func verifyRoom(t *testing.T, p project.Project, g tile.Project, layers tilemap.
 	check(t, err)
 	m.Tilemap = &room.Visual
 	check(t, p.SaveConfig(m))
+	machine := buildRoom(t, p, g, name, maxSlots)
+	for range 2 {
+		if romtest.Advance(t, machine, 0, 100) {
+			t.Fatal("unexpected audio")
+		}
+		romtest.CheckFrame(t, machine, func(x, y int) [3]byte {
+			c := want(x, y)
+			return [3]byte{c.R, c.G, c.B}
+		})
+		machine.Reset()
+	}
+}
+
+func buildRoom(t *testing.T, p project.Project, g tile.Project, name string, maxSlots int) *emulator.Machine {
+	t.Helper()
 	reopened, err := project.Existing(p.Root)
 	check(t, err)
 	cfg, err := reopened.ReadConfig()
@@ -551,22 +596,13 @@ func verifyRoom(t *testing.T, p project.Project, g tile.Project, layers tilemap.
 	}
 	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
 	check(t, err)
-	for range 2 {
-		if romtest.Advance(t, machine, 0, 100) {
-			t.Fatal("unexpected audio")
-		}
-		romtest.CheckFrame(t, machine, func(x, y int) [3]byte {
-			c := want(x, y)
-			return [3]byte{c.R, c.G, c.B}
-		})
-		machine.Reset()
-	}
 	if root := outputDir(); root != "" {
 		check(t, os.WriteFile(filepath.Join(root, name+".sms"), rom, 0644))
 	}
+	return machine
 }
 
-const displayRoom = `package main
+const displaySetup = `package main
 
 import "github.com/marciodojr/mastersystem-design/romkit/sms"
 
@@ -578,6 +614,8 @@ func main() {
     for i := uint16(0); i < count && i < 448; i++ {
         sms.UploadTile(i, Tiles, i)
     }
-    sms.UploadTilemap(Room)
+`
+
+const displayRoom = displaySetup + `    sms.UploadTilemap(Room)
 }
 `

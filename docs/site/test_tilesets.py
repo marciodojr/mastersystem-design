@@ -83,7 +83,10 @@ class TestTileSets(TestCase):
         record = self.source / "woodland-crossing/tileset.json"
         data = json.loads(record.read_text(encoding="utf-8"))
         for change in ({"id": "../index"}, {"download": "../scene.png"}, {"download": "preview.png"},
-                       {"columns": 17}, {"sheetAlt": ""}, {"tileSize": 16}):
+                       {"columns": 17}, {"sheetAlt": ""}, {"tileSize": 16},
+                       {"interior": "interior.png"}, {"interiorAlt": "Hall"},
+                       {"interior": "scene.png", "interiorAlt": "Hall"},
+                       {"interior": "preview.png", "interiorAlt": "Hall"}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 record.write_text(json.dumps(data | change), encoding="utf-8")
                 self.render()
@@ -165,6 +168,7 @@ class TestTileSets(TestCase):
             "Oriental village": ("lantern-garden", "lantern-canal", "Moon gate"),
             "Heaven": ("heaven-gates", "heaven-ascent", "Winged gates"),
             "Hell": ("furnace-gates", "furnace-descent", "Iron gates"),
+            "Mansion": ("mansion-hall", "mansion-drive", "Gatepost"),
         }
         for entrance, companion, _ in gates.values():
             self.add_sheet(entrance)
@@ -182,6 +186,34 @@ class TestTileSets(TestCase):
                 self.assertIn(group, pages[detail].tbody.get_text())
                 self.assertEqual(pages[detail].select_one(".pair a")["href"], other)
                 self.assertEqual(pages[other].select_one(".pair a")["href"], detail)
+
+    def test_building_search_and_both_views(self):
+        buildings = {
+            "Mansion": ("mansion-drive", "mansion-hall"),
+            "Asylum": ("asylum-courtyard", "asylum-reception"),
+            "Skyscraper": ("tower-plaza", "tower-lobby"),
+        }
+        for pair in buildings.values():
+            for name in pair:
+                self.add_sheet(name)
+        pages = self.render()
+        self.assertFalse(pages["tileset-woodland-crossing.html"].select(".interior-view"))
+        catalog = pages["tilesets.html"]
+        for theme, pair in buildings.items():
+            self.assertIsNotNone(catalog.find("option", value=theme))
+            for query in ("interior", "exterior"):
+                hits = [c.select_one(".tile-link")["href"] for c in catalog.select(".tile-card")
+                        if c["data-theme"] == theme and query in c["data-search"].lower()]
+                self.assertCountEqual(hits, [f"tileset-{name}.html" for name in pair])
+            for name, partner in (pair, pair[::-1]):
+                page = pages[f"tileset-{name}.html"]
+                self.assertEqual(page.select_one(".pair a")["href"], f"tileset-{partner}.html")
+                self.assertEqual([c.get_text(strip=True) for c in page.select(".sheet-hero figcaption")],
+                                 ["Exterior", "Interior"])
+                self.assertEqual(page.select_one(".interior")["src"], f"tilesets/{name}/interior.png")
+        (self.site / "tilesets/mansion-hall/interior.png").write_bytes(b"wrong PNG")
+        with self.assertRaisesRegex(ValueError, "changed interior"):
+            check.check_catalog(self.source)
 
     def test_public_build_links_native_file_without_inlining(self):
         with patch.object(tilesets, "PUBLIC", True), patch.object(check, "PUBLIC", True):
