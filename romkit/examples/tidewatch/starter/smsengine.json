@@ -23,7 +23,14 @@
     {"name":"HarborActors","type":"entities","path":"build/assets/harboractors.bin","room":"harbor"},
     {"name":"Claw","type":"psg","path":"build/assets/claw.psg"},
     {"name":"Ink","type":"psg","path":"build/assets/ink.psg"},
-    {"name":"Shock","type":"psg","path":"build/assets/shock.psg"}
+    {"name":"Shock","type":"psg","path":"build/assets/shock.psg"},
+    {"name":"BeaconBell","type":"psg","path":"build/assets/beaconbell.psg"},
+    {"name":"PadClick","type":"psg","path":"build/assets/padclick.psg"},
+    {"name":"TowerBuilt","type":"psg","path":"build/assets/towerbuilt.psg"},
+    {"name":"WaveHorn","type":"psg","path":"build/assets/wavehorn.psg"},
+    {"name":"TowerShot","type":"psg","path":"build/assets/towershot.psg"},
+    {"name":"HeartLost","type":"psg","path":"build/assets/heartlost.psg"},
+    {"name":"WaveClear","type":"psg","path":"build/assets/waveclear.psg"}
   ],
   "roomName": "Lantern Pier",
   "roomId": "main",
@@ -988,7 +995,14 @@
     "Cast": "Net cast",
     "Claw": "Claw snap",
     "Ink": "Ink surge",
-    "Shock": "Eel crackle"
+    "Shock": "Eel crackle",
+    "BeaconBell": "Beacon bell",
+    "PadClick": "Pad click",
+    "TowerBuilt": "Tower built",
+    "WaveHorn": "Wave horn",
+    "TowerShot": "Tower shot",
+    "HeartLost": "Heart lost",
+    "WaveClear": "Wave clear"
   },
   "sound": {
     "version": 2,
@@ -996,7 +1010,14 @@
       {"name":"Net cast","steps":[{"frames":8,"updates":[{"channel":3,"value":4,"attenuation":9}]}]},
       {"name":"Claw snap","steps":[{"frames":4,"updates":[{"channel":3,"value":4,"attenuation":2}]},{"frames":4,"updates":[{"channel":3,"value":4,"attenuation":15}]},{"frames":5,"updates":[{"channel":3,"value":4,"attenuation":2}]}]},
       {"name":"Ink surge","steps":[{"frames":6,"updates":[{"channel":3,"value":6,"attenuation":10}]},{"frames":9,"updates":[{"channel":3,"value":5,"attenuation":4}]},{"frames":12,"updates":[{"channel":3,"value":6,"attenuation":8}]}]},
-      {"name":"Eel crackle","steps":[{"frames":3,"updates":[{"channel":3,"value":4,"attenuation":2}]},{"frames":3,"updates":[{"channel":3,"value":5,"attenuation":7}]},{"frames":3,"updates":[{"channel":3,"value":4,"attenuation":2}]},{"frames":3,"updates":[{"channel":3,"value":5,"attenuation":7}]},{"frames":3,"updates":[{"channel":3,"value":4,"attenuation":2}]},{"frames":6,"updates":[{"channel":3,"value":6,"attenuation":6}]}]}
+      {"name":"Eel crackle","steps":[{"frames":3,"updates":[{"channel":3,"value":4,"attenuation":2}]},{"frames":3,"updates":[{"channel":3,"value":5,"attenuation":7}]},{"frames":3,"updates":[{"channel":3,"value":4,"attenuation":2}]},{"frames":3,"updates":[{"channel":3,"value":5,"attenuation":7}]},{"frames":3,"updates":[{"channel":3,"value":4,"attenuation":2}]},{"frames":6,"updates":[{"channel":3,"value":6,"attenuation":6}]}]},
+      {"name":"Beacon bell","steps":[{"frames":3,"updates":[{"channel":0,"value":171,"attenuation":4},{"channel":1,"value":72,"attenuation":8}]},{"frames":6,"updates":[{"channel":0,"value":171,"attenuation":6},{"channel":1,"value":72,"attenuation":12}]},{"frames":8,"updates":[{"channel":0,"value":171,"attenuation":9},{"channel":1,"value":72,"attenuation":15}]},{"frames":9,"updates":[{"channel":0,"value":171,"attenuation":13}]}]},
+      {"name":"Pad click","steps":[{"frames":1,"updates":[{"channel":0,"value":100,"attenuation":7}]},{"frames":2,"updates":[{"channel":0,"value":137,"attenuation":10}]}]},
+      {"name":"Tower built","steps":[{"frames":2,"updates":[{"channel":0,"value":331,"attenuation":6},{"channel":3,"value":5,"attenuation":8}]},{"frames":3,"updates":[{"channel":0,"value":226,"attenuation":4},{"channel":3,"value":5,"attenuation":15}]},{"frames":6,"updates":[{"channel":0,"value":226,"attenuation":9}]}]},
+      {"name":"Wave horn","steps":[{"frames":3,"updates":[{"channel":0,"value":495,"attenuation":8},{"channel":1,"value":489,"attenuation":10}]},{"frames":8,"updates":[{"channel":0,"value":462,"attenuation":5},{"channel":1,"value":457,"attenuation":8}]},{"frames":5,"updates":[{"channel":0,"value":462,"attenuation":10},{"channel":1,"value":457,"attenuation":12}]}]},
+      {"name":"Tower shot","steps":[{"frames":1,"updates":[{"channel":0,"value":104,"attenuation":6},{"channel":3,"value":4,"attenuation":9}]},{"frames":2,"updates":[{"channel":0,"value":166,"attenuation":7},{"channel":3,"value":4,"attenuation":15}]},{"frames":2,"updates":[{"channel":0,"value":267,"attenuation":10}]},{"frames":2,"updates":[{"channel":0,"value":399,"attenuation":13}]}]},
+      {"name":"Heart lost","steps":[{"frames":4,"updates":[{"channel":0,"value":378,"attenuation":5},{"channel":3,"value":6,"attenuation":9}]},{"frames":5,"updates":[{"channel":0,"value":544,"attenuation":5},{"channel":3,"value":6,"attenuation":12}]},{"frames":6,"updates":[{"channel":0,"value":763,"attenuation":7},{"channel":3,"value":6,"attenuation":15}]},{"frames":6,"updates":[{"channel":0,"value":883,"attenuation":11}]}]},
+      {"name":"Wave clear","steps":[{"frames":3,"updates":[{"channel":0,"value":213,"attenuation":6},{"channel":1,"value":107,"attenuation":9}]},{"frames":4,"updates":[{"channel":0,"value":142,"attenuation":5},{"channel":1,"value":71,"attenuation":9}]},{"frames":8,"updates":[{"channel":0,"value":142,"attenuation":8},{"channel":1,"value":71,"attenuation":12}]},{"frames":9,"updates":[{"channel":0,"value":142,"attenuation":12},{"channel":1,"value":71,"attenuation":15}]}]}
     ]
   },
   "rooms": [

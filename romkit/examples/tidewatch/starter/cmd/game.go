@@ -2,6 +2,8 @@
 
 package main
 
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+
 const (
 	straight = 0
 	bend     = 1
@@ -233,9 +235,21 @@ func step() {
 	if flash != 0 {
 		flash--
 	}
+	before := health
 	walk()
 	if health != 0 {
 		fire()
+	}
+	// A cast owns the effect player while the Net holds the column.
+	// A lost heart or the last kill takes priority over a simultaneous shot.
+	if net == 0 {
+		if health < before {
+			sms.StartEffect(HeartLost)
+		} else if remaining == 0 && reserve == 0 {
+			sms.StartEffect(WaveClear)
+		} else if flash == 14 {
+			sms.StartEffect(TowerShot)
+		}
 	}
 	if health != 0 && remaining == 0 && reserve != 0 {
 		reinforcement()

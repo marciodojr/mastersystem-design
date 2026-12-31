@@ -185,6 +185,7 @@ func main() {
 	plan()
 	blank()
 	sms.ShowDisplay()
+	sms.StartEffect(BeaconBell)
 	var held uint8
 	for {
 		blank()
@@ -201,8 +202,10 @@ func main() {
 				plan()
 			}
 		} else if k != 0 && held == 0 {
+			before := coins
 			choose(k)
 			if fighting {
+				sms.StartEffect(WaveHorn)
 				blank()
 				clearCost()
 				sms.HideSprite(0)
@@ -225,6 +228,14 @@ func main() {
 				held = k
 				continue
 			} else {
+				// The boss briefing has its own warning on the same PSG.
+				if !admiral {
+					if coins < before {
+						sms.StartEffect(TowerBuilt)
+					} else {
+						sms.StartEffect(PadClick)
+					}
+				}
 				plan()
 				// A redraw spans multiple blanks. Notice a release even
 				// if the next press follows on the very next update.

@@ -331,7 +331,11 @@ func (w *workspace) hubAction(key string, index int) error {
 			if err := tidewatch.Practice(dest, tidewatch.LessonCount); err != nil {
 				return err
 			}
-			return w.openDesktop(dest, false, true, lighthouseIcon)
+			if err := w.openDesktop(dest, false, true, lighthouseIcon); err != nil {
+				return err
+			}
+			w.QueuedBuild = shell.BuildAndPlayROM
+			return nil
 		})
 	case "resume", "practice", "imports", "entry":
 		root := h.courseRoot(d)

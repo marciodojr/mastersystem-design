@@ -160,8 +160,13 @@ func TestPierCheckpoint(t *testing.T) {
 		{Frames: 9, Updates: []sound.Update{{Channel: 3, Value: 6, Attenuation: 6}}},
 		{Frames: 12, Updates: []sound.Update{{Channel: 3, Value: 6, Attenuation: 12}}},
 	}}
-	if pack.Sound == nil || len(pack.Sound.Effects) != 4 || !reflect.DeepEqual(pack.Sound.Effects[0], cast) || pack.Effects["Cast"] != cast.Name {
+	if pack.Sound == nil || len(pack.Sound.Effects) != 11 || !reflect.DeepEqual(pack.Sound.Effects[0], cast) || pack.Effects["Cast"] != cast.Name {
 		t.Fatal("unexpected Net cast sound")
+	}
+	for _, key := range []string{"BeaconBell", "PadClick", "TowerBuilt", "WaveHorn", "TowerShot", "HeartLost", "WaveClear"} {
+		if starter.Effects[key] == "" || pack.Effects[key] != starter.Effects[key] {
+			t.Fatal("missing common sound", key)
+		}
 	}
 	fleet := filepath.Join(root, "Practice 06")
 	if err := Practice(fleet, 6); err != nil {

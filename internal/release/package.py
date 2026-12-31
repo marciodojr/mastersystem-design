@@ -74,7 +74,7 @@ def exercise(binary, folder):
     shutil.copyfile(tide / "checkpoints/07-opening.go.txt", game / "cmd/opening.go")
     rom = folder / "tidewatch.sms"
     run("rom", "build", "-o", rom, game / "smsengine.json")
-    if digest(rom) != "e61c2d0a5d67d54837de52cce3f5a18259824aaf9d47fc5c74f556392d83b6dd":
+    if digest(rom) != "e675986e22cac106189952fcd229a599d84dfff35784add580fbd1c9ff490f73":
         raise ValueError("Packaged compiler did not reproduce Tidewatch")
     print(f"Verified {len(expected)} library files, Red Suns and Tidewatch")
     return "".join(f"{expected[name]}  {name}\n" for name in sorted(expected))

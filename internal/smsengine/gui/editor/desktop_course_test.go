@@ -436,8 +436,13 @@ func TestCourseIsolation(t *testing.T) {
 					if w.Tab != shell.PlayTab || w.project.Root != filepath.Join(filepath.Dir(dir), "Lantern Pier") {
 						t.Fatal("wrong play copy")
 					}
-					if _, err := w.project.Build(); err != nil {
-						t.Fatal(err)
+					if w.QueuedBuild != shell.BuildAndPlayROM {
+						t.Fatal("fresh copy did not queue Build & Play")
+					}
+					w.BuildStatusDrawn = true
+					w.runQueuedBuild()
+					if w.play == nil || w.play.Paused() {
+						t.Fatal("fresh copy did not start playback", w.Logs.Latest.Text)
 					}
 					for _, file := range []string{"build/game.sms", "cmd/opening.go"} {
 						lesson, err := os.ReadFile(filepath.Join(filepath.Dir(tide), "Practice 07", file))

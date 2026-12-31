@@ -56,14 +56,19 @@ func TestTidewatchNetCast(t *testing.T) {
 	// Skip initialization and locate the noise onset independently of menu
 	// redraw time. One press lasts longer than the effect and the full hold.
 	first := slices.IndexFunc(writes, func(p []byte) bool { return bytes.Equal(p, []byte{0xe4, 0xf8}) })
-	if first < 0 || first+27 >= len(writes) {
+	if first < 0 || first+144 > len(writes) {
 		t.Fatal("missing Net cast")
 	}
 	want := map[int][]byte{0: {0xe4, 0xf8}, 6: {0xe6, 0xf6}, 15: {0xe6, 0xfc}, 27: {0x9f, 0xbf, 0xdf, 0xff}}
-	for frame, w := range writes[first:] {
+	// The Net has exclusive use of the PSG during its hold. Ordinary shots
+	// resume afterwards, but a held button must never cast the second Net.
+	for frame, w := range writes[first : first+144] {
 		if !bytes.Equal(w, want[frame]) {
 			t.Fatalf("cast frame %d: PSG %x, want %x", frame, w, want[frame])
 		}
+	}
+	if slices.ContainsFunc(writes[first+144:], func(p []byte) bool { return bytes.Equal(p, writes[first]) }) {
+		t.Fatal("held button cast the second Net")
 	}
 }
 

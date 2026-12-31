@@ -45,3 +45,17 @@ const Claw = _smsAssetTypes.Effect(17)
 const Ink = _smsAssetTypes.Effect(18)
 
 const Shock = _smsAssetTypes.Effect(19)
+
+const BeaconBell = _smsAssetTypes.Effect(20)
+
+const PadClick = _smsAssetTypes.Effect(21)
+
+const TowerBuilt = _smsAssetTypes.Effect(22)
+
+const WaveHorn = _smsAssetTypes.Effect(23)
+
+const TowerShot = _smsAssetTypes.Effect(24)
+
+const HeartLost = _smsAssetTypes.Effect(25)
+
+const WaveClear = _smsAssetTypes.Effect(26)

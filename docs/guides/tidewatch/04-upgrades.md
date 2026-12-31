@@ -58,7 +58,7 @@ Use **Z** for Button 1 and **X** for Button 2. The first purchase on either bran
 
 ![Try the locked branch, return to Skewer, buy the second rank and send the wave.](images/04-upgrades/nowlocked.gif)
 
-*Up on the fully upgraded tower shows AT MAX. Pressing Z again leaves your balance unchanged. The game is silent. Read the badges, coins and hearts to compare runs.*
+*Up on the fully upgraded tower shows AT MAX. Pressing Z again leaves your balance unchanged. Listen for the purchase sound when you spend coins. Read the badges, coins and hearts to compare runs.*
 
 ## Switch branches with a sale
 

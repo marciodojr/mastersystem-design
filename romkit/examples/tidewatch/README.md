@@ -2,7 +2,9 @@
 
 ![A Bolt facing the Harbor Crab and four chilled Skitters on the pier](../../../docs/guides/tidewatch/images/storm.png)
 
-Open a copy of [starter](starter) with SMS Engine and choose **Emulator → Build & Play**. The [first wave](../../../docs/milestones/168-lantern-pier.md) is a silent prototype. Its [route reader](starter/cmd/route.go) follows Solid planks. The two pad ranges live in [game.go](starter/cmd/game.go). [The shop](starter/cmd/towers.go) sets the price and cooldown for each tower. The editor holds the tiles, two palettes and map. Work on a copy so you can replay the original.
+Open a copy of [starter](starter) with SMS Engine and choose **Emulator → Build & Play**. The beacon bell sounds when the pier appears. Play the [first wave](../../../docs/guides/tidewatch/first-wave.md) to hear the shop, wave horn, tower shots and result. Edit these effects in **Sound**. **Down** on the pier toggles visual effects only.
+
+The [route reader](starter/cmd/route.go) follows Solid planks. The two pad ranges live in [game.go](starter/cmd/game.go). [The shop](starter/cmd/towers.go) sets the price and cooldown for each tower. The editor holds the tiles, two palettes and map. Work on a copy so you can replay the original.
 
 | While planning | Keyboard | Controller |
 |---|---|---|

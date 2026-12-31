@@ -17,7 +17,7 @@ Refreshed the Red Suns [opening](../guides/red-suns/images/00-getting-started/op
 
 ## Editable projects
 
-Used `f5240cd6` with these changes. No game source or checkpoint changed. Built the site and checked 21 local pages, navigation, lesson text, media, source files and download contents. The archives contain the editable manifest, Go files, declarations and license. Tests stay outside the cartridge sources. The [site builder](../site/build.py) uses the Lesson 6 manifest and the worked Lesson 7 opening for Tidewatch. Neither file replaces the starter on disk.
+The original check used `f5240cd6` with the Welcome and test changes. The Tidewatch hashes below predate the [fresh copy audio fix](#fresh-copy-audio). Built the site and checked 21 local pages, navigation, lesson text, media, source files and download contents. The archives contain the editable manifest, Go files, declarations and license. Tests stay outside the cartridge sources. The [site builder](../site/build.py) uses the Lesson 6 manifest and the worked Lesson 7 opening for Tidewatch. Neither file replaces the starter on disk.
 
 | Download | Extracted folder | SHA-256 of ZIP |
 |---|---|---|
@@ -45,6 +45,23 @@ Replayed those images on SMS Engine and Genesis Plus GX v1.7.4 20221128, Master 
 Use the [fleet inputs and sample schedule](175-bring-the-fleet-home.md#replays) with the finished image. For Red Suns use `$c $s $i wait:4` and `$revC $revS $revI wait:4` from the linked script. Sample the forward journey at 100, 130, 244, 330, 468, 755, 860, 922, 1064, 1340, 1570, 1736, 1862, 2180, 2444, 2560 and 2750. Sample the reverse at 550, 958, 1540, 1792, 2275, 2390, 2620 and 2698.
 
 These are sampled video comparisons. They do not cover every transient frame, audio equivalence or the separate reset observations in [Lesson 7](176-design-a-wave.md). No physical console, Windows, macOS, live site or published package was tested in this pass.
+
+## Fresh copy audio
+
+Reproduced on `9a9e4968`. **Play a fresh copy** opened the Emulator tab without starting the game. Even after a manual build, the opening wave made no sound. Only the Net and three boss warnings had effects. The updated action queues **Build & Play** for the new project. Existing folders stay untouched.
+
+The [audio tests](../../romkit/examples/tidewatch/audio_test.go) check the actual emulator samples from a fresh Lesson 7 copy, including silence between effects. They also check the PSG writes for a winning Bolt and two lost hearts. [Net cast](../../romkit/examples/tidewatch/items_test.go) keeps its uninterrupted hold. The starter and all recovery points include the seven new effects.
+
+| Updated artifact | Kit checksum | SHA-256 |
+|---|---|---|
+| Starter, 65,536 bytes | `1dfe` | `0a6218d0574c2eca711b1d5cff36589b298033c53937a54f8d7688fd3e95efe1` |
+| Fresh copy and extracted Lesson 7 project, 65,536 bytes | `036e` | `e675986e22cac106189952fcd229a599d84dfff35784add580fbd1c9ff490f73` |
+| `tidewatch-complete-game.zip` | — | `324bd865ef5a586d6609e7e817d71938cd60dcadd67d4d63006c263e7f737094` |
+
+- With the GX settings above, used `--banked --expect-kib 64` and `--route 'wait:100 right:8 wait:16 1:8 wait:16 1:8 wait:16 1:8 wait:780'`. The previous fresh copy had 1,413,018 zero samples across both channels. The new one had 268,154 nonzero samples. The [12-second recording](../guides/tidewatch/audio/first-wave.wav) keeps one of the identical channels from 0.5 to 12.5 seconds at 44,100 Hz, with the original level and timing.
+- Launched the extracted Linux package under Xvfb with a disposable home and an isolated ALSA output. Created the course and clicked **Play a fresh copy**. The captured output showed the bell, two clicks, purchase, horn, seven shots and victory chime during a win with **Right, Z, Z, Z**. Standalone `rom play` also produced audio. At 848 × 620 with a previous silent copy present, the action started `Lantern Pier (2)` with the bell and left every file in the first copy unchanged. No physical speakers were tested.
+- The desktop cartridge matched two independent extractions and the package check. The 21-page preview and seven website tests passed. Repeated both campaign routes above with the new cartridge. All 293 sampled frames matched at the same offset.
+- Repeated the [five starter routes](168-lantern-pier.md#replays) at frames 100, 140, 180, 400, 510, 520, 540, 580, 620, 900, 930, 970, 990, 1010 and 1060. **73 of 75** matched. The [known reset difference](175-bring-the-fleet-home.md#earlier-projects-and-reset) at 1010 on the leak and loss routes persisted. All five matched at 1060.
 
 ## Running the checks
 

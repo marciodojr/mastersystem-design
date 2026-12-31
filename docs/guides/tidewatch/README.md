@@ -12,13 +12,15 @@ The finished game includes seven lessons, six towers, 24 upgrades, 18 items, twe
 2. On Welcome choose **Open project**, select the extracted **Tidewatch-complete** folder and confirm **Open project**.
 3. Choose **Emulator → Build & Play**. Press **Right** once. Tap **Z** to see the price, **Z** to confirm and **Z** again to send the wave. Release each key before the next press.
 
+[Listen to the first wave](audio/first-wave.wav). The beacon rings when the pier appears. After the horn, the Bolt waits a few seconds for the first Skitter to come within range. Listen for seven shots and a chime as the last shot clears the wave.
+
 To start the campaign immediately, tap **X** on the empty left pad instead. Look for **PIER 01** and eleven coins. [Bring the fleet home](06-fleet.md) has the wave chart and a build for each shore.
 
 ## Set up Practice
 
 On Welcome, choose **Tidewatch** beside **Walkthroughs**, then **Set up Tidewatch**. You can also use the arrows beside the two game names. Click the lighthouse to see all seven lessons. Check the folder name and choose **Create course**. This works offline without the optional download. You get **Practice**, **Imports** and a private **Course library**. Your Red Suns work stays in its own folder.
 
-After setup, use **Open folder → Tidewatch → Open Practice** to return. Choose **… → Play a fresh copy** beside **Open Practice** for the finished game with a 40-pixel opening gap and two-coin Pierce. Practice starts with a 20-pixel gap and one-coin Pierce. Every play copy gets its own folder.
+After setup, use **Open folder → Tidewatch → Open Practice** to return. Choose **… → Play a fresh copy** beside **Open Practice**. SMS Engine creates a separate folder, builds the finished game and starts it automatically. The fresh copy uses a 40-pixel opening gap and two-coin Pierce. Practice starts with a 20-pixel gap and one-coin Pierce.
 
 [Guard the bend](first-wave.md) to compare three outcomes before editing. To scout immediately, press **Left** on the empty starting pad. Use **Left / Right** to change opponents, **X** to switch defenses, **Z** to play or retry and **Up** to return to the shop between fights. Press **Down** in a preview to spend eleven coins on your own towers, upgrades and items. Press **Right** at **START** to open the pack.
 
