@@ -24,6 +24,15 @@ func (w *Editor) Layout(body image.Rectangle) Layout {
 	return Layout{cols.Left.Add(body.Min), cols.Center.Add(body.Min), cols.Right.Add(body.Min), browser.Add(body.Min)}
 }
 
+const browserGripHeight = 6
+
+func (l Layout) BrowserToolbar() ui.EditorToolbar {
+	r := l.Browser
+	r.Min.Y += browserGripHeight
+	r.Max.Y = r.Min.Y + ui.IconOnlyButtonSize
+	return ui.EditorToolbar{Toolbar: ui.Toolbar{Bounds: r}, Format: ui.IconOnly}
+}
+
 type palettePass struct {
 	*Editor
 
@@ -47,7 +56,7 @@ func (v palettePass) button(r image.Rectangle, label string, on bool) bool {
 		theme.DrawCenteredButton(v.s, v.Face.Source, r, label, ui.SelectionState(on, v.cursor.In(r)), 1)
 		if ui.Hovered(v.s, r) {
 			switch label {
-			case "New", "New palette", "Create":
+			case "Create":
 				ui.Hint(v.s, r, "Create a project palette")
 			case "Rename":
 				ui.Hint(v.s, r, "Change the selected palette’s name")
@@ -91,7 +100,7 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 	}
 	l := w.Layout(body)
 	b := l.Browser
-	grip := paletteBox(b.Min.X, b.Min.Y, b.Dx(), 8)
+	grip := paletteBox(b.Min.X, b.Min.Y, b.Dx(), browserGripHeight)
 	for _, r := range []image.Rectangle{l.Rail, l.Canvas, l.Inspector, b} {
 		v.fill(r, theme.Panel)
 	}
@@ -142,7 +151,7 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 			return
 		}
 	}
-	if v.browser(b) {
+	if v.browser(l) {
 		return
 	}
 	art := p.Catalog.Assets[p.Selected]
@@ -202,9 +211,10 @@ func (v palettePass) card(b image.Rectangle, a projectassets.Palette, selected b
 	return hit
 }
 
-func (v palettePass) browser(b image.Rectangle) bool {
+func (v palettePass) browser(l Layout) bool {
 	p := v.Editor
-	x, y := b.Min.X+10, b.Min.Y+10
+	b, bar := l.Browser, l.BrowserToolbar()
+	x, y := b.Min.X+10, bar.Bounds.Min.Y+(bar.Bounds.Dy()-28)/2
 	v.label(paletteBox(x, y, 146, 28), "Project palettes")
 	field := paletteBox(x+148, y, 170, 28)
 	if !p.Browse {
@@ -221,9 +231,14 @@ func (v palettePass) browser(b image.Rectangle) bool {
 				return true
 			}
 		}
-		for i, label := range []string{"New palette", "Rename", "Delete"} {
-			if v.button(paletteBox(b.Max.X-10-(3-i)*114, y, 110, 28), label, false) {
-				p.Begin([]string{"New", "Rename", "Delete"}[i])
+		for i, button := range p.BrowserActions {
+			r := bar.Right(len(p.BrowserActions) - 1 - i)
+			if v.s != nil {
+				state := ui.SelectionState(false, v.cursor.In(r))
+				theme.DrawActionFormat(v.s, v.Face.Source, r, bar.Format, button.Label, button.Icon, state)
+			}
+			if v.hit(r) {
+				p.Begin(button.Action)
 				return true
 			}
 		}
@@ -237,7 +252,8 @@ func (v palettePass) browser(b image.Rectangle) bool {
 		}
 	}
 	cols := max(1, (b.Dx()-16)/152)
-	rows := max(1, (b.Dy()-42)/65)
+	cardsY := bar.Bounds.Max.Y
+	rows := max(1, (b.Max.Y-cardsY)/65)
 	n := cols * rows
 	if v.s == nil && v.cursor.In(b) {
 		wheel := v.Events.WheelY
@@ -249,8 +265,8 @@ func (v palettePass) browser(b image.Rectangle) bool {
 	}
 	for j := 0; j < min(n, len(matches)-p.Offset); j++ {
 		i := matches[j+p.Offset]
-		width, height := (b.Dx()-16)/cols, (b.Dy()-42)/rows
-		r := paletteBox(x+j%cols*width, y+32+j/cols*height, width-7, height-6)
+		width, height := (b.Dx()-16)/cols, (b.Max.Y-cardsY)/rows
+		r := paletteBox(x+j%cols*width, cardsY+j/cols*height, width-7, height-6)
 		a := p.Catalog.Assets[i]
 		if v.card(r, a, i == p.Selected || a.ID == p.Replacement) {
 			if p.Action == "Delete" {

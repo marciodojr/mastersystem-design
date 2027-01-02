@@ -9,7 +9,7 @@ from zipfile import ZipFile
 from bs4 import BeautifulSoup
 
 from build import COURSES, MARKDOWN, OUTPUT, ROOT, WEBSITE, page_url
-from downloads import BASE, PUBLIC, SIGNED, checksums
+from downloads import BASE, HATCHLING, PUBLIC, SIGNED, checksums
 from tilesets import read_records, search_terms
 
 
@@ -21,6 +21,8 @@ def check_brand(doc, page):
         raise ValueError(f"{page.name}: missing SMS Engine mark")
     if not doc.select_one('header nav a[href="tilesets.html"]'):
         raise ValueError(f"{page.name}: missing Tile Sets navigation")
+    if not doc.select_one('header nav a[href="videos.html"]'):
+        raise ValueError(f"{page.name}: missing Videos navigation")
     if not doc.select_one('footer a[href="install.html#code-signing-policy"]'):
         raise ValueError(f"{page.name}: missing code signing policy link")
 
@@ -210,6 +212,32 @@ def check_lesson(game, source):
             raise ValueError(f"{source.name}: image {attr} changed during rendering")
 
 
+def check_videos(doc, names):
+    from urllib.parse import parse_qs, urlsplit
+
+    playlist = urlsplit(doc.select_one("#playlist")["href"])
+    query = parse_qs(playlist.query)
+    if (playlist.scheme, playlist.netloc, playlist.path) != ("https", "www.youtube.com", "/playlist") or "list" not in query:
+        raise ValueError("Missing YouTube playlist")
+    episodes = doc.select(".episodes a")
+    topics = [a.select_one(".topic").text for a in episodes]
+    if topics != ["Palettes", "Tiles", "Sprites", "Entities", "Maps", "Sounds", "Emulator", "Logs", "Go programming"]:
+        raise ValueError("Episodes must follow workspace order through the Go finale")
+    seen = set()
+    for i, link in enumerate(episodes, 1):
+        url = urlsplit(link["href"])
+        fields = parse_qs(url.query)
+        video = fields.get("v", [""])[0]
+        if ((url.scheme, url.netloc, url.path) != ("https", "www.youtube.com", "/watch")
+                or fields.get("list") != query["list"] or len(video) != 11 or video in seen
+                or link.select_one(".number").text != f"{i:02d}"):
+            raise ValueError(f"Invalid YouTube link for episode {i}")
+        seen.add(video)
+    expected = [BASE + HATCHLING] if HATCHLING in names else []
+    if [a["href"] for a in doc.select("#projects a[download]")] != expected:
+        raise ValueError("Missing or unverified Hatchling project download")
+
+
 if __name__ == "__main__":
     urls = set()
     for page in OUTPUT.rglob("*.html"):
@@ -222,12 +250,15 @@ if __name__ == "__main__":
     print(f"Catalog, search data and {count} Tile Set downloads match the records.")
     install = BeautifulSoup((OUTPUT / "install.html").read_text(encoding="utf-8"), "html.parser")
     check_signing_policy(install)
-    downloads = {a["href"] for a in install.select(".packages a, #play-first a[download]")}
+    names = set()
+    downloads = {a["href"] for a in install.select(".packages a, a[download]")}
     expected_links = {game.download for game in COURSES}
     if PUBLIC:
         names = set(checksums(Path(PUBLIC)))
         expected_links.update(BASE + name for name in names)
         expected_links.update(BASE + name + ".sigstore.json" for name in names & SIGNED)
+    videos = BeautifulSoup((OUTPUT / "videos.html").read_text(encoding="utf-8"), "html.parser")
+    check_videos(videos, names)
     if downloads != expected_links:
         raise ValueError("Missing or unverified Install downloads")
     for game in COURSES:

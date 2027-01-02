@@ -51,7 +51,7 @@ panels:
 |---|---|
 | [Shell](../internal/smsengine/gui/editor/shell/ui/workspace.yaml) | Navigation, application actions, dialogs and shared shortcuts |
 | [Tiles](../internal/smsengine/gui/editor/tiles/ui/workspace.yaml) | Modes, toolbars, controls, inspector, browser, dialogs and shortcuts |
-| [Palettes](../internal/smsengine/gui/editor/palettes/ui/workspace.yaml) | Palette browser height and modes |
+| [Palettes](../internal/smsengine/gui/editor/palettes/ui/workspace.yaml) | Palette browser height, actions and modes |
 | [Sprites](../internal/smsengine/gui/editor/sprites/ui/workspace.yaml), [Animations](../internal/smsengine/gui/editor/animations/ui/workspace.yaml), [Entities](../internal/smsengine/gui/editor/entities/ui/workspace.yaml) | Individual canvases and inspectors, shared library actions and applicable shortcuts |
 | [Map](../internal/smsengine/gui/editor/maps/ui/workspace.yaml) | Canvas, view, layout, toolbar, inspector and shortcuts |
 | [Sound](../internal/smsengine/gui/editor/sound/ui/workspace.yaml) | Layout, toolbars, timeline, inspector, browser, dialogs and shortcuts |
@@ -229,7 +229,7 @@ The workspace shell owns navigation, global actions, the secondary toolbar, stat
 
 When adding a workspace panel, use this sequence:
 
-1. Add its tab value and visible label to the workspace navigation in `internal/smsengine/gui/editor/workspace.go`.
+1. Register its tab, visible label and [help tasks](#workspace-help) in [workspace navigation](../internal/smsengine/gui/editor/shell/ui/navigation.yaml).
 2. Create and initialize the editor in the workspace open path. Keep project loading, saving, and edit state in the owning editor package.
 3. For fitted surfaces such as Sound, implement the `embeddedView` contract in `internal/smsengine/gui/editor/shell.go`: logical layout, scaled drawing, secondary-toolbar drawing and clicks, and pointer updates. Otherwise route its editor-specific draw and input functions in `internal/smsengine/gui/editor/draw.go` and `workspace.go`.
 4. Add its toolbar and history layout in `internal/smsengine/gui/editor/editor_toolbar.go`. Use the shared history buttons and connect them to the editor's own undo/redo state when supported.
@@ -239,6 +239,20 @@ When adding a workspace panel, use this sequence:
 Use `internal/smsengine/gui/editor/shell.go`, `draw.go`, and `editor_toolbar.go` together as the shell integration example. The Sound panel is a canonical `embeddedView`; Map and Sprites demonstrate workspace-owned canvases.
 
 The [panel tests](../internal/frontend/ui/panels_test.go) demonstrate independent collapse, resize and scroll state. Use the [workspace checks](../CONTRIBUTING.md#verify-shared-controls) to test the production layout.
+
+## Workspace help
+
+The [navigation manifest](../internal/smsengine/gui/editor/shell/ui/navigation.yaml) sets the tab order and pairs each tab with four tutorials. The first uses the workspace icon and introduces the basic concepts. Three practical tasks follow. The task list fits the same height at both window sizes. A normal project open activates the first entry, currently Palettes. A direct game launch selects Emulator. Keep the tab ID stable because it names a dismissal marker under `smsengine/workspace-help` in the user configuration directory. The [workspace](../internal/smsengine/gui/editor/workspace_help.go) offers help after a successful project open or tab change. Only dismissal records a visit, so opening a game directly in Emulator leaves Tiles available for its first visit.
+
+The task panel shares the Welcome painter and the tab's [toolbar icon](../internal/frontend/ui/action_icons.go). Drawing and input both use `helpLayout`. The icon and text of each link share one hit area. Route [Help shortcuts](../internal/smsengine/gui/editor/shell/ui/shortcuts.yaml) before the active editor and reserve space for Help beside the desktop actions. Opening Help suspends Emulator input and stops sound previews.
+
+The video section sits between the steps and footer in the [wide](images/frontend/workspace-help-1160.png) and [compact](images/frontend/workspace-help-848.png) guides. The [episode list](../internal/smsengine/gui/editor/help_series.go) follows tab order and adds the Go lesson at the end. It opens on the current workspace. Arrow keys and Tab move the highlight without switching workspaces. Playback shortcuts act on the highlighted episode. Back restores the active task. Navigation and playback leave the project, undo history and visit marker untouched.
+
+The [episode links](../internal/smsengine/gui/editor/help_series.go) use release constants and a fixed YouTube host. **Watch on YouTube** opens the highlighted video in the series. The **Playlist** action opens the full list. Keep launch targets independent of the project, home directory and network responses. Only a click or playback shortcut starts the desktop browser. The articles, GIFs and list of episodes remain available offline.
+
+The [article reader](../internal/smsengine/gui/editor/help_article.go) resolves the tutorial's `topic` and step number to an [embedded Markdown article](guides/article.go). It measures the text again when the article or column width changes. The [wide layout](images/frontend/workspace-article-1160.png) and [compact layout](images/frontend/palette-basics-848.png) keep the illustration, related articles and exit links visible when the text scrolls. Enlarging an illustration preserves the reading position and playback state.
+
+The [GIF player](../internal/smsengine/gui/editor/help_gif.go) decodes one recording on demand and reuses it across the three articles. Opening an article or choosing Replay starts at the step's zero-based frame. Earlier partial updates are composited before displaying that frame. Playback advances on host time, loops from frame 0 and releases its texture when the reader closes. Keep the text and navigation usable if decoding fails. The [tutorial checks](../internal/smsengine/gui/editor/workspace_help_test.go) compare each link's first image with sequential playback.
 
 ## Welcome tutorials
 
@@ -263,6 +277,8 @@ The toolbar definition supplies the title, history, Grid, Select and Inspect con
 ## Toolbar button formats
 
 Use `ui.LayoutWorkspaceToolbar` for the secondary bar below application navigation. Every workspace button in this bar uses `icon_only`, including Undo and Redo. Use the same bounds for clicks and drawing. Provide the action name on hover. Application navigation, global actions and labeled side rails retain `icon_name`. Titles, dropdowns and overflow menu rows retain their text.
+
+In the [Palettes browser](../internal/smsengine/gui/editor/palettes/ui/view.yaml), keep the action, icon and hover label together in each `browser_actions` entry. New, Rename and Delete use `icon_only` on the right above the project cards. The [browser toolbar](../internal/smsengine/gui/editor/palettes/layout.go) uses the same bounds for drawing and clicks.
 
 Keep the same format when entering a temporary tool such as [Import](images/frontend/import-1160.png) or [Crop](images/tiles-import-crop.png). Pass the toolbar's format to [the renderer](../internal/smsengine/gui/editor/tiles/toolbar.go) so the drawn icon and hit target agree.
 
@@ -322,4 +338,4 @@ The removal prompt uses one literal `{effect}` placeholder for the selected name
 
 Use the [frontend verification skill](../.agents/skills/verify-frontend/SKILL.md) to select focused headless tests, [import checks](../CONTRIBUTING.md#check-ebitengine-dependencies) and desktop probes. Exercise the affected interaction at default and minimum supported sizes, including focus, modal routing, scrolling, drag capture, shortcuts, and clipping where relevant. Record the host, launch environment, behavior, and limits. Follow [Contributing](../CONTRIBUTING.md) for focused and integration checks.
 
-The [workspace probe](../.agents/skills/verify-frontend/SKILL.md#tiles-and-import-references) compares Tiles and Import with the catalog. For an intentional change, explain which region changed and why, inspect the differences at both sizes and replace only the affected frames. See [reviewing a difference](milestones/112-frontend-checks.md#review-a-difference).
+The [workspace probe](../.agents/skills/verify-frontend/SKILL.md#tiles-and-import-references) checks that Palettes opens first and compares Palettes, Tiles and Import with the catalog. For an intentional change, explain which region changed and why, inspect the differences at both sizes and replace only the affected frames. See [reviewing a difference](milestones/112-frontend-checks.md#review-a-difference).

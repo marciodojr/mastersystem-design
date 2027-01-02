@@ -10,6 +10,7 @@ on:
       - 'LICENSE'
       - 'docs/guides/red-suns/**'
       - 'docs/guides/tidewatch/**'
+      - 'docs/guides/workspace-help/the-last-hatchling.md'
       - 'docs/images/frontend/map-1160.png'
       - 'docs/images/frontend/library-browse-848.png'
       - 'docs/images/frontend/group-colors-848.png'

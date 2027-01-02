@@ -316,6 +316,13 @@ func (w *workspace) openWelcomeLink(key string, index int) {
 	if url == "" {
 		return
 	}
+	w.welcome.launch = openExternal(url)
+	w.welcome.url = url
+	w.welcome.caller = w.hub
+}
+
+// Use the desktop handler for a known URL.
+func openExternal(url string) <-chan error {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
@@ -327,10 +334,8 @@ func (w *workspace) openWelcomeLink(key string, index int) {
 	}
 	// xdg-open can outlive its window. Never block the desktop event loop.
 	done := make(chan error, 1)
-	w.welcome.launch = done
-	w.welcome.url = url
-	w.welcome.caller = w.hub
 	go func() { done <- cmd.Run() }()
+	return done
 }
 
 func (w *workspace) pollWelcomeLink() {

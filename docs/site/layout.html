@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#101521">
-  <title>SMS Engine · v1.28.0</title>
+  <title>SMS Engine · v1.29.0</title>
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="16x16" href="icons/icon-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -19,15 +19,15 @@
 <header>
   <div class="wrap row">
     <a class="brand" href="index.html"><img class="mark" src="icons/icon-32.png" width="32" height="32" alt="">SMS Engine</a>
-    <nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a href="tutorials.html">Tutorials</a><a href="tilesets.html">Tile Sets</a></nav>
-    <span class="badge">v1.28.0</span>
+    <nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a href="tutorials.html">Tutorials</a><a href="videos.html">Videos</a><a href="tilesets.html">Tile Sets</a></nav>
+    <span class="badge">v1.29.0</span>
   </div>
 </header>
 <main>
   <section id="index" class="wrap">
     <div class="hero">
       <div>
-        <p class="kicker">SMS Engine &nbsp; / &nbsp; v1.28.0</p>
+        <p class="kicker">SMS Engine &nbsp; / &nbsp; v1.29.0</p>
         <h1>Make a game for the <em>Master System.</em></h1>
         <p class="lead">SMS Engine is a desktop game editor and emulator. Draw a world or start with the asset library. Write the rules in VS Code, then build and play in SMS Engine.</p>
         <div class="links"><a class="button" href="install.html">Install SMS Engine →</a><a href="tutorials.html">Escape the Red Suns</a><a href="tidewatch.html">Tidewatch</a></div>
@@ -36,6 +36,14 @@
         <img src="map-1160.png" width="1160" height="820" alt="The SMS Engine Map workspace with Shoal’s sandy islands, two bridges and a rocket brush.">
         <figcaption>Map workspace &nbsp; / &nbsp; Shoal, Escape the Red Suns</figcaption>
       </figure>
+    </div>
+    <div class="spotlight">
+      <div><p class="kicker">YouTube series · 9 episodes</p>
+        <h2>The Last Hatchling</h2>
+        <p>Turn an egg and two palettes into a dinosaur adventure. Follow Pip from the first tile to the last line of Go.</p>
+        <a href="videos.html">Explore the videos →</a>
+      </div>
+      <img src="hatchling.webp" width="1280" height="720" alt="Pip the axolotl and the hatchling in the final Go lesson.">
     </div>
     <div class="spotlight">
       <div><p class="kicker">Featured course &nbsp; / &nbsp; <span id="count"></span> lessons</p>
@@ -69,15 +77,15 @@
     <h2 class="install-title">SMS Engine</h2>
     <p>Choose one package for your computer. Each includes the editor, emulator, Go compiler, full asset library, starter, six checkpoints and game templates.</p>
     <div class="packages">
-      <section><h2>Windows</h2><p><strong>Windows signing is coming soon.</strong> The v1.28.0 executable is unsigned and may trigger a Windows security warning.</p>
+      <section><h2>Windows</h2><p><strong>Windows signing is coming soon.</strong> The v1.29.0 executable is unsigned and may trigger a Windows security warning.</p>
         <p>Open the x64 ZIP, choose <b>Extract All</b>, then open <b>SMS Engine.exe</b> in the extracted folder.</p>
-        <code>smsengine-v1.28.0-windows-amd64.zip</code></section>
-      <section><h2>macOS</h2><p><strong>macOS signing and notarization are coming soon.</strong> Both v1.28.0 apps have only ad hoc signatures. Gatekeeper may block them.</p>
+        <code>smsengine-v1.29.0-windows-amd64.zip</code></section>
+      <section><h2>macOS</h2><p><strong>macOS signing and notarization are coming soon.</strong> Both v1.29.0 apps have only ad hoc signatures. Gatekeeper may block them.</p>
         <p>Check the chip in <b>About This Mac</b>. Unzip the Apple silicon (arm64) or Intel (amd64) archive. Move <b>SMS Engine</b> to Applications and open it.</p>
-        <code>smsengine-v1.28.0-macos-arm64.zip</code><code>smsengine-v1.28.0-macos-amd64.zip</code></section>
+        <code>smsengine-v1.29.0-macos-arm64.zip</code><code>smsengine-v1.29.0-macos-amd64.zip</code></section>
       <section><h2>Linux</h2><p><strong>Signed with Sigstore.</strong> The signature bundle lets you verify the x64 archive against the release workflow.</p>
         <p>Extract the archive with your file manager. Open the <b>smsengine</b> executable inside the extracted folder.</p>
-        <code>smsengine-v1.28.0-linux-amd64.tar.gz</code></section>
+        <code>smsengine-v1.29.0-linux-amd64.tar.gz</code></section>
     </div>
     <section class="notice" id="code-signing-policy">
       <h2>Code signing policy</h2>
@@ -88,6 +96,9 @@
     </section>
     <p>Keep your system’s security checks enabled. Open SMS Engine and choose <b>New project</b> for a blank game or choose <b>Red Suns</b> or <b>Tidewatch</b> beside <b>Walkthroughs</b> before setup. Choose <b>Browse</b> to select a writable parent folder. Check the destination before you create it. In Palettes, open <b>Library → Browse</b> and choose <b>Bundled library</b> in a course project to find the eight included palettes.</p>
     <div class="links"><a class="button" href="tutorials.html#set-up-your-own-copies">Start from scratch →</a></div>
+    <h2 class="install-title">The Last Hatchling</h2>
+    <p>Follow the <a href="videos.html">nine YouTube episodes</a> or try the complete game in <b>09-go → Finished → The Last Hatchling</b>.</p>
+    <div class="links" id="hatchling"><a href="videos.html#projects">How to open the course projects →</a></div>
     <div class="play-first" id="play-first">
       <img src="images/03-maps/cinder.png" alt="Cinder, the first of three landings">
       <div>
@@ -100,6 +111,30 @@
         <div class="links"><a class="button" href="tidewatch-complete-game.zip" download>Get the Tidewatch project ↓</a><a href="tidewatch.html#play-first">Learn the controls →</a></div>
       </div>
     </div>
+  </section>
+
+  <section id="videos" class="wrap">
+    <div class="series">
+      <div>
+        <p class="kicker">Video tutorials · English</p>
+        <h1>The Last <em>Hatchling</em></h1>
+        <p class="lead">The last egg has hatched, and the nest is empty. Build a Master System game with Pip the axolotl and help a little dinosaur find his family on another planet.</p>
+        <a class="poster" id="playlist">
+          <img src="hatchling.webp" width="1280" height="720" alt="Pip and the little dinosaur in the final Go lesson.">
+          <span>Watch the playlist on YouTube</span>
+        </a>
+      </div>
+      <div>
+        <h2>Episodes</h2>
+        <ol class="episodes"></ol>
+      </div>
+    </div>
+    <section id="projects">
+      <p class="kicker">Follow along</p>
+      <h2>Build your own copy</h2>
+      <p>Start with an empty project in Palettes. For later episodes, extract the course ZIP and open the lesson’s <b>Start → The Last Hatchling</b> folder. Compare your work with <b>Finished</b>. The illustrated guide in <b>index.html</b> works offline.</p>
+      <div class="links"><a class="button" href="install.html">Install SMS Engine →</a><a id="guide">Read the illustrated course →</a></div>
+    </section>
   </section>
 
   <section id="tilesets" class="wrap"></section>
@@ -125,7 +160,7 @@
   </section>
 </main>
 <footer class="wrap row">
-  <span>SMS Engine &nbsp; / &nbsp; v1.28.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+  <span>SMS Engine &nbsp; / &nbsp; v1.29.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')

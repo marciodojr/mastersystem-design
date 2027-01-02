@@ -27,10 +27,17 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 		w.drawHub(screen)
 		return
 	}
+	if w.help.open {
+		defer w.drawHelp(screen)
+	}
 	w.StatusInset = 0
 	if w.desktop != nil && !w.importVisible() {
 		w.StatusInset = w.desktopInset()
 		defer w.drawDesktopActions(screen)
+	}
+	if w.helpAvailable() {
+		w.StatusInset += helpButtonWidth
+		defer w.drawHelpButton(screen)
 	}
 	generatorDraft := w.tiles != nil && len(w.tiles.GeneratorDraft()) > 0
 	if w.importVisible() {

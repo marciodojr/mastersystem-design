@@ -21,11 +21,13 @@ func (theme Theme) DrawActionButtonWithIcon(screen *ebiten.Image, face *text.GoT
 
 func (theme Theme) DrawActionFormat(screen *ebiten.Image, face *text.GoTextFaceSource, bounds image.Rectangle, format ButtonFormat, label, icon string, state ButtonState) {
 	theme.DrawToolbarButton(screen, face, bounds, format, label, state, func(x, y float32, tint color.Color) {
-		drawToolbarIcon(screen, icon, x-ButtonIconSize/2, y-ButtonIconSize/2, tint)
+		DrawActionIcon(screen, icon, x, y, tint)
 	})
 }
 
-func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint color.Color) {
+// DrawActionIcon centers a toolbar icon at (cx, cy), including in labels and links.
+func DrawActionIcon(screen *ebiten.Image, label string, cx, cy float32, tint color.Color) {
+	x, y := cx-ButtonIconSize/2, cy-ButtonIconSize/2
 	const scale = ButtonIconSize / 12.0
 	line := func(x1, y1, x2, y2 float32) {
 		vector.StrokeLine(screen, x+x1*scale, y+y1*scale, x+x2*scale, y+y2*scale, ButtonIconStroke, tint, true)
@@ -35,7 +37,14 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 	}
 	switch label {
 	case "TileSelection", "PixelSelection", "Sel":
-		DrawSelectionIcon(screen, label, x+ButtonIconSize/2, y+ButtonIconSize/2, tint)
+		DrawSelectionIcon(screen, label, cx, cy, tint)
+	case "Filter":
+		line(1, 1, 11, 1)
+		line(1, 1, 5, 6)
+		line(5, 6, 5, 11)
+		line(5, 11, 7, 10)
+		line(7, 10, 7, 6)
+		line(7, 6, 11, 1)
 	case "Eye":
 		for _, dy := range []float32{-1, 1} {
 			line(0, 6, 3, 6+3*dy)
@@ -152,13 +161,13 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		line(2, 11, 3, 7)
 		line(3, 7, 9, 7)
 		line(9, 7, 10, 11)
-	case "Sound":
+	case "Sound", "Sounds":
 		line(1, 6, 3, 6)
 		line(3, 6, 4, 2)
 		line(4, 2, 7, 10)
 		line(7, 10, 9, 5)
 		line(9, 5, 11, 5)
-	case "Map":
+	case "Map", "Maps":
 		line(1, 2, 5, 0)
 		line(5, 0, 8, 2)
 		line(8, 2, 11, 1)
@@ -169,7 +178,7 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		line(1, 11, 1, 2)
 		line(5, 0, 5, 9)
 		line(8, 2, 8, 11)
-	case "Log":
+	case "Log", "Logs":
 		box(1, 1, 10, 10)
 		for _, row := range []float32{4, 6, 8} {
 			line(3, row, 9, row)
@@ -184,7 +193,7 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		line(9, 1, 11, 3)
 		line(11, 3, 8, 6)
 	case "ChevronDown":
-		drawDropdownArrow(screen, x+ButtonIconSize/2, y+ButtonIconSize/2, tint)
+		drawDropdownArrow(screen, cx, cy, tint)
 	case "Onion":
 		for _, cx := range []float32{4, 8} {
 			vector.StrokeCircle(screen, x+cx*scale, y+6*scale, 3.75*scale, ButtonIconStroke, tint, true)

@@ -6,7 +6,9 @@ To install an editable copy in another project with the engine on your `PATH`, r
 
 ## Edit and share palettes
 
-1. Open **Palettes → Editor**. Select a project card. Search or scroll to find a card and drag the browser’s top edge to resize it. **New palette** offers **Blank** for 16 black entries, **Copy** for a copy of the selected card and **Library** for a published palette. New palettes start unassigned.
+New empty projects have **Fern** assigned to slot **0** and **Ember** to slot **1**. See [Palette basics](workspace-help/README.md#palettes) for a side-by-side comparison.
+
+1. Open **Palettes → Editor**. Select a project card. Search or scroll to find a card and drag the browser’s top edge to resize it. Click **+** above the cards for **New palette**. The form offers **Blank** for 16 black entries, **Copy** for a copy of the selected card and **Library** for a published palette. New palettes start unassigned.
 2. Check the card and **Game palettes** to see which slots use this palette. Choose an ink from 0 through F below the master colors. Pick one of the 64 **SMS master colors** or set each channel from 0 to 3 under **Selected color**. Editing an assigned palette changes every use of that ink. Different inks can share a color.
 3. Switch **Preview** between **Tile** and **Sprite** and use the arrows to inspect different samples. Index 0 is transparent in the sprite preview. Scroll the inspector or collapse sections to reach the lower controls.
 4. Under **Game palettes**, choose **Assign here** next to slot 0 or 1. Compare the current room before and after. Confirm to affect every room using that slot, or cancel to leave the game unchanged. Slot 1 also supplies sprites. Both slots can share a palette. To edit them independently, create a copy and assign it to one slot.
@@ -14,7 +16,7 @@ To install an editable copy in another project with the engine on your `PATH`, r
 
 ![Pickup Room before and after replacing Primary with Classic in game slot 0](../images/frontend/assign-palette-1160.png)
 
-Use **Rename** to give a project palette a distinct name. First replace any uses in **Tiles → Tile colors**. To **Delete** a palette assigned to the game, select a replacement from the bottom browser before confirming. Both slots move together if they used the same palette. Undo in Palettes restores the asset and its references. Confirm forms with **Enter** or cancel with **Esc**.
+Click the pencil (**Rename palette**) to give a project palette a distinct name. First replace any uses in **Tiles → Tile colors**. To delete a palette assigned to the game, click the trash can (**Delete palette**), select a replacement from the bottom browser and confirm. Both slots move together if they used the same palette. Undo in Palettes restores the asset and its references. Confirm forms with **Enter** or cancel with **Esc**.
 
 Open **Palettes → Library** and choose **Publish**. Select a project palette and use **Publish** under **Palette information** to store an immutable copy for Tile Set previews and other projects. Identical ordered colors reuse the existing publication and its original name. Project edits and undo leave publications intact.
 

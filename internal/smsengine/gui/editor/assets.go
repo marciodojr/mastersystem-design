@@ -131,7 +131,8 @@ func (w *workspace) open(dir string) error {
 	}
 	w.palettes = palettes.Editor{
 		Face: w.Face, Modes: shell.PaletteModes, BrowserHeight: shell.PaletteBrowserHeight,
-		Install: w.installPalettes, Graphics: w.tiles.Snapshot, RoomPreview: w.palettePreview,
+		BrowserActions: shell.PaletteBrowserActions,
+		Install:        w.installPalettes, Graphics: w.tiles.Snapshot, RoomPreview: w.palettePreview,
 		Sprites: func() []actor.Sprite { return w.actors.Library.Sprites },
 		Notify:  w.Logs.Notifier("PALETTES"), Catalog: *cfg.Palettes,
 		Library: assetlibrary.Library{Dir: sharedDir},
@@ -162,7 +163,7 @@ func (w *workspace) open(dir string) error {
 		}
 	}, w.canRemoveEffect)
 	w.playingROM = nil
-	w.Tab, w.Dialog = shell.TilesTab, shell.NoDialog
+	w.Tab, w.Dialog = shell.Navigation[0].Tab, shell.NoDialog
 	w.activeEditor().Activate()
 	w.Logs.Event(slog.LevelInfo, "PROJECT", "Project opened", slog.String("name", w.name))
 	openedStatus := w.Logs.Latest
@@ -174,6 +175,7 @@ func (w *workspace) open(dir string) error {
 			slog.Int("height", tilemap.Rows), slog.Int("placements", len(w.Map.Room.Placements)))
 	}
 	w.Logs.Latest = openedStatus
+	w.offerHelp()
 	return nil
 }
 

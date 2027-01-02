@@ -183,6 +183,7 @@ def run_case(binary, folder, name, width, height):
     log = folder / f"{width}.log"
     project = folder / f"project-{width}"
     env = os.environ.copy()
+    env["XDG_CONFIG_HOME"] = str(folder / f"config-{width}")
     configured = subprocess.run(
         ["git", "config", "--local", "--get", "smsengine.eglX11Host"],
         capture_output=True, text=True, timeout=5,
@@ -199,7 +200,10 @@ def run_case(binary, folder, name, width, height):
             command("xdotool", "windowfocus", "--sync", window)
             wait_for("requested window size", lambda: geometry(window) == (width, height), process)
             time.sleep(0.4)
+            command("xdotool", "keydown", "Escape", "sleep", ".25", "keyup", "Escape")  # Palettes help
             click(window, *EMULATOR_TAB)
+            time.sleep(0.35)
+            command("xdotool", "keydown", "Escape", "sleep", ".25", "keyup", "Escape")  # Emulator help
             time.sleep(0.35)
             vertical = name == "vertical"
             length = height - EDITOR_BAR_Y - 30  # status bar

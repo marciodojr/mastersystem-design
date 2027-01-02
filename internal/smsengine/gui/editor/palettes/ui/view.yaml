@@ -1,6 +1,10 @@
 # yaml-language-server: $schema=./view.schema.json
 palette_editor:
   browser_height: 108
+  browser_actions:
+    - {action: New, icon: New, label: New palette}
+    - {action: Rename, icon: Pencil, label: Rename palette}
+    - {action: Delete, icon: Delete, label: Delete palette}
   modes:
     - {id: editor, label: Editor}
     - {id: library, label: Library}

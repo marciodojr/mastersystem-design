@@ -151,18 +151,36 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 const shellFixture = `version: 1
 palette_editor:
   browser_height: 108
+  browser_actions:
+    - {action: New, icon: New, label: New palette}
+    - {action: Rename, icon: Pencil, label: Rename palette}
+    - {action: Delete, icon: Delete, label: Delete palette}
   modes:
     - {id: editor, label: Editor}
     - {id: library, label: Library}
 navigation:
-  - {id: tiles, label: Tiles, tab: tilesTab}
-  - {id: palettes, label: Palettes, tab: palettesTab}
-  - {id: sprites, label: Sprites, tab: spritesTab}
-  - {id: entities, label: Entities, tab: entitiesTab}
-  - {id: map, label: Map, tab: mapTab}
-  - {id: sound, label: Sound, tab: soundTab}
-  - {id: emulator, label: Emulator, tab: playTab}
-  - {id: log, label: Log, tab: logTab}
+  - id: tiles
+    label: Tiles
+    tab: tilesTab
+    tasks: &tasks
+      - &task
+        title: Draw
+        gif: draw.gif
+        topic: draw-a-tile
+        icon: Tiles
+        steps:
+          - {frame: 0, text: Start}
+          - {frame: 2, text: Draw}
+          - {frame: 4, text: Save}
+      - *task
+      - *task
+  - {id: palettes, label: Palettes, tab: palettesTab, tasks: *tasks}
+  - {id: sprites, label: Sprites, tab: spritesTab, tasks: *tasks}
+  - {id: entities, label: Entities, tab: entitiesTab, tasks: *tasks}
+  - {id: map, label: Map, tab: mapTab, tasks: *tasks}
+  - {id: sound, label: Sound, tab: soundTab, tasks: *tasks}
+  - {id: emulator, label: Emulator, tab: playTab, tasks: *tasks}
+  - {id: log, label: Log, tab: logTab, tasks: *tasks}
 actions:
   - {id: save, label: Save, icon: Save, action: project.save, placement: right}
   - {id: open_folder, label: Open folder, icon: Open folder, action: project.open_folder, placement: right}
@@ -175,8 +193,23 @@ func TestShellRejectsConflictingControls(t *testing.T) {
 	for _, tc := range []struct{ from, to string }{
 		{"id: library, label: Library", "id: editor, label: Library"},
 		{"browser_height: 108", "browser_height: 0"},
+		{"action: Rename, icon: Pencil", "action: New, icon: New"},
+		{"icon: Pencil", "icon: Delete"},
+		{"label: New palette", "label: ''"},
 		{"id: sprites", "id: tiles"},
+		{"id: sprites", "id: ../sprites"},
 		{"tab: spritesTab", "tab: tilesTab"},
+		{"gif: draw.gif", "gif: ../draw.gif"},
+		{"topic: draw-a-tile", "topic: ../draw"},
+		{"icon: Tiles", "icon: Unknown"},
+		{"frame: 0", "frame: 1"},
+		{"frame: 2, ", ""},
+		{"frame: 4", "frame: 2"},
+		{"text: Start", "text: ''"},
+		{"- {frame: 4, text: Save}", ""},
+		{"title: Draw", "title: ''"},
+		{"tasks: *tasks", "tasks: []"},
+		{"tasks: *tasks", "tasks: [*task, *task, *task, *task, *task]"},
 		{"id: open_folder", "id: save"},
 		{"action: project.open_folder", "action: project.save"},
 		{"icon: Save", "icon: Unknown"},

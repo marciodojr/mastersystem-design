@@ -1,34 +1,298 @@
 # yaml-language-server: $schema=./navigation.schema.json
 navigation:
-  - id: tiles
-    label: Tiles
-    hint: Edit tile sets and import artwork
-    tab: tilesTab
   - id: palettes
     label: Palettes
     hint: Edit project colors and browse palettes
     tab: palettesTab
+    tasks:
+      - title: Palette basics
+        gif: workspace-help/palette-intro.gif
+        topic: palette-basics
+        icon: Palettes
+        steps:
+          - {frame: 0, text: "A palette gives each ink number a color. The Sega Master System offers 64 colors. Each palette holds 16 entries."}
+          - {frame: 2, text: "New projects start with Fern in slot 0 and Ember in slot 1. Compare the same dinosaur tiles in both palettes."}
+          - {frame: 5, text: "Games can store many palettes but use only two at once. Developers swapped them between levels to recolor enemies or turn day into night."}
+      - title: Create a palette
+        gif: workspace-help/create-palette.gif
+        topic: create-a-palette
+        icon: New
+        steps:
+          - {frame: 0, text: "In Editor, click + above the palette cards. Choose Blank, type a name and press Enter."}
+          - {frame: 4, text: "Select an ink in the strip below SMS master colors. Check the index under Selected color."}
+          - {frame: 5, text: "Click a color in the large grid. The selected ink changes. Repeat for other inks and save."}
+      - title: Assign a game slot
+        gif: red-suns/images/01-palettes/assign.gif
+        topic: game-palette-slots
+        icon: Apply
+        steps:
+          - {frame: 0, text: "In Editor, select a project palette. Under Game palettes, choose slot 0 or 1. Sprites use slot 1."}
+          - {frame: 3, text: "Click Assign here beside the slot. Compare Before and After to see what will change."}
+          - {frame: 6, text: "Choose Use in slot 0 or Use in slot 1 to confirm. Cancel keeps the old colors."}
+      - title: Copy a palette
+        gif: red-suns/images/01-palettes/copy.gif
+        topic: copy-a-palette
+        icon: Duplicate
+        steps:
+          - {frame: 0, text: "Choose Library and then Browse. Select the palette you want to reuse."}
+          - {frame: 6, text: "Under Palette information, click Copy to project. Check the name and press Enter."}
+          - {frame: 10, text: "Find your copy in Editor. It stays unassigned until you choose a game slot."}
+  - id: tiles
+    label: Tiles
+    hint: Edit tile sets and import artwork
+    tab: tilesTab
+    tasks:
+      - title: Tile basics
+        gif: workspace-help/tile-intro.gif
+        topic: tile-basics
+        icon: Tiles
+        steps:
+          - {frame: 0, text: "An 8 × 8 tile holds 64 ink numbers. See how a grid of numbers becomes a gold coin."}
+          - {frame: 3, text: "A tile set holds the artwork. A named group keeps neighboring tiles together, like the pieces of a tree."}
+          - {frame: 6, text: "A game can draw one pattern in many places. See why reusing the coin saves space."}
+      - title: Draw a tile
+        gif: workspace-help/draw-tile.gif
+        topic: draw-a-tile
+        icon: Pencil
+        steps:
+          - {frame: 0, text: "In Editor, click + above Project tile sets to start a blank sheet. Zoom in over the canvas with +."}
+          - {frame: 3, text: "Choose an ink in Painting. Press B for Pencil and drag to paint a stroke."}
+          - {frame: 8, text: "Use Undo to remove the last stroke and Redo to restore it. Click Save to keep the drawing."}
+      - title: Import a Tile Set
+        gif: red-suns/images/02-tiles/terrain-import.gif
+        topic: import-a-tile-set
+        icon: Import
+        steps:
+          - {frame: 0, text: "Open Library on the left. Under Source, choose Browse."}
+          - {frame: 4, text: "Select a card in Library tile sets. Check the sheet and its colors, then name your local copy."}
+          - {frame: 7, text: "Click Import set and open in Editor. Save to keep the copy in this project."}
+      - title: Create a group
+        gif: red-suns/images/02-tiles/terrain-group.gif
+        topic: tile-groups
+        icon: TileSelection
+        steps:
+          - {frame: 0, text: "Open a sheet in Editor. Press Shift+M and drag a rectangle around whole tiles."}
+          - {frame: 8, text: "Expand Groups on the right. Click Create group and enter a unique name, such as Lagoon."}
+          - {frame: 18, text: "Press Enter and check the group dimensions. Save, then find the group in Maps under Brush."}
   - id: sprites
     label: Sprites
     hint: Assemble sprites and edit animations
     tab: spritesTab
+    tasks:
+      - title: Sprite basics
+        gif: workspace-help/sprite-intro.gif
+        topic: sprite-basics
+        icon: Sprites
+        steps:
+          - {frame: 0, text: "A sprite can move across a background. Ink 0 lets the scenery show through its edges."}
+          - {frame: 3, text: "A pose places one or more parts around an origin. Compare two coins that share the same pattern."}
+          - {frame: 6, text: "An animation shows poses in order. Alternate the face and edge of a coin to make it turn in place."}
+      - title: Build a pose
+        gif: red-suns/images/04-sprites-and-animations/crew.gif
+        topic: sprite-poses
+        icon: New
+        steps:
+          - {frame: 0, text: "Choose Sprites on the left, then Groups under Sprite source. Use a group you named in Tiles."}
+          - {frame: 3, text: "Pick its tile set and click the group thumbnail. Check the size in the preview."}
+          - {frame: 9, text: "Click + above Project sprites. All parts of the new pose start selected so you can move them together."}
+      - title: Copy a pose
+        gif: workspace-help/copy-pose.gif
+        topic: copy-a-pose
+        icon: Duplicate
+        steps:
+          - {frame: 0, text: "In Project sprites, click the pose you want to use as a starting point."}
+          - {frame: 1, text: "Click Copy above the cards. The new pose opens with its own set of parts."}
+          - {frame: 3, text: "Click Rename, type a name and press Enter. Save to keep both poses."}
+      - title: Animate two poses
+        gif: red-suns/images/04-sprites-and-animations/walk.gif
+        topic: two-pose-animation
+        icon: Animations
+        steps:
+          - {frame: 0, text: "Choose Animations. Click a pose, then Shift-click its neighbor. The numbers show the frame order."}
+          - {frame: 7, text: "Click + beside the bottom list. Check for two blocks on the timeline."}
+          - {frame: 10, text: "Use the pencil on the top toolbar to name the animation. Check Loop and press Space to preview."}
   - id: entities
     label: Entities
     hint: Edit entity definitions and properties
     tab: entitiesTab
-  - id: sound
-    label: Sound
-    hint: Edit and audition sound effects
-    tab: soundTab
+    tasks:
+      - title: Entity basics
+        gif: workspace-help/entity-intro.gif
+        topic: entity-basics
+        icon: Entities
+        steps:
+          - {frame: 0, text: "An entity definition gives a graphic a role. Compare a player start with a collectible coin."}
+          - {frame: 3, text: "A hitbox marks the area a game tests for contact. See why the player reaches a coin with a larger hitbox sooner."}
+          - {frame: 6, text: "A room can use the same pickup definition several times. The placements share a reward and have separate positions."}
+      - title: Define a player
+        gif: red-suns/images/05-entities/define.gif
+        topic: player-entities
+        icon: Entities
+        steps:
+          - {frame: 0, text: "Create a sprite or animation first. In Entities, click + and use the pencil to name the new entity."}
+          - {frame: 17, text: "In Definition, change Kind from Pickup to Player."}
+          - {frame: 20, text: "Open Graphic and type part of a name. Use the arrows to highlight a pose or animation and press Enter."}
+      - title: Adjust a hitbox
+        gif: red-suns/images/05-entities/hitbox.gif
+        topic: hitboxes
+        icon: Hitbox
+        steps:
+          - {frame: 0, text: "Open an entity and choose Hitbox. The box marks the part of the drawing that can collide."}
+          - {frame: 6, text: "Drag inside the box to move it. Drag its lower-right handle to resize it. Esc cancels a drag."}
+          - {frame: 12, text: "For exact placement, type X, Y, Width or Height and press Enter. Check the result in Preview and save."}
+      - title: Create a pickup
+        gif: red-suns/images/05-entities/pickup.gif
+        topic: pickups
+        icon: New
+        steps:
+          - {frame: 0, text: "Click + above Project entities. Keep the Pickup kind and rename the new card."}
+          - {frame: 1, text: "In Graphic, find the sprite or animation you want and press Enter."}
+          - {frame: 11, text: "In Pickup, choose Score or Coin. Check Value and save before placing the pickup in Maps."}
   - id: map
-    label: Map
+    label: Maps
     hint: Edit rooms, layers and entity placement
     tab: mapTab
+    tasks:
+      - title: Map basics
+        gif: workspace-help/map-intro.gif
+        topic: map-basics
+        icon: Maps
+        steps:
+          - {frame: 0, text: "A new room has 32 columns and 24 rows. Find a cell by counting from the upper left."}
+          - {frame: 3, text: "Base supplies the ground. Scenery adds details such as a tree, with ink 0 revealing the ground below."}
+          - {frame: 6, text: "A painted tree needs a solid trunk to block movement in Pickup Room. Place a coin on a clear cell nearby."}
+      - title: Create a room
+        gif: red-suns/images/03-maps/cinder-map.gif
+        topic: rooms
+        icon: New
+        steps:
+          - {frame: 0, text: "Click + above Project maps to make a blank 32 × 24 room."}
+          - {frame: 3, text: "Type a display name and press Enter. An asterisk on the card marks unsaved changes."}
+          - {frame: 12, text: "Click Save map beside +. If the room needs a project save, review the prompt and confirm."}
+      - title: Stamp a group
+        gif: red-suns/images/03-maps/rocket.gif
+        topic: stamp-a-group
+        icon: Tiles
+        steps:
+          - {frame: 0, text: "Open a room and choose Visual. Use Scenery to stamp over the base layer."}
+          - {frame: 4, text: "Under Brush, find a group you named in Tiles. Click its thumbnail and check the preview."}
+          - {frame: 6, text: "Point at the center of the target area. Click once to stamp the group, then save."}
+      - title: Place an entity
+        gif: red-suns/images/05-entities/place.gif
+        topic: entity-placement
+        icon: Entities
+        steps:
+          - {frame: 0, text: "Create an entity in Entities first. In Maps, open a room and choose Entities on the left."}
+          - {frame: 3, text: "Choose Place in Entity brush. Pick your definition from Entity library."}
+          - {frame: 4, text: "Click a cell to place it. Placing the player again moves the starting point. Save the room."}
+  - id: sound
+    label: Sounds
+    hint: Edit and audition sound effects
+    tab: soundTab
+    tasks:
+      - title: Sound basics
+        gif: workspace-help/sound-intro.gif
+        topic: sound-basics
+        icon: Sounds
+        steps:
+          - {frame: 0, text: "The sound chip mixes three tone channels and one noise channel. See which ones give a pickup its sound."}
+          - {frame: 3, text: "Each column is a step. Its width shows how many frames pass before the next change."}
+          - {frame: 6, text: "Period controls a tone’s pitch. Attenuation controls its level. See how a tone can get quieter while its pitch stays high."}
+      - title: Preview an effect
+        gif: red-suns/images/06-sounds/audition.gif
+        topic: preview-an-effect
+        icon: Play
+        steps:
+          - {frame: 0, text: "In Editor, select an effect card. Press Space to hear the whole effect at a comfortable volume."}
+          - {frame: 1, text: "Click a timeline block and choose Play selected step to hear that moment alone."}
+          - {frame: 3, text: "Select a block on a different channel. Try Play selected channel, then Space to hear the mix."}
+      - title: Edit a tone
+        gif: red-suns/images/06-sounds/tone.gif
+        topic: tone-channels
+        icon: Sounds
+        steps:
+          - {frame: 0, text: "In Editor, select a sound and its first step. Click Frames, type 10 and press Enter."}
+          - {frame: 6, text: "On Tone 1, switch Hold to Update if needed. Set Period to 127 and Attenuation to 5."}
+          - {frame: 12, text: "Press Space to hear the result. Lower periods raise the pitch. Raise attenuation to make it quieter."}
+      - title: Import a sound
+        gif: red-suns/images/06-sounds/import.gif
+        topic: import-a-sound
+        icon: Import
+        steps:
+          - {frame: 0, text: "Open Library and choose Browse. Search by name and select a shared sound."}
+          - {frame: 4, text: "Click Preview to listen. Choose Import and edit to open a local copy."}
+          - {frame: 6, text: "Check the steps in Editor. Save your changes here to leave the library original intact."}
   - id: emulator
     label: Emulator
     hint: Build and run the project ROM
     tab: playTab
+    tasks:
+      - title: Emulator basics
+        gif: workspace-help/emulator-intro.gif
+        topic: emulator-basics
+        icon: Emulator
+        steps:
+          - {frame: 0, text: "Build & Play turns saved assets and game code into a ROM. The emulator runs that image."}
+          - {frame: 3, text: "An empty project starts with a green screen. A game like Pickup Room draws a room and responds to input."}
+          - {frame: 6, text: "Play resumes a paused run. Restart resets the loaded game. Build & Play includes your saved edits."}
+      - title: Build and play
+        gif: workspace-help/build-play.gif
+        topic: build-and-play
+        icon: Build & Play
+        steps:
+          - {frame: 0, text: "Save the project before you build. Switch to Emulator and hover over the toolbar icons."}
+          - {frame: 2, text: "Choose Build & Play to compile the saved game and start it from the beginning."}
+          - {frame: 3, text: "Look for the game screen and ROM loaded. If the build fails, open Logs for the error."}
+      - title: Use the controls
+        gif: workspace-help/controls.gif
+        topic: game-controls
+        icon: Move
+        steps:
+          - {frame: 0, text: "Start the game with Build & Play. Keep the SMS Engine window focused."}
+          - {frame: 1, text: "Use the arrow keys to move player 1. Z and X are buttons 1 and 2."}
+          - {frame: 5, text: "Release the arrow key to stop moving. Player 2 uses W, A, S, D and F, G."}
+      - title: Pause and restart
+        gif: workspace-help/pause.gif
+        topic: pause-and-restart
+        icon: Pause
+        steps:
+          - {frame: 0, text: "While a game runs, click Pause to freeze the picture and silence the game."}
+          - {frame: 2, text: "Click Play to resume the same build where you stopped."}
+          - {frame: 4, text: "During playback, choose Restart to start the loaded game over. You do not need to build again."}
   - id: log
-    label: Log
+    label: Logs
     hint: Review project events and errors
     tab: logTab
+    tasks:
+      - title: Log basics
+        gif: workspace-help/log-intro.gif
+        topic: log-basics
+        icon: Logs
+        steps:
+          - {frame: 0, text: "A log records events in order. Read the level, source and message to see what happened."}
+          - {frame: 3, text: "The level filter can isolate errors. Restore the other levels to see what led to a failure."}
+          - {frame: 6, text: "Follow a failed build through a retry. Learn how to tell an old error from the result of the latest attempt."}
+      - title: Find a build error
+        gif: workspace-help/build-error.gif
+        topic: build-errors
+        icon: Eye
+        steps:
+          - {frame: 0, text: "Build the project in Emulator. If the build fails, read the error in the bottom status bar."}
+          - {frame: 2, text: "Open Logs. Make sure the level menu includes Error."}
+          - {frame: 3, text: "Press End. Read the latest BUILD error, fix the problem and rebuild. Here a source file is missing."}
+      - title: Filter messages
+        gif: workspace-help/filter.gif
+        topic: log-filters
+        icon: Filter
+        steps:
+          - {frame: 0, text: "Open the level menu at the top right. When all five levels are checked, click All levels to clear them."}
+          - {frame: 2, text: "Check Error to see only failures. Press Esc to close the menu."}
+          - {frame: 4, text: "Reopen the menu and click All levels to bring the other messages back."}
+      - title: Copy log entries
+        gif: workspace-help/copy-logs.gif
+        topic: copy-log-entries
+        icon: Duplicate
+        steps:
+          - {frame: 0, text: "Drag over a message to select just the text you need."}
+          - {frame: 2, text: "To select every entry that matches the current filter, use Ctrl+A or Command+A on Mac."}
+          - {frame: 3, text: "Press Ctrl+C or Command+C on Mac. Paste into a text editor to review the original lines."}

@@ -10,7 +10,7 @@ from urllib.parse import quote, unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from bs4 import BeautifulSoup
-from downloads import RED_ARCHIVE, TIDE_ARCHIVE, VERSION, project_link, render_install
+from downloads import RED_ARCHIVE, TIDE_ARCHIVE, VERSION, course_download, project_link, render_install
 from markdown_it import MarkdownIt
 import tilesets
 
@@ -299,12 +299,35 @@ def read_course(game):
     return guides, course
 
 
+def render_videos(doc, verified):
+    source = ROOT / "docs/guides/workspace-help/the-last-hatchling.md"
+    guide = read_markdown(source)
+    doc.select_one("#guide")["href"] = REPO + source.relative_to(ROOT).as_posix()
+    doc.select_one("#playlist")["href"] = guide.select_one('a[href*="youtube.com/playlist"]')["href"]
+    videos = guide.select('a[href*="youtube.com/watch"]')
+    rows = guide.select_one("#series-at-a-glance").find_next("table").select("tbody tr")
+    for row, video in zip(rows, videos, strict=True):
+        episode, duration, workspace, _ = [cell.get_text() for cell in row.select("td")]
+        number, title = episode.split(" · ")
+        item = doc.new_tag("li", id="episode-" + number)
+        link = doc.new_tag("a", href=video["href"])
+        link["aria-label"] = f"{episode}, {workspace}, {duration} on YouTube"
+        for role, text in (("number", number), ("topic", workspace), ("name", title), ("length", duration)):
+            span = doc.new_tag("span", attrs={"class": role})
+            span.string = text
+            link.append(span)
+        item.append(link)
+        doc.select_one(".episodes").append(item)
+    course_download(doc, "#projects .links", verified)
+
+
 def main():
     layout = (SITE / "layout.html").read_text(encoding="utf-8")
-    pages = {f"{key}.html": template(layout, key) for key in ("index", "install")}
+    pages = {f"{key}.html": template(layout, key) for key in ("index", "install", "videos")}
     OUTPUT.mkdir(parents=True, exist_ok=True)
     descriptions = {
         "index.html": "Draw, build and play Master System games in one desktop editor and emulator.",
+        "videos.html": "Build The Last Hatchling with Pip in nine YouTube tutorials, from the first palette to a playable Master System game in Go.",
         "install.html": "Download SMS Engine for Windows, macOS or Linux and try the complete Escape the Red Suns game.",
         "import-tilesets.html": "Import a PNG or copy a Tile Set from the SMS Engine library. Check colors, place a named group in Map and reuse it in another project.",
     }
@@ -327,7 +350,9 @@ def main():
             if (game.guide / folder).is_dir():
                 shutil.copytree(game.guide / folder, OUTPUT / game.media(folder), dirs_exist_ok=True)
         package_game(game)
-    render_install(pages["install.html"], OUTPUT)
+    verified = render_install(pages["install.html"], OUTPUT)
+    render_videos(pages["videos.html"], verified)
+    shutil.copyfile(SITE / "hatchling.webp", OUTPUT / "hatchling.webp")
     shutil.copyfile(SITE / "website.css", OUTPUT / "website.css")
     shutil.copyfile(SITE / "favicon.ico", OUTPUT / "favicon.ico")
     shutil.copytree(SITE / "icons", OUTPUT / "icons", dirs_exist_ok=True)

@@ -44,6 +44,7 @@ type workspace struct {
 	desktop       *project.Desktop
 	hub           *projectHub
 	welcome       welcomeView
+	help          workspaceHelp
 	codeExit      <-chan error
 	libraryDir    string
 	project       project.Project
@@ -78,14 +79,20 @@ func Run(dir, libraryDir string) error {
 	w.libraryDir = libraryDir
 	w.Map.LoadVisibilityPreference()
 	defer w.Clipboard.Close()
+	config, configErr := os.UserConfigDir()
+	if configErr == nil {
+		config = filepath.Join(config, "smsengine")
+	}
+	w.help.init(config)
 	if dir == "" {
-		config, err := os.UserConfigDir()
-		if err != nil {
+		if configErr != nil {
+			return configErr
+		}
+		if err = w.startDesktop(config); err != nil {
 			return err
 		}
-		if err = w.startDesktop(filepath.Join(config, "smsengine")); err != nil {
-			return err
-		}
+	} else if err := w.welcome.load(); err != nil {
+		return err
 	} else if err := w.open(dir); err != nil {
 		return err
 	}
@@ -137,6 +144,7 @@ func (w *workspace) Layout(width, height int) (int, int) {
 }
 
 func (w *workspace) requestClose() error {
+	w.help.hide()
 	w.hub = nil
 	w.entitySave = ui.ConfirmDialog{}
 	w.cancelActorNavigation()
@@ -179,6 +187,9 @@ func (w *workspace) Update() error {
 	}
 	// The final frame on focus loss must not dispatch editor input.
 	if !ebiten.IsFocused() {
+		if w.help.open {
+			return nil
+		}
 		if w.Tab == shell.EntitiesTab {
 			w.actors.EntityPlaying = false
 			w.actors.GraphicPicker = actorview.Picker{}
@@ -240,6 +251,10 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	if w.hub != nil {
 		return w.updateHub()
 	}
+	if w.help.open {
+		w.updateHelp(time.Now())
+		return nil
+	}
 	if w.QueuedBuild != shell.NoBuild {
 		w.runQueuedBuild()
 		return nil
@@ -247,6 +262,11 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	// The desktop chooser owns input while the current Tiles view stays visible.
 	if a := w.importer; a != nil && a.picker != nil {
 		w.pollArtworkPicker()
+		return nil
+	}
+	if w.helpAvailable() && (events.Left.Clicked && events.Cursor.In(w.helpButton()) ||
+		events.Pressed("workspace.help") && !events.MouseHeld() && !events.Middle.Down) {
+		w.showHelp(false)
 		return nil
 	}
 	if w.importVisible() {
@@ -355,6 +375,7 @@ func (w *workspace) selectTab(next shell.Tab) {
 	if nextView := w.activeEditor(); nextView != nil {
 		nextView.Activate()
 	}
+	w.offerHelp()
 }
 
 func (w *workspace) deactivateEditor() {
@@ -408,6 +429,7 @@ func (w *workspace) stopSound() {
 }
 
 func (w *workspace) finish(err error) error {
+	w.help.hide()
 	w.spriteSource.Reset()
 	w.cancelFolderPicker()
 	w.closeImport()

@@ -154,6 +154,7 @@ func TestDesktopPatternReview(t *testing.T) {
 	if err = w.open(w.project.Root); err != nil {
 		t.Fatal(err)
 	}
+	w.selectTab(shell.TilesTab)
 	w.tiles.RevealImportedSet(sheet.Set)
 	w.showHub("patterns")
 	if r := w.hub.review; r == nil || len(r.plan.Before) != 17 || r.added() != 20 {

@@ -17,6 +17,7 @@ func TestWorkspaceTileHistoryKeepsIndependentSnapshots(t *testing.T) {
 	if err := w.open(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
+	w.selectTab(shell.TilesTab)
 	before := w.History.Checkpoint(history.Tiles)
 	project := w.tiles.Snapshot()
 	project.Tiles[0][0] = 4
@@ -73,7 +74,7 @@ func TestFolderDialogRequiresDiscardConfirmation(t *testing.T) {
 	w.showDialog(shell.FolderDialog)
 	click(dialog.Confirm)
 	click(w.DialogLayout().Confirm)
-	if w.Dialog != shell.NoDialog || w.project.Root != destination || w.Map.Room.Dirty || w.Tab != shell.TilesTab {
+	if w.Dialog != shell.NoDialog || w.project.Root != destination || w.Map.Room.Dirty || w.Tab != shell.PalettesTab {
 		t.Fatal("confirmed switch should load the destination workspace")
 	}
 }

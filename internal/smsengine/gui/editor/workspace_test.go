@@ -129,7 +129,7 @@ func TestWorkspaceBuildUsesSavedEmbeddedAssets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg.Palettes.Assets[0].Colors[1] = 0x3f
+	cfg.Palettes.Assets[0].Colors[1] = 0x2f
 	if err := w.project.SaveConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -137,8 +137,12 @@ func TestWorkspaceBuildUsesSavedEmbeddedAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	palette, err := os.ReadFile(filepath.Join(dir, "build", "assets", "palette.bin"))
-	if err != nil || len(palette) != 16 || palette[1] != 0x3f {
+	if err != nil || !bytes.Equal(palette, cfg.Palettes.Assets[0].Colors[:]) {
 		t.Fatalf("generated palette = %v: %v", palette, err)
+	}
+	alternate, err := os.ReadFile(filepath.Join(dir, "build", "assets", "sprite-palette.bin"))
+	if err != nil || !bytes.Equal(alternate, cfg.Palettes.Assets[1].Colors[:]) || alternate[1] != 0x3f {
+		t.Fatalf("generated slot 1 palette = %v: %v", alternate, err)
 	}
 	names, err := os.ReadDir(dir)
 	if err != nil {

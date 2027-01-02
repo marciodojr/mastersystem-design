@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"go/format"
 	"io"
+	"io/fs"
 	"os"
 	"strings"
 
@@ -41,11 +42,21 @@ func generateShell(data []byte) ([]byte, error) {
 	var config struct {
 		Version int
 		Palette struct {
-			Height int `yaml:"browser_height"`
-			Modes  []struct{ ID, Label string }
+			Height         int `yaml:"browser_height"`
+			Modes          []struct{ ID, Label string }
+			BrowserActions []struct{ Action, Icon, Label string } `yaml:"browser_actions"`
 		} `yaml:"palette_editor"`
-		Navigation []struct{ ID, Label, Tab, Hint string }
-		Actions    []struct{ ID, Label, Icon, Action, Placement, Hint string }
+		Navigation []struct {
+			ID, Label, Tab, Hint string
+			Tasks                []struct {
+				Title, GIF, Icon, Topic string
+				Steps                   []struct {
+					Text  string
+					Frame *int
+				}
+			}
+		}
+		Actions []struct{ ID, Label, Icon, Action, Placement, Hint string }
 	}
 	if err := decode(data, &config); err != nil {
 		return nil, err
@@ -62,11 +73,36 @@ func generateShell(data []byte) ([]byte, error) {
 			return nil, fmt.Errorf("duplicate shell navigation ID %q", item.ID)
 		}
 		ids[item.ID] = true
-		if strings.TrimSpace(item.ID) == "" || strings.TrimSpace(item.Label) == "" || !validTabs[item.Tab] {
+		if !validLayoutID(item.ID) || strings.TrimSpace(item.Label) == "" || !validTabs[item.Tab] {
 			return nil, fmt.Errorf("invalid shell navigation item %q or duplicate/unknown tab %q", item.ID, item.Tab)
 		}
 		delete(validTabs, item.Tab)
-		fmt.Fprintf(&source, "{Label:%q, Hint:%q, Tab:%s},\n", item.Label, item.Hint, strings.ToUpper(item.Tab[:1])+item.Tab[1:])
+		if len(item.Tasks) < 3 || len(item.Tasks) > 4 {
+			return nil, fmt.Errorf("workspace %s needs three or four help tasks", item.ID)
+		}
+		fmt.Fprintf(&source, "{ID:%q,Label:%q, Hint:%q, Tab:%s,Tasks:[]HelpTask{\n", item.ID, item.Label, item.Hint, strings.ToUpper(item.Tab[:1])+item.Tab[1:])
+		for _, task := range item.Tasks {
+			if strings.TrimSpace(task.Title) == "" || !validLayoutID(task.Topic) || !fs.ValidPath(task.GIF) || !strings.HasSuffix(task.GIF, ".gif") || len(task.Steps) != 3 {
+				return nil, fmt.Errorf("invalid help task for %s: expected a title, topic, GIF and three steps", item.ID)
+			}
+			switch task.Icon {
+			case "Palettes", "New", "Apply", "Duplicate", "Pencil", "Import", "TileSelection", "Animations", "Entities", "Hitbox",
+				"Tiles", "Sprites", "Maps", "Emulator", "Logs", "Play", "Sounds", "Build & Play", "Move", "Pause", "Eye", "Filter":
+			default:
+				return nil, fmt.Errorf("unknown icon %q for help task %q", task.Icon, task.Title)
+			}
+			fmt.Fprintf(&source, "{Title:%q,GIF:%q,Icon:%q,Topic:%q,Steps:[3]HelpStep{", task.Title, task.GIF, task.Icon, task.Topic)
+			previous := -1
+			for i, step := range task.Steps {
+				if strings.TrimSpace(step.Text) == "" || step.Frame == nil || *step.Frame <= previous || (i == 0 && *step.Frame != 0) {
+					return nil, fmt.Errorf("invalid step %d in %s help task %q: expected text and increasing GIF frames starting at zero", i+1, item.ID, task.Title)
+				}
+				previous = *step.Frame
+				fmt.Fprintf(&source, "{Text:%q,Frame:%d},", step.Text, previous)
+			}
+			fmt.Fprintln(&source, "}},")
+		}
+		fmt.Fprintln(&source, "}},")
 	}
 	if config.Palette.Height < 100 || len(config.Palette.Modes) != 2 {
 		return nil, errors.New("palette editor requires a browser and two modes")
@@ -78,6 +114,18 @@ func generateShell(data []byte) ([]byte, error) {
 			return nil, fmt.Errorf("expected palette mode %s with label", id)
 		}
 		fmt.Fprintf(&source, "{%q,%q},\n", m.ID, m.Label)
+	}
+	fmt.Fprint(&source, "}\nvar PaletteBrowserActions = []struct{Action,Icon,Label string}{\n")
+	icons := map[string]string{"New": "New", "Rename": "Pencil", "Delete": "Delete"}
+	for _, b := range config.Palette.BrowserActions {
+		if icon, ok := icons[b.Action]; !ok || b.Icon != icon || strings.TrimSpace(b.Label) == "" {
+			return nil, fmt.Errorf("invalid or repeated palette browser action %q", b.Action)
+		}
+		delete(icons, b.Action)
+		fmt.Fprintf(&source, "{%q,%q,%q},\n", b.Action, b.Icon, b.Label)
+	}
+	if len(icons) != 0 {
+		return nil, errors.New("palette browser requires New, Rename and Delete")
 	}
 	fmt.Fprint(&source, "}\nvar Actions = []Action{\n")
 	clear(ids)

@@ -92,3 +92,48 @@ func TestNewProjectStoresSheet(t *testing.T) {
 		t.Fatal("missing initial sheet")
 	}
 }
+
+func TestNewProjectPaletteSlots(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Empty")
+	if err := NewDirectory(dir); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Existing(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := p.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, pair, err := cfg.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pal := cfg.Palettes
+	if len(pal.Assets) != 2 || pal.Slots[0] == pal.Slots[1] || pair[0] == pair[1] {
+		t.Fatalf("expected two independent game palettes, got %+v", pal)
+	}
+	for i, name := range []string{"Fern", "Ember"} {
+		if pal.Assets[pal.Index(pal.Slots[i])].Name != name || g.Catalog.Sets[0].PaletteIDs[i] != pal.Slots[i] {
+			t.Fatalf("slot %d and the initial sheet should use %s", i, name)
+		}
+	}
+	// A user can still share one asset between both slots. Reopening must
+	// preserve that choice and the original artwork bindings.
+	pal.Slots[1] = pal.Slots[0]
+	if err := p.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := reopened.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Palettes.Slots[1] != pal.Slots[0] || saved.Tiles.Catalog.Sets[0].PaletteIDs != g.Catalog.Sets[0].PaletteIDs {
+		t.Fatal("reopening reset the palette assignments")
+	}
+}

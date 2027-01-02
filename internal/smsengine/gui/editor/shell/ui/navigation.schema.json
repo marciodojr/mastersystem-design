@@ -17,12 +17,13 @@
         "required": [
           "id",
           "label",
-          "tab"
+          "tab",
+          "tasks"
         ],
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "^[a-zA-Z_][a-zA-Z_0-9-]*$"
           },
           "hint": {
             "type": "string",
@@ -31,6 +32,36 @@
           "label": {
             "type": "string",
             "pattern": "\\S"
+          },
+          "tasks": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["title", "gif", "topic", "icon", "steps"],
+              "properties": {
+                "title": {"type": "string", "pattern": "\\S"},
+                "gif": {"type": "string", "pattern": "\\.gif$"},
+                "topic": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+                "icon": {"type": "string", "pattern": "\\S"},
+                "steps": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["frame", "text"],
+                    "properties": {
+                      "frame": {"type": "integer", "minimum": 0},
+                      "text": {"type": "string", "pattern": "\\S"}
+                    }
+                  }
+                }
+              }
+            }
           },
           "tab": {
             "enum": [
