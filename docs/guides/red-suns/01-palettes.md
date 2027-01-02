@@ -16,7 +16,7 @@ The Master System has four levels per red, green and blue channel, from 0 to 3. 
 
 1. [Set up Practice and Imports](README.md#set-up-your-own-copies). Start with **Practice**. If you painted the sample tiles there, choose **Open folder → … → Set up Red Suns** in a fresh location.
 2. Look at the recording below. It shows the finished astronaut. In **Palettes → Editor**, the **Suit** card puts black at inks **0** and **1**. Under **Preview**, **Tile** shows black space around the helmet.
-3. Watch what changes when **Sprite** is selected. The dark panel shows through ink 0 between the boots. The visor outline stays black because it uses ink 1. The right arrow switches from **Stride A** to **Stride B**. You’ll draw both in Lesson 2.
+3. Watch what changes when **Sprite** is selected. In the recording, the dark panel shows through ink 0 between the boots. The visor outline stays black because it uses ink 1. The right arrow switches from **Stride A** to **Stride B**. You’ll draw both in Lesson 2.
 
 ![In Cinder the reader selects Suit, switches the Tile preview to Sprite, then clicks the next arrow to see Stride B.](images/01-palettes/preview.gif)
 
@@ -24,7 +24,7 @@ The Master System has four levels per red, green and blue channel, from 0 to 3. 
 
 ## Make Dusk in the practice project
 
-Choose **Open folder → Open Practice** if you switched projects. It has sample colors and no saved characters. **No sprites** in this project’s preview is expected. Its little test program draws the samples when you run it.
+Choose **Open folder → Open Practice** if you switched projects. The Practice program draws sample tiles and has no saved characters. In v1.30.0, **Preview → Sprite** shows a sample hatchling from the editor. The project’s sprite list is still empty. Earlier versions show **No sprites**.
 
 1. Open **Palettes → Editor**. Find **Sample ground** in game slot 0 and **Sample suit** in slot 1.
 2. Click **New palette** above the bottom cards. Leave **Blank** selected. Type `Dusk` in the name field and press **Enter**. The 16 new inks are black. **Unassigned** means the game still uses the sample colors.

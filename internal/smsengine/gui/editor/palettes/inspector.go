@@ -9,10 +9,10 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
-func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
+func (v palettePass) inspector(inspector image.Rectangle, a projectassets.Palette) {
+	r := inspector.Inset(10)
 	p := v.Editor
 	if p.Action != "" {
 		v.form(r)
@@ -25,10 +25,24 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 	if p.Browse && !p.Publish && len(p.Entries) == 0 {
 		return
 	}
-	heights := [3]int{174, 126, 126}
+	heights := [3]int{174, 126, gameSlotsHeight}
 	if p.Browse {
 		heights[1] = 38
 		heights[2] = 106
+	}
+	order := [3]int{2, 0, 1}
+	// Keep the complete preview and its selector visible on short windows.
+	// Base the order on expanded heights so folding never moves a header.
+	available := r.Dy() - ui.ExpansionHeight(heights[2], false) - ui.PanelButtonGap - ui.ExpansionHeight(0, false)
+	compact := available < 150
+	if compact {
+		order = [3]int{0, 2, 1}
+		if !p.Browse {
+			// Keep the sprite reminder visible when Preview is folded.
+			heights[2] -= ui.PanelPadding
+		}
+	} else {
+		heights[0] = min(heights[0], available)
 	}
 	total := 0
 	for i, h := range heights {
@@ -47,7 +61,6 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 	}
 	v.click = v.click && v.cursor.In(r)
 	top := r.Min.Y - p.Scroll
-	order := [3]int{2, 0, 1}
 	titles := [3]string{"Preview", "Selected color", "Game palettes"}
 	if p.Browse {
 		titles[2] = "Palette information"
@@ -70,7 +83,7 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 		x, y, width := panel.Content.Min.X, panel.Content.Min.Y, panel.Content.Dx()
 		switch i {
 		case 0:
-			v.preview(paletteBox(x, y, width, heights[i]), a)
+			v.preview(panel.Content, r, a.Colors)
 		case 1:
 			c := a.Colors[p.Index]
 			v.fill(paletteBox(x, y, 34, 34), tilepreview.Color(c))
@@ -95,7 +108,11 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 			}
 		case 2:
 			if !p.Browse {
-				v.slots(paletteBox(x, y, width, heights[i]))
+				content := panel.Content
+				if compact {
+					content.Min.Y = panel.Body.Min.Y + 4
+				}
+				v.slots(content, inspector.Dx())
 				break
 			}
 			v.label(paletteBox(x, y, width, 24), a.Name)
@@ -117,58 +134,6 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 			}
 		}
 	}
-}
-
-func (v palettePass) preview(r image.Rectangle, a projectassets.Palette) {
-	p := v.Editor
-	g := v.Graphics()
-	x, y, width := r.Min.X, r.Min.Y, r.Dx()
-	for i, label := range []string{"Tile", "Sprite"} {
-		if v.button(paletteBox(x+i*width/2, y, width/2-3, 26), label, p.Sprite == (i == 1)) {
-			p.Sprite = i == 1
-			p.Sample = 0
-		}
-	}
-	count := len(g.Tiles)
-	if p.Sprite {
-		count = len(v.Sprites())
-	}
-	if count == 0 {
-		v.label(paletteBox(x, y+38, width, 26), "No sprites")
-		return
-	}
-	p.Sample = min(p.Sample, count-1)
-	if v.button(paletteBox(x, y+137, 34, 28), "<", false) {
-		p.Sample = (p.Sample + count - 1) % count
-	}
-	if v.button(paletteBox(r.Max.X-34, y+137, 34, 28), ">", false) {
-		p.Sample = (p.Sample + 1) % count
-	}
-	if v.s == nil {
-		return
-	}
-	area := paletteBox(x, y+31, width, 102)
-	v.fill(area, theme.Canvas)
-	name := fmt.Sprintf("Tile %d / %d", p.Sample+1, count)
-	clip := v.s.SubImage(area).(*ebiten.Image)
-	if p.Sprite {
-		sprite := v.Sprites()[p.Sample]
-		name = sprite.Name
-		bounds := sprite.Bounds()
-		scale := max(1, min(area.Dx()/max(1, bounds.Dx()), area.Dy()/max(1, bounds.Dy())))
-		origin := area.Min.Add(area.Size().Sub(bounds.Size().Mul(scale)).Div(2)).Sub(bounds.Min.Mul(scale))
-		for _, part := range sprite.Parts {
-			if part.Tile < 0 || part.Tile >= len(g.Tiles) {
-				continue
-			}
-			at := origin.Add(image.Pt(part.X-sprite.OriginX, part.Y-sprite.OriginY).Mul(scale))
-			tilepreview.Draw(clip, at, scale, g.Tiles[part.Tile], a.Colors, true)
-		}
-	} else {
-		scale := min(area.Dx(), area.Dy()) / tile.Side
-		tilepreview.Draw(clip, area.Min.Add(area.Size().Sub(image.Pt(8, 8).Mul(scale)).Div(2)), scale, g.Tiles[p.Sample], a.Colors, false)
-	}
-	v.label(paletteBox(x+42, y+137, width-84, 28), name)
 }
 
 func (v palettePass) form(r image.Rectangle) {

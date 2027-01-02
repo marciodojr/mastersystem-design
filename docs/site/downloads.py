@@ -3,7 +3,7 @@ from hashlib import sha256
 import os
 from pathlib import Path
 
-VERSION = "v1.29.0"
+VERSION = "v1.30.0"
 RED_ARCHIVE = "red-suns-complete-game.zip"
 TIDE_ARCHIVE = "tidewatch-complete-game.zip"
 PROJECTS = {RED_ARCHIVE, TIDE_ARCHIVE}
@@ -11,7 +11,7 @@ PLATFORMS = ("windows-amd64.zip", "macos-arm64.zip", "macos-amd64.zip", "linux-a
 PACKAGES = {f"smsengine-{VERSION}-{platform}" for platform in PLATFORMS}
 # The external course pack is reviewed separately from the two projects built here.
 HATCHLING = "the-last-hatchling-course.zip"
-HATCHLING_SHA256 = "f14296ca4ef1bd989b6346028b7ba52238c6e80f9733cb4635e7f32e5b63a25f"
+HATCHLING_SHA256 = "e64b6d841dc22fed5693ba8d63110a1147e09c6382c1c6262311fda11fbbf81e"
 DOWNLOADS = PROJECTS | PACKAGES | {HATCHLING}
 # Published signing requirements are independent of the workflows we can run.
 SIGNED_TARGETS = {"linux-amd64": f"smsengine-{VERSION}-linux-amd64.tar.gz"}

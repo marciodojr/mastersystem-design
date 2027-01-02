@@ -67,7 +67,6 @@ func (e *editor) sheetThumbnail(set tile.TileSet) *ebiten.Image {
 }
 
 func (e *editor) sheetRaster(set tile.TileSet, palettes tile.PalettePair) *image.RGBA {
-	banks := tilepreview.Colors(palettes)
 	s, ok := e.project.SheetFor(set.ID)
 	if !ok {
 		return nil
@@ -76,24 +75,7 @@ func (e *editor) sheetRaster(set tile.TileSet, palettes tile.PalettePair) *image
 	if err != nil {
 		return nil
 	}
-	size := image.Pt(s.Columns, s.Rows).Mul(8)
-	if longest := max(size.X, size.Y); longest > 512 {
-		size = size.Mul(512).Div(longest)
-	}
-	img := image.NewRGBA(box(0, 0, max(1, size.X), max(1, size.Y)))
-	for y := range img.Rect.Dy() {
-		py := y * s.Rows * 8 / img.Rect.Dy()
-		for x := range img.Rect.Dx() {
-			px := x * s.Columns * 8 / img.Rect.Dx()
-			i := py/8*s.Columns + px/8
-			if i >= len(patterns) {
-				continue
-			}
-			bank := s.Cells[i].Palette
-			img.SetRGBA(x, y, banks[bank][patterns[i][py%8*8+px%8]])
-		}
-	}
-	return img
+	return tilepreview.SheetRaster(s, patterns, palettes)
 }
 
 func (l editorLayout) setSearch() image.Rectangle {

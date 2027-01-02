@@ -78,16 +78,6 @@ func (p SpritePattern) Draw(screen *ebiten.Image, origin image.Point, scale int)
 	}
 }
 
-// DrawStrip shows all sixteen inks using the full available width.
-func DrawStrip(screen *ebiten.Image, b image.Rectangle, colors [tile.Colors]byte) {
-	if screen == nil {
-		return
-	}
-	for i, c := range colors {
-		ui.FillRect(screen, image.Rect(b.Min.X+i*b.Dx()/tile.Colors, b.Min.Y, b.Min.X+(i+1)*b.Dx()/tile.Colors, b.Max.Y), Color(c))
-	}
-}
-
 // Colors expands both game slots for rendering mixed sheets and rooms.
 func Colors(paletteBytes tile.PalettePair) [2][tile.Colors]color.RGBA {
 	var palettes [2][tile.Colors]color.RGBA
@@ -119,4 +109,34 @@ func (p SpritePattern) DrawTint(screen *ebiten.Image, origin image.Point, scale 
 		at := origin.Add(px.at.Mul(scale))
 		ui.FillRect(screen, image.Rectangle{Min: at, Max: at.Add(image.Pt(scale, scale))}, c)
 	}
+}
+
+// SheetRasterSize bounds thumbnail memory even for long strips.
+func SheetRasterSize(s tile.Sheet) image.Point {
+	size := image.Pt(s.Columns, s.Rows).Mul(tile.Side)
+	if longest := max(size.X, size.Y); longest > 512 {
+		size = size.Mul(512).Div(longest)
+	}
+	return image.Pt(max(1, size.X), max(1, size.Y))
+}
+
+// SheetRaster fits the oriented cells of an assembled sheet into a bounded
+// thumbnail. Padding stays transparent. Use the same colors in both banks
+// to try a single palette without changing the sheet's assignments.
+func SheetRaster(s tile.Sheet, patterns []tile.Tile, palettes tile.PalettePair) *image.RGBA {
+	banks := Colors(palettes)
+	img := image.NewRGBA(image.Rectangle{Max: SheetRasterSize(s)})
+	for y := range img.Rect.Dy() {
+		py := y * s.Rows * 8 / img.Rect.Dy()
+		for x := range img.Rect.Dx() {
+			px := x * s.Columns * 8 / img.Rect.Dx()
+			i := py/8*s.Columns + px/8
+			if i >= len(patterns) {
+				continue
+			}
+			bank := s.Cells[i].Palette
+			img.SetRGBA(x, y, banks[bank][patterns[i][py%8*8+px%8]])
+		}
+	}
+	return img
 }

@@ -7,10 +7,11 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-const spriteDetailsHeight = 42
+const spriteDetailsHeight = 46 + tilepreview.PaletteGridHeight
 
 // SpriteSourceSpace is the remaining content height with both panels open.
 func SpriteSourceSpace(height int) int {
@@ -35,7 +36,7 @@ func (p *Inspector) Layout(l *Layout, sourceHeight int, frames int) {
 	}
 	heights := []int{sourceHeight, spriteDetailsHeight}
 	if l.View.Kind == Animation {
-		heights = []int{102, 102, 172}
+		heights = []int{102, 102, 150 + tilepreview.PaletteGridHeight}
 		if frames == 0 {
 			heights = nil
 		}
@@ -50,7 +51,10 @@ func (p *Inspector) Layout(l *Layout, sourceHeight int, frames int) {
 		total += explorerHeight + ui.PanelButtonGap
 	}
 	for i, h := range heights {
-		closed := compact && ((i == 1 && l.View.Kind == Sprite) || (l.View.Kind == Animation && (i == 2 && l.Right.Dy() < 350 || i == 0 && l.Right.Dy() < 300)))
+		closed := i == 1 && l.View.Kind == Sprite && (compact || sourceHeight > SpriteSourceSpace(l.Right.Dy()))
+		if l.View.Kind == Animation {
+			closed = i == 2 && l.Right.Dy() < 350 || i == 0 && l.Right.Dy() < 300
+		}
 		if p.closed[i] != nil {
 			closed = *p.closed[i]
 		}

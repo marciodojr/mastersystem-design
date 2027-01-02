@@ -113,7 +113,7 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	if editor.confirmDialog.Open {
 		var action ui.DialogAction
-		if editor.sheet != nil && editor.sheet.palettePreview {
+		if editor.sheet != nil && editor.sheet.palettePreview != nil {
 			action = editor.paletteDialog(editor.layout()).Action(editor.Events, cursor, editor.Events.Left.Clicked)
 			if action != ui.DialogPending {
 				editor.confirmDialog.Open = false

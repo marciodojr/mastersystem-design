@@ -23,7 +23,7 @@ func (a *artImport) pixelStatus(p image.Point, index byte) string {
 			break
 		}
 	}
-	return fmt.Sprintf("Pixel %d,%d · %s · %s %02d · Ink %02d", p.X, p.Y, label, kind, index, a.ink)
+	return fmt.Sprintf("Pixel %d,%d · %s · %s %X · Ink %X", p.X, p.Y, label, kind, index, a.ink)
 }
 
 // Rasterize only the visible region. Corrections remain visible over the source

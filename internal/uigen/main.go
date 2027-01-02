@@ -43,6 +43,7 @@ func generateShell(data []byte) ([]byte, error) {
 		Version int
 		Palette struct {
 			Height         int `yaml:"browser_height"`
+			Preview        struct{ Tile, Sprite string }
 			Modes          []struct{ ID, Label string }
 			BrowserActions []struct{ Action, Icon, Label string } `yaml:"browser_actions"`
 		} `yaml:"palette_editor"`
@@ -115,7 +116,12 @@ func generateShell(data []byte) ([]byte, error) {
 		}
 		fmt.Fprintf(&source, "{%q,%q},\n", m.ID, m.Label)
 	}
-	fmt.Fprint(&source, "}\nvar PaletteBrowserActions = []struct{Action,Icon,Label string}{\n")
+	preview := config.Palette.Preview
+	if strings.TrimSpace(preview.Tile) == "" || strings.TrimSpace(preview.Sprite) == "" {
+		return nil, errors.New("palette preview requires default tile and sprite labels")
+	}
+	fmt.Fprintf(&source, "}\nvar PalettePreview = struct{Tile, Sprite string}{%q,%q}\n", preview.Tile, preview.Sprite)
+	fmt.Fprint(&source, "var PaletteBrowserActions = []struct{Action,Icon,Label string}{\n")
 	icons := map[string]string{"New": "New", "Rename": "Pencil", "Delete": "Delete"}
 	for _, b := range config.Palette.BrowserActions {
 		if icon, ok := icons[b.Action]; !ok || b.Icon != icon || strings.TrimSpace(b.Label) == "" {

@@ -148,7 +148,7 @@ The [application icon](internal/brand/icon-32.png) uses the three stripes from W
 
 Edit the [Red Suns](docs/guides/red-suns/README.md) and [Tidewatch](docs/guides/tidewatch/README.md) Markdown and their subject folders for both the repository guides and website. Keep the existing Red Suns URLs. The [site builder](docs/site/build.py) gives Tidewatch its own page and media names. The first column of the **Course** table supplies the lesson order and labels. Keep other guide pages linked from a lesson. The [layout](docs/site/layout.html) owns the overview, installation information and navigation.
 
-The [published website](https://omg.xyz.br/) links to the [v1.29.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.29.0). A PR preview includes local Red Suns and Tidewatch projects. The [Videos page](https://omg.xyz.br/videos.html) uses the playlist, episode links and **Series at a glance** table from [The Last Hatchling](docs/guides/workspace-help/the-last-hatchling.md). Keep rows and links in lesson order. The external project pack link appears only after verification against the release. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
+The [published website](https://omg.xyz.br/) links to the [v1.30.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.30.0). A PR preview includes local Red Suns and Tidewatch projects. The [Videos page](https://omg.xyz.br/videos.html) uses the playlist, episode links and **Series at a glance** table from [The Last Hatchling](docs/guides/workspace-help/the-last-hatchling.md). Keep rows and links in lesson order. The external project pack link appears only after verification against the release. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
 
 ```sh
 python3 -m venv romkit/build/site-env
@@ -216,7 +216,7 @@ The [code signing policy](SECURITY.md) covers v1.26.0 onward. Use the [version w
 
 The [signing workflow](.github/workflows/sign.yml) runs by manual dispatch on `main` only. It builds from source in that run. Keep the `smsengine-signing` environment restricted to the main branch with owner review and administrator bypass disabled. Review the source SHA before approving each job. The owner can approve a dispatch they started. The workflow never tags, creates a release or deploys Pages.
 
-Windows publisher signing and Apple Developer ID signing and notarization are planned for a later release. For v1.29.0, dispatch only the Linux signing job. Keep the Windows integration available for testing after enrollment. Before using it, complete the [SignPath enrollment checklist](docs/milestones/165-windows-signing.md). Configure a ZIP artifact with exactly one `SMS Engine.exe` at its root. The signing policy must require approval and a trusted timestamp. Set environment variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` and `SIGNPATH_SIGNING_POLICY_SLUG` to the provider's actual values. Store the submitter token only as an environment secret with `gh secret set SIGNPATH_API_TOKEN --env smsengine-signing`. Use the interactive prompt. Never include a token in a command line, issue or PR.
+Windows publisher signing and Apple Developer ID signing and notarization are planned for a later release. For v1.30.0, dispatch only the Linux signing job. Keep the Windows integration available for testing after enrollment. Before using it, complete the [SignPath enrollment checklist](docs/milestones/165-windows-signing.md). Configure a ZIP artifact with exactly one `SMS Engine.exe` at its root. The signing policy must require approval and a trusted timestamp. Set environment variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` and `SIGNPATH_SIGNING_POLICY_SLUG` to the provider's actual values. Store the submitter token only as an environment secret with `gh secret set SIGNPATH_API_TOKEN --env smsengine-signing`. Use the interactive prompt. Never include a token in a command line, issue or PR.
 
 ```sh
 gh workflow run sign.yml --ref main -f target=linux-amd64
@@ -224,6 +224,14 @@ gh run list --workflow sign.yml --json databaseId,headSha,status,conclusion
 ```
 
 The Linux job works independently of SignPath. Windows submits the executable from the same run to SignPath, repacks the ZIP and tests the signed app on Windows. Confirm both the GitHub deployment and the SignPath request before approval. The final job uses the GitHub OIDC identity for public Sigstore signing. It inventories the executable with Syft, signs the archive and its per-platform checksum file, verifies both signatures and emits a provenance attestation. No persistent Cosign key is required.
+
+### Record what’s new
+
+For every SMS Engine release, make a short **What’s new in SMS Engine vX.Y.Z** video from the candidate before publishing. Use the Welcome highlights and release notes to pick a task. Show the result, demonstrate it in the running editor with a disposable project and show how to keep or undo the change. Check the on-screen labels against the candidate. Keep the master, thumbnail, English captions, description and upload records outside Git and the download archives.
+
+Use the **SMS Engine Releases** YouTube playlist, newest version first. Keep it separate from The Last Hatchling course. Check the channel, playlist and existing uploads before adding a video. Include the versioned release link, installation page and chapter times in the description. Check a complete local playback, then verify the processed upload, cover and captions before making it public. Check the watch link in playlist context while signed out and add it to the GitHub release notes.
+
+If YouTube limits uploads, record the pending publication with the version and retry after the limit clears. The software can ship once its own checks pass. Verify that the retry added just one video and that earlier releases still open.
 
 ### Separate release and Pages publication
 

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -52,7 +53,7 @@ func TestSpriteGroupWorkflow(t *testing.T) {
 			wantRows = 2
 		}
 		if grid.Columns != 7 || grid.Rows != wantRows {
-			t.Fatal("unexpected group columns", grid.Columns)
+			t.Fatal("unexpected group grid", size, grid.Columns, grid.Rows)
 		}
 		click(row.Grid)
 		if !source.Picker().Browser.HideGrid {
@@ -173,6 +174,24 @@ func TestSpriteGroupWorkflow(t *testing.T) {
 		}
 		if !slices.Equal(e.Library.Sprites[2].Parts, expected) || len(e.Library.Sprites) != count+1 || e.Dirty {
 			t.Fatal("reopen after group placement")
+		}
+	}
+}
+
+func TestSpriteDetailsPalette(t *testing.T) {
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		w := openGraphicsFixture(t, "gopickuproom")
+		w.Layout(size.X, size.Y)
+		w.selectTab(shell.SpritesTab)
+		l := w.actorLayout()
+		if l.Panels[1].Body.Empty() {
+			importClick(t, w, l.Panels[1].Header.Min.Add(w.ContentBounds().Min).Add(image.Pt(12, 12)))
+			l = w.actorLayout()
+		}
+		r := l.Panels[1].Content
+		grid := tilepreview.PaletteBounds(r, r.Max.Y-tilepreview.PaletteGridHeight, l.Right.Dx())
+		if !grid.In(l.Clip) || r.Dy() < grid.Dy() || w.hasProjectEdits() {
+			t.Fatal("opening sprite details must reveal every ink without editing", size, r, grid, l.Clip)
 		}
 	}
 }

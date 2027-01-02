@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -15,19 +16,57 @@ type paletteChoices struct {
 	slot, first int
 }
 
+type paletteComparison struct {
+	from          string
+	before, after [tile.Colors]byte
+	sprite        bool
+}
+
+type tileColorsLayout struct {
+	height, step int
+	compact      bool
+}
+
+func (e *editor) layoutTileColors(clip image.Rectangle) tileColorsLayout {
+	h := 24 + ui.CheckboxRowHeight
+	if e.showSlotControls() {
+		h += slotCaptionHeight + 36
+	}
+	if e.palettes == nil {
+		return tileColorsLayout{height: h}
+	}
+	// In short inspectors put the usage counts in the selectors. Both
+	// palettes keep the same full width as the Painting swatches.
+	step := ui.DropdownTriggerHeight + 2 + tilepreview.PaletteGridHeight + ui.PanelButtonGap
+	compact := clip.Dy() < ui.ExpansionHeight(h+2*step, false)
+	if compact {
+		h -= 24
+		step -= 2
+	}
+	return tileColorsLayout{height: h + 2*step, step: step, compact: compact}
+}
+
 // Changing the artwork pair is explicit and never assigns game slots.
-func (e *editor) tileColors(s *ebiten.Image, clip image.Rectangle, panel ui.Expansion, left bool) {
+func (e *editor) tileColors(s *ebiten.Image, inspector, clip image.Rectangle, panel ui.Expansion, left bool) {
 	body := panel.Content
 	p := &e.colors.choices
 	y := body.Min.Y
+	layout := e.layoutTileColors(clip)
 	for slot := range 2 {
 		if e.palettes == nil {
 			break
 		}
-		menu := ui.NewDropdown(box(body.Min.X, y, body.Dx(), ui.DropdownTriggerHeight))
+		trigger := box(body.Min.X, y, body.Dx(), ui.DropdownTriggerHeight)
+		menu := ui.NewDropdown(trigger)
 		b := menu.Trigger()
 		if s != nil {
-			theme.DrawDropdown(s, e.face, menu, e.slotLabel(slot), p.open && p.slot == slot)
+			name := e.slotLabel(slot)
+			if layout.compact {
+				name += " · " + tileCountLabel(e.sheet.usage[slot])
+			}
+			theme.DrawDropdown(s, e.face, menu, name, p.open && p.slot == slot)
+			grid := tilepreview.PaletteBounds(body, b.Max.Y+2, inspector.Dx())
+			tilepreview.DrawPaletteGrid(s, e.face, grid, e.setPalette(e.activeSet(), slot), slot == 1 && e.spritePreview())
 			if !p.open {
 				ui.Hint(s, b, fmt.Sprintf("Choose artwork palette %d for this tile set only", slot))
 				ui.PlaceHintAbove(s, b, panel.Header.Union(panel.Body).Intersect(clip))
@@ -42,13 +81,15 @@ func (e *editor) tileColors(s *ebiten.Image, clip image.Rectangle, panel ui.Expa
 			p.first = max(0, e.palettes.Index(e.activeSet().PaletteIDs[slot])+1-p.menu.VisibleRows(len(e.palettes.Assets)))
 			return
 		}
-		y += ui.DropdownTriggerHeight + ui.PanelButtonGap
+		y += layout.step
 	}
-	if s != nil {
-		n := e.sheet.usage
-		e.caption(s, box(body.Min.X, y, body.Dx(), 22), fmt.Sprintf("%s   0 · %s   1 · %s", tileLabels["tile_set_usage"], tileCountLabel(n[0]), tileCountLabel(n[1])))
+	if !layout.compact {
+		if s != nil {
+			n := e.sheet.usage
+			e.caption(s, box(body.Min.X, y, body.Dx(), 22), fmt.Sprintf("%s   0 · %s   1 · %s", tileLabels["tile_set_usage"], tileCountLabel(n[0]), tileCountLabel(n[1])))
+		}
+		y += 24
 	}
-	y += 24
 	b := box(body.Min.X, y, body.Dx(), ui.CheckboxRowHeight)
 	if s != nil {
 		theme.DrawCheckbox(s, e.face, b, "Show palette slots", e.colors.overlay)
@@ -89,27 +130,14 @@ func (e *editor) previewPalette(slot int, id tile.PaletteID) {
 		if s.ID == set.ID {
 			next.Catalog.Sets[j].PaletteIDs[slot] = id
 			e.sheet.pending = &next
-			e.sheet.palettePreview = true
+			e.sheet.palettePreview = &paletteComparison{
+				from: e.slotLabel(slot), before: e.setPalette(set, slot),
+				after: e.palettes.Assets[i].Colors, sprite: slot == 1 && e.spritePreview(),
+			}
 			e.confirmDialog.Request("Change artwork palette?", fmt.Sprintf("%d · %s", slot, e.palettes.Assets[i].Name), "Apply")
 			return
 		}
 	}
-}
-
-func (p paletteChoices) scrollIndicator(count int) ui.Scrollbar {
-	rows := p.menu.VisibleRows(count)
-	if rows == count {
-		return ui.Scrollbar{}
-	}
-	first, last := p.menu.Row(0), p.menu.Row(rows-1)
-	track := first.Union(last).Inset(2)
-	track.Min.X = track.Max.X - 4
-	limit, offset := count-rows, p.first
-	// Above the trigger, later rows appear higher on screen.
-	if last.Min.Y < first.Min.Y {
-		offset = limit - offset
-	}
-	return ui.LayoutScrollbar(track, true, rows, limit, offset)
 }
 
 func (e *editor) drawChoices(s *ebiten.Image) {
@@ -125,7 +153,7 @@ func (e *editor) drawChoices(s *ebiten.Image) {
 		theme.DrawDropdownOption(s, e.face, p.menu, row, a.Name, a.ID == current)
 	}
 	// Keep the full option clickable. This is a position cue, not a drag target.
-	if bar := p.scrollIndicator(len(e.palettes.Assets)); !bar.Thumb.Empty() {
+	if bar := p.menu.ScrollIndicator(len(e.palettes.Assets), p.first); !bar.Thumb.Empty() {
 		rect(s, bar.Track, theme.Panel)
 		rect(s, bar.Thumb, theme.SecondaryText)
 	}
@@ -134,7 +162,10 @@ func (e *editor) drawChoices(s *ebiten.Image) {
 // Keep the canvas unobscured while previewing a change to tile colors.
 func (e *editor) paletteDialog(l editorLayout) ui.Dialog {
 	b := l.inspector.Inset(8)
-	b.Max.Y = min(b.Max.Y, b.Min.Y+164)
+	// Align the captions and actions with the two Import-width grids.
+	b.Min.X = l.inspector.Min.X + tilepreview.PaletteScrollGutter/2
+	b.Max.X = l.inspector.Max.X - tilepreview.PaletteScrollGutter/2
+	b.Max.Y = b.Min.Y + 156 + 2*tilepreview.PaletteGridHeight
 	d := ui.Dialog{Bounds: b, Body: b.Inset(ui.PanelPadding)}
 	d.Cancel = ui.PanelButtonBounds(b, b.Dy()-ui.PanelButtonHeight-ui.PanelPadding, 0, 2, ui.PanelButtonHeight)
 	d.Confirm = ui.PanelButtonBounds(b, b.Dy()-ui.PanelButtonHeight-ui.PanelPadding, 1, 2, ui.PanelButtonHeight)
@@ -146,9 +177,23 @@ func (e *editor) drawPaletteDialog(screen *ebiten.Image, l editorLayout) {
 	d := e.paletteDialog(l)
 	rect(screen, l.inspector, theme.Panel)
 	rect(screen, d.Bounds, theme.Control)
-	for i, label := range []string{e.confirmDialog.Title, e.confirmDialog.Message, "Game slots stay unchanged."} {
-		e.caption(screen, box(d.Body.Min.X, d.Body.Min.Y+i*30, d.Body.Dx(), 26), label)
+	change := e.sheet.palettePreview
+	x, y, w := d.Body.Min.X, d.Body.Min.Y, d.Body.Dx()
+	e.caption(screen, box(x, y, w, 24), e.confirmDialog.Title)
+	y += 24
+	for i, label := range []string{"Before · " + change.from, "After · " + e.confirmDialog.Message} {
+		caption := box(x, y, w, 20)
+		e.caption(screen, caption, label)
+		ui.Hint(screen, caption, label)
+		colors := change.before
+		if i == 1 {
+			colors = change.after
+		}
+		grid := tilepreview.PaletteBounds(d.Bounds, caption.Max.Y, l.inspector.Dx())
+		tilepreview.DrawPaletteGrid(screen, e.face, grid, colors, change.sprite)
+		y = grid.Max.Y + 4
 	}
+	e.caption(screen, box(x, y, w, 20), "Game slots stay unchanged.")
 	e.button(screen, d.Cancel, "Cancel", false)
 	e.button(screen, d.Confirm, "Apply", true)
 	ui.Hint(screen, d.Cancel, "Return to the previous artwork colors")

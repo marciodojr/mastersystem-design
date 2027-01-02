@@ -10,15 +10,15 @@ Pip, a pink axolotl, guides you through building the game in SMS Engine. Each ep
 
 ## Episode 1 · Colors for the nest
 
-[Watch episode 1 on YouTube](https://www.youtube.com/watch?v=XTFceb100uc&list=PLKouJZgrvwW4)
+[Watch episode 1 on YouTube](https://www.youtube.com/watch?v=It--_iXR8ho&list=PLKouJZgrvwW4)
 
 The little dinosaur needs to stand out against the leaves. The [palette comparison](articles/palette-basics/2.md) shows how the very same drawing can look green with Fern or orange with Ember. We want the orange body and a row of bright turquoise plates. We can try that change without losing either starting palette.
 
 1. **Open Palettes.** Create an empty project. Choose **Skip to Palettes** to leave the first-visit guide. You can reopen it with **F1**. The large grid shows the 64 SMS master colors. The two rows underneath are the 16 numbered inks in a single palette.
-2. **Find both slots.** Under **Project palettes**, Fern is in slot 0 and Ember is in slot 1. Background tiles can use either slot. Sprites get their colors from slot 1, so keep Fern for the nest and start the dinosaur with Ember.
+2. **Find both slots.** Under **Project palettes**, Fern is in slot 0 and Ember is in slot 1. Background tiles can use either slot. Sprites get their colors from slot 1, so keep Fern for the nest and start the dinosaur with Ember. Under **Preview**, switch from **Tile** to **Sprite** to see the sample hatchling. Select Fern and then Ember to compare its colors.
 3. **Copy Ember.** Select the Ember card, then the **+** above the cards. Choose **Copy**, replace the suggested name with **Hatchling** and press **Enter**. The new card starts unassigned.
 4. **Recolor the plates.** With Hatchling selected, click ink **9**, the second square in the lower row of inks. In the large grid, click the sixth square from the left in the bottom row. Look for **Index 9 · SMS $3D** under **Selected color**. The example dinosaur uses ink 9 for the bright parts of its plates. Changing that one entry recolors all those pixels together.
-5. **Assign slot 1.** In **Game palettes**, choose **Assign here** beside row 1. Compare the swatches above the two previews. The previews themselves can still be black because the new project has no dinosaur drawing yet. Check the dialog says **slot 1**, then choose **Use in slot 1**. This changes the slot in every room.
+5. **Assign slot 1.** In **Game palettes**, choose **Assign here** beside row 1. Compare ink 9 in the swatches above the two previews. The gems look identical because they don't use ink 9. Check the dialog says **slot 1**, then choose **Use in slot 1**. This changes the slot in every room.
 6. **Save.** Check the cards for **Fern · Slot 0** and **Hatchling · Slot 1**. Ember remains available in the project. If Fern disappeared from slot 0, select Fern and assign it back to row 0 before continuing.
 
 **Ready for Tiles?** The saved project should have three palettes. Hatchling differs from Ember only at ink 9, which changed from `$39` to `$3D`. In Tiles, we'll decide where each ink goes by drawing the egg, the leaves and the hatchling's first meal.

@@ -4,7 +4,7 @@ Use the workspace to edit graphics and sound, build the cartridge, and play it i
 
 For a guided start, choose **Set up Red Suns** and follow the [seven lessons](https://omg.xyz.br/tutorials.html). The app includes the practice projects and recovery checkpoints.
 
-In v1.29.0, click **Help** or press **F1** in any workspace. Pick a tutorial and open a numbered step to read its [illustrated article](workspace-help/README.md) offline. [Skip the first visit or reopen a guide](../user-manual.md#workspace-help) without leaving your project.
+In v1.30.0, click **Help** or press **F1** in any workspace. Pick a tutorial and open a numbered step to read its [illustrated article](workspace-help/README.md) offline. [Skip the first visit or reopen a guide](../user-manual.md#workspace-help) without leaving your project.
 
 ## Open a working copy of an example
 
@@ -69,7 +69,7 @@ Resize or maximize the workspace using your desktop's window controls. Tiles, Ma
 
 Across editor canvases, use the wheel to scroll vertically, **Shift+wheel** to scroll horizontally and **Ctrl+wheel** (**Command+wheel** on macOS) to zoom at the pointer. Scrolling stops at the content edges. An axis that already fits stays still. The Sound timeline keeps all tracks visible, so use **Shift+wheel** to move through time.
 
-1. The workspace opens on **Palettes** in v1.29.0. To draw, open **Tiles** and choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **Set → New tile set** in the bottom browser to create a named collection with a blank tile. Select a tile and choose **Set → Rename tile set** to rename its collection or **Set → Duplicate tile set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sounds** to select, edit, and preview a named effect.
+1. The workspace opens on **Palettes** in v1.30.0. To draw, open **Tiles** and choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **Set → New tile set** in the bottom browser to create a named collection with a blank tile. Select a tile and choose **Set → Rename tile set** to rename its collection or **Set → Duplicate tile set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sounds** to select, edit, and preview a named effect.
 2. Select **Save** or press **Ctrl+S** to write project edits to `smsengine.json`. Finish editing an active field before using the shortcut. Save any Go changes separately in your code editor.
 3. Open **Emulator**, choose **Build & Play**, and press **Z** in the pickup demo to recolor the gem and trigger the chime.
 

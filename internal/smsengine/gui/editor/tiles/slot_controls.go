@@ -72,9 +72,14 @@ func (e *editor) applySlot(slot int) {
 		e.reviewSheet(next, err)
 		return
 	}
-	if e.bank(false) != e.bank(true) {
+	pair := e.artworkPair(e.activeSet())
+	if pair[0] != pair[1] {
 		e.sheet.pending = &next
-		e.sheet.palettePreview = true
+		// Every changed tile comes from the other slot, even in a mixed selection.
+		e.sheet.palettePreview = &paletteComparison{
+			from:   "Palette " + e.slotLabel(1-slot),
+			before: pair[1-slot], after: pair[slot],
+		}
 		title := fmt.Sprintf("%d of %s will change", len(cells), tileCountLabel(selected))
 		if selected == 1 {
 			title = "1 tile will change"

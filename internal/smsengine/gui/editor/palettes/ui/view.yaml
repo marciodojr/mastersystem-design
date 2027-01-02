@@ -1,6 +1,9 @@
 # yaml-language-server: $schema=./view.schema.json
 palette_editor:
   browser_height: 108
+  preview:
+    tile: Sample · Gem
+    sprite: Sample · Hatchling
   browser_actions:
     - {action: New, icon: New, label: New palette}
     - {action: Rename, icon: Pencil, label: Rename palette}

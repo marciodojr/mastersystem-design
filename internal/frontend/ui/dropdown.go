@@ -49,6 +49,22 @@ func (menu Dropdown) VisibleRows(count int) int {
 	return count
 }
 
+// ScrollIndicator places the position cue along the option list. Above a
+// trigger, later rows are higher on screen.
+func (menu Dropdown) ScrollIndicator(count, first int) Scrollbar {
+	rows := menu.VisibleRows(count)
+	if rows == count {
+		return Scrollbar{}
+	}
+	track := menu.Row(0).Union(menu.Row(rows - 1)).Inset(2)
+	track.Min.X = track.Max.X - 4
+	limit := count - rows
+	if menu.above {
+		first = limit - first
+	}
+	return LayoutScrollbar(track, true, rows, limit, first)
+}
+
 // Trigger returns the bounds used for drawing and pointer input.
 func (menu Dropdown) Trigger() image.Rectangle {
 	return menu.trigger

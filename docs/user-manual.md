@@ -1,6 +1,6 @@
 # Master System Emulator User Manual
 
-This manual covers [SMS Engine v1.29.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.29.0) and the development checkout. See the [latest release](https://github.com/marciodojr/mastersystem-design/releases/latest) for newer versions.
+This manual covers [SMS Engine v1.30.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.30.0) and the development checkout. See the [latest release](https://github.com/marciodojr/mastersystem-design/releases/latest) for newer versions.
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
 
@@ -8,21 +8,21 @@ For the kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms
 
 ## Start SMS Engine from a desktop package
 
-Choose your system on the [Install page](https://omg.xyz.br/install.html) or use the v1.29.0 links below. Extract the whole archive before opening the app. On macOS, check **About This Mac** for your processor.
+Choose your system on the [Install page](https://omg.xyz.br/install.html) or use the v1.30.0 links below. Extract the whole archive before opening the app. On macOS, check **About This Mac** for your processor.
 
 | Download | How to launch |
 |---|---|
-| [Windows x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.29.0/smsengine-v1.29.0-windows-amd64.zip) | Choose **Extract All**, then open **SMS Engine.exe**. |
-| [Mac with Apple silicon](https://github.com/marciodojr/mastersystem-design/releases/download/v1.29.0/smsengine-v1.29.0-macos-arm64.zip) or [Intel Mac](https://github.com/marciodojr/mastersystem-design/releases/download/v1.29.0/smsengine-v1.29.0-macos-amd64.zip) | Move **SMS Engine** to Applications and open it. |
-| [Linux x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.29.0/smsengine-v1.29.0-linux-amd64.tar.gz) | Open **smsengine** in the extracted folder. |
+| [Windows x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.30.0/smsengine-v1.30.0-windows-amd64.zip) | Choose **Extract All**, then open **SMS Engine.exe**. |
+| [Mac with Apple silicon](https://github.com/marciodojr/mastersystem-design/releases/download/v1.30.0/smsengine-v1.30.0-macos-arm64.zip) or [Intel Mac](https://github.com/marciodojr/mastersystem-design/releases/download/v1.30.0/smsengine-v1.30.0-macos-amd64.zip) | Move **SMS Engine** to Applications and open it. |
+| [Linux x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.30.0/smsengine-v1.30.0-linux-amd64.tar.gz) | Open **smsengine** in the extracted folder. |
 
-The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.29.0/SHA256SUMS) cover all four packages and both game projects. The [Linux download is signed](#verify-a-signed-download). The Windows executable is unsigned. Both Mac apps have ad hoc signatures only and no notarization. Windows and macOS signing are coming soon. Keep platform security checks enabled.
+The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.30.0/SHA256SUMS) cover four desktop packages, both game projects and The Last Hatchling course. The [Linux download is signed](#verify-a-signed-download). The Windows executable is unsigned. Both Mac apps have ad hoc signatures only and no notarization. Windows and macOS signing are coming soon. Keep platform security checks enabled.
 
-SMS Engine v1.29.0 uses the [three-stripe application icon](../internal/brand/icon-32.png). On Linux, choose **smsengine.png** from the extracted package when creating a desktop shortcut. Changing a project's picture on Welcome only affects that project.
+SMS Engine v1.30.0 uses the [three-stripe application icon](../internal/brand/icon-32.png). On Linux, choose **smsengine.png** from the extracted package when creating a desktop shortcut. Changing a project's picture on Welcome only affects that project.
 
 Use a desktop session with graphics and audio. The app includes the compiler, emulator, full asset library and course resources.
 
-Launch SMS Engine without arguments. [Version 1.29.0](releases/v1.29.0.md) opens **Welcome**. The older v1.24.0 packages show **Choose a project** with the same project actions in a list. In those packages, use **Open folder** for **Open project** and choose **Practice**, **Imports** or **Recover a checkpoint** directly from the list.
+Launch SMS Engine without arguments. [Version 1.30.0](releases/v1.30.0.md) opens **Welcome**. The older v1.24.0 packages show **Choose a project** with the same project actions in a list. In those packages, use **Open folder** for **Open project** and choose **Practice**, **Imports** or **Recover a checkpoint** directly from the list.
 
 ![Welcome showing project actions, recent projects, the release summary link and walkthroughs.](reviews/welcome/images/carousel-tide.png)
 
@@ -47,9 +47,9 @@ On Welcome, press **Tab** or **Shift+Tab** to move between controls. Use the arr
 
 Older projects show a [temporary picture](reviews/welcome/images/icons/choose-848.png) until you save the first icon. Keep `smsengine.icon` beside `smsengine.json` when moving or sharing a project. **Save a project copy** lets you choose a different picture for the copy.
 
-Follow [Escape the Red Suns](https://omg.xyz.br/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.29.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open project** and select **complete-game**, confirm **Open project**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
+Follow [Escape the Red Suns](https://omg.xyz.br/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.30.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open project** and select **complete-game**, confirm **Open project**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
 
-Follow [Tidewatch](https://omg.xyz.br/tidewatch.html) to build a tower defense game. To start with the [complete Tidewatch project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.29.0/tidewatch-complete-game.zip), extract the ZIP, open **Tidewatch-complete** and choose **Emulator → Build & Play**. Tap **X** on the empty left pad to start the campaign.
+Follow [Tidewatch](https://omg.xyz.br/tidewatch.html) to build a tower defense game. To start with the [complete Tidewatch project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.30.0/tidewatch-complete-game.zip), extract the ZIP, open **Tidewatch-complete** and choose **Emulator → Build & Play**. Tap **X** on the empty left pad to start the campaign.
 
 Use **Open folder** at the top right to return to Welcome. **Return to** takes you back to your current project. A dot next to the name marks unsaved changes. Save before switching. If you’re asked to discard edits, **Cancel** keeps them. Press **Esc** to back out one step at a time. **Recover a checkpoint** creates a fresh copy of one of six Red Suns lesson results. **Recover Tidewatch** offers seven lessons. Choose **Open as new practice** to move the shortcut. Earlier work remains in **Recent projects**. **Save a project copy** includes saved assets, source and generated declarations. The original stays open. Share the entire new folder.
 
@@ -61,7 +61,7 @@ Use **Open folder** at the top right to return to Welcome. **Return to** takes y
 
 ## Workspace help
 
-SMS Engine v1.29.0 opens projects in **Palettes**. From left to right, the tabs are **Palettes**, **Tiles**, **Sprites**, **Entities**, **Maps**, **Sounds**, **Emulator** and **Logs**. Animations stay in Sprites. A game launched for immediate play opens in Emulator. Earlier releases and recordings use the shorter labels Map, Sound and Log.
+SMS Engine v1.30.0 opens projects in **Palettes**. From left to right, the tabs are **Palettes**, **Tiles**, **Sprites**, **Entities**, **Maps**, **Sounds**, **Emulator** and **Logs**. Animations stay in Sprites. A game launched for immediate play opens in Emulator. Earlier releases and recordings use the shorter labels Map, Sound and Log.
 
 Each workspace offers a short guide the first time you enter it, whether you opened a project from **Welcome** or with `smsengine project open`. The first tutorial, **Basics**, explains the workspace with three illustrated articles. Choose any of the three tasks below it for a practical walkthrough, or click **Skip to Palettes** on the first screen to start editing immediately. **Enter**, **Esc** and the close button also dismiss the steps.
 
@@ -92,9 +92,9 @@ The Linux archive and its checksum file are signed with Sigstore. A valid signat
 
 ```sh
 repo=marciodojr/mastersystem-design
-tag=$(gh api "repos/$repo/git/ref/tags/v1.29.0" --jq .object.sha)
+tag=$(gh api "repos/$repo/git/ref/tags/v1.30.0" --jq .object.sha)
 REVISION=$(gh api "repos/$repo/git/tags/$tag" --jq .object.sha)
-file=smsengine-v1.29.0-linux-amd64.tar.gz
+file=smsengine-v1.30.0-linux-amd64.tar.gz
 cosign verify-blob --bundle "$file.sigstore.json" \
   --certificate-identity 'https://github.com/marciodojr/mastersystem-design/.github/workflows/sign.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -102,9 +102,9 @@ cosign verify-blob --bundle "$file.sigstore.json" \
   --certificate-github-workflow-trigger workflow_dispatch "$file"
 ```
 
-Look for **Verified OK** before extracting. If verification fails, discard the download and see the [code signing policy](../SECURITY.md). The Linux checksum file covers both the archive and the CycloneDX dependency inventory. To verify that file as well, repeat the command with `file=smsengine-v1.29.0-linux-amd64.tar.gz.sha256` and its matching bundle.
+Look for **Verified OK** before extracting. If verification fails, discard the download and see the [code signing policy](../SECURITY.md). The Linux checksum file covers both the archive and the CycloneDX dependency inventory. To verify that file as well, repeat the command with `file=smsengine-v1.30.0-linux-amd64.tar.gz.sha256` and its matching bundle.
 
-**Windows and macOS.** Check the SHA-256 value against the Install page. v1.29.0 has no Windows or Mac signature bundle. Windows signing and Apple Developer ID signing and notarization are coming soon. Keep operating system protections enabled if you receive a warning.
+**Windows and macOS.** Check the SHA-256 value against the Install page. v1.30.0 has no Windows or Mac signature bundle. Windows signing and Apple Developer ID signing and notarization are coming soon. Keep operating system protections enabled if you receive a warning.
 
 ## Prerequisites
 
@@ -261,9 +261,13 @@ While dragging the Tile pencil or painting Map artwork, press **Esc** to cancel 
 
 Follow [Give the two suns their red](guides/red-suns/01-palettes.md) to build a pair of palettes, confirm both game slots and test a library copy in another project. The lesson includes the exact ink values and a saved checkpoint.
 
-In v1.29.0, new empty projects start with **Fern** in game slot **0** and **Ember** in slot **1**. You can edit them independently. Existing projects keep their saved assignments. Open [Palette basics](guides/workspace-help/README.md#palettes) to see how the same drawing looks in each palette.
+In v1.30.0, new empty projects start with **Fern** in game slot **0** and **Ember** in slot **1**. You can edit them independently. Existing projects keep their saved assignments. Open [Palette basics](guides/workspace-help/README.md#palettes) to see how the same drawing looks in each palette.
 
-Use **Palettes → Editor** to [edit and share colors](guides/use-asset-library.md#edit-and-share-palettes). The buttons above **Project palettes** are **+** for New palette, the pencil for Rename and the trash can for Delete. Hover over an icon to see its name. Each project can have many named palettes. **Game palettes** shows the two in use. Slot 1 also supplies sprite colors. Project cards show **Slot 0**, **Slot 1** or **0 + 1** for game palettes. **Artwork** means a tile set uses the palette outside the game slots. **Unused** means neither a game slot nor a tile set references it. Select a card to see its usage. Editing an ink updates every use of that palette. To experiment safely, choose **New palette → Copy** and edit the unassigned copy. To put it in the game, choose **Assign here** beside the target slot, compare the room and confirm. **Undo** in Palettes reverses a color edit or an assignment.
+Use **Palettes → Editor** to [edit and share colors](guides/use-asset-library.md#edit-and-share-palettes). The buttons above **Project palettes** are **+** for New palette, the pencil for Rename and the trash can for Delete. Hover over an icon to see its name. Each project can have many named palettes. **Game palettes** shows both slots. Full palettes in Palettes, Tiles, Sprites and Animations use the same swatch size and order as **Tiles → Import → Palette**. Inks **0–7** fill the top row and **8–F** fill the bottom row. Hover over a swatch to read its SMS color code. On a short screen, fold **Preview** to see both slots together. Slot 1 also supplies sprite colors. Project cards show **Slot 0**, **Slot 1** or **0 + 1** for game palettes. **Artwork** means a tile set uses the palette outside the game slots. **Unused** means neither a game slot nor a tile set references it. Select a card to see its usage. Editing an ink updates every use of that palette. To experiment safely, choose **New palette → Copy** and edit the unassigned copy. To put it in the game, choose **Assign here** beside the target slot, compare the room and confirm. **Undo** in Palettes reverses a color edit or an assignment.
+
+In **Palettes → Preview**, switch between **Tile** and **Sprite**. A gem and a hatchling let you compare palettes before you draw anything. Choose another palette card to see the same picture in its colors. Ink 0 is a solid color on tiles and transparent on sprites.
+
+Use the list below the picture or the arrows to browse your project’s Tile Sets or sprites. Click a tile in a sheet to enlarge it. The arrows now step through tiles. Click the enlarged tile to see the sheet again. Choose **Sample · Gem** or **Sample · Hatchling** to return to the built-in drawing. Browsing leaves artwork, game slots and Undo history unchanged. The samples stay out of the project and its exports.
 
 In **Map → Visual**, press **Shift+M** to select. Then choose **Base tiles** and enable only **Visual** under **Affected layers**. Select one tile or a block, click **Copy**, select the top-left destination cell and click **Paste**. The destination can be inside the original selection. Click without dragging, then paste to replace visible artwork starting at that cell. **Ctrl+C** and **Ctrl+V** work the same way. To preview first, click **Paste** before choosing the destination. **Undo** restores the original tile.
 
@@ -313,7 +317,7 @@ For both tiles and groups, **click to add or replace, drag to move**. With **Sna
 
 **Fit** shows the 256 × 256 drawing area. The center cross marks the fixed origin (0, 0). **Edit** zooms in and returns to that point. Click inside the small overview to visit a distant part. Dropping a tile or part on the overview or its border cancels the drop. To pan over artwork, drag with the middle button or hold **Space** and drag with the left button. The footer shows the hovered part’s offset from the origin. Drag a part to move it. To align a whole pose, turn on **Move pose** (four arrows) in the top toolbar and drag any part. Turn off **Snap** (magnet) for one-pixel adjustments. A red outline means the move or stamp cannot be applied. **Esc** cancels a drag.
 
-**Game · Map 1** at the upper right follows the same slot 1 palette as Animations, Map sprite preview and the game. Hover to see its name. The **Sprite details** header shows the part count. Expand it to see read-only swatches and the estimated pattern size. Each distinct sprite pattern slot counts once, at 32 bytes, even if several parts use it. Ink 0 is transparent. To try another palette, use the upper-right menu. **Preview** appears beside its name while you compare. Choose **Map 1** or leave Sprites to restore game colors. Only **Palettes** changes the game's assignment.
+**Game · Map 1** at the upper right follows the same slot 1 palette as Animations, Map sprite preview and the game. Hover to see its name. When space is tight, **Sprite details** starts folded to keep the source pictures visible. Its header shows the part count. Expand it to see read-only swatches and the estimated pattern size. Each distinct sprite pattern slot counts once, at 32 bytes, even if several parts use it. Ink 0 is transparent. To try another palette, use the upper-right menu. **Preview** appears beside its name while you compare. Choose **Map 1** or leave Sprites to restore game colors. Only **Palettes** changes the game's assignment.
 
 Across editor canvases, use the wheel to scroll vertically, **Shift+wheel** to scroll horizontally and **Ctrl+wheel** (**Command+wheel** on macOS) to zoom at the pointer. Scrolling stops at the content edges. An axis that already fits stays still.
 
@@ -329,7 +333,7 @@ Opening a second tile set shows tabs above the canvas. Click a tab or its card t
 
 In **Tiles**, each [ink](guides/smstile.md#inspect-colors-and-save) is an index from 0 to F. A new tile set uses the current game pair. **Painting** keeps its swatches steady as you move the pencil. Only slots used on the sheet appear in Painting. Hover over a swatch to see which mouse buttons use it. **L** means left, **R** means right and **L + R** means both. Unassigned swatches have no button label. Hover with Pencil or Line to see the outlined tile, its slot and the primary ink result. An arrow such as **3 → 7** means the same color uses another index. **Unavailable** means painting there would cancel the stroke. In **Background**, index 0 shows the color in that slot. Choose **Sprite** above the sheet to see every tile in palette 1 with a checkerboard for index 0. The canvas, actual-size preview and inks change together. Each open tab remembers this choice until you close it. Switching views leaves the artwork, saved palette assignments and Undo history unchanged.
 
-In **Background**, empty tiles adopt the chosen ink’s palette. On painted tiles Pencil, Line and Fill find the same color in the existing palette or cancel the edit. In **Tile colors**, the **Tile set** row counts all tiles in each slot. Use the dropdowns to choose the artwork palettes. If the list shows a slim bar on the right, scroll with the mouse wheel to see more choices. Enable **Show palette slots** to see blue (0) and gold (1) markers in Background view. Numbers appear at 3× zoom and above. Sprite view hides the markers and remembers your setting. To change a group’s default colors, use **Select tiles**, drag over whole tiles and choose a named slot under **Tile colors**. **Selected tiles** shows the common slot or **Mixed** when the selection uses both. When the palettes differ, the preview shows how many selected tiles will change and the destination palette. Choose **Apply** to confirm or **Cancel** to keep the original slots. When both palettes have identical colors, the assignment takes effect immediately. The status bar shows the destination slot and how many tiles changed. Changing the slot leaves existing map placements alone.
+In **Background**, empty tiles adopt the chosen ink’s palette. On painted tiles Pencil, Line and Fill find the same color in the existing palette or cancel the edit. In **Tile colors**, the **Tile set** row counts all tiles in each slot. On short screens the counts appear beside the palette names. Scroll down for the selection controls. Use the dropdowns to choose the two artwork palettes. Compare the same ink position in the **Before** and **After** grids while checking the sheet. **Apply** changes the artwork palette for this set. **Cancel** keeps the original. Neither changes the game slots. If the list shows a slim bar on the right, scroll with the mouse wheel to see more choices. Enable **Show palette slots** to see blue (0) and gold (1) markers in Background view. Numbers appear at 3× zoom and above. Sprite view hides the markers and remembers your setting. To change a group’s default colors, use **Select tiles**, drag over whole tiles and choose a named slot under **Tile colors**. **Selected tiles** shows the common slot or **Mixed** when the selection uses both. When the palettes differ, the preview shows how many selected tiles will change and compares the old and new colors. The selection outline stays visible. The tint and slot markers disappear until you apply or cancel. Choose **Apply** to confirm or **Cancel** to keep the original slots. When both palettes have identical colors, the assignment takes effect immediately. The status bar shows the destination slot and how many tiles changed. Changing the slot leaves existing map placements alone.
 
 To edit the active tile’s primary ink, left-click a swatch, then click the Palettes icon next to Swap in **Painting**. Review the palette’s usage before editing. Return to **Tiles** to continue drawing.
 
@@ -357,7 +361,7 @@ In **Tiles → Editor**, [select a rectangle or connected area](guides/smstile.m
 
 Every bundled example with graphics has a saved sheet. Edit individual tiles directly in the drawing. A one-tile set opens as a 1 × 1 sheet. [Try the Pickup Room sheet](guides/use-asset-library.md#open-an-example-sheet).
 
-In **Tiles → Library**, choose **Browse** under **Source**. Search **Library tile sets** in the bottom browser and select a card to show its complete sheet. Click a tile to inspect its colors. Use **Fit canvas** (F) to recenter the sheet. Zoom in to enable **Tile boundaries** at 2× and **Pixel grid** at 20×. Expand **Import to project** and enter a unique local name. A blank name disables the copy action. Import opens the sheet in Editor. For the other direction, choose **Source → Publish**, select a project card and expand **Publish to library** to review and confirm the copy. Publication writes to the shared library immediately and survives project Undo or discard. [Library walkthrough](guides/use-asset-library.md#import-and-publish-tile-sets)
+In **Tiles → Library**, choose **Browse** under **Source**. Search **Library tile sets** in the bottom browser and select a card to show its complete sheet. Click a tile to inspect its colors. Use **Fit canvas** (F) to recenter the sheet. Zoom in to enable **Tile boundaries** at 2× and **Pixel grid** at 20×. Expand **Import to project** and enter a unique local name. A blank name disables the copy action. Import opens the sheet in Editor. To publish a set, choose **Source → Publish** and select a project card. Click a tile and switch between **Slot 0** and **Slot 1** under **Artwork palettes** to see the same drawing in each palette. The highlighted grid follows the preview, with slot 0 above slot 1. Scroll down if needed and expand **Publish to library** to review and confirm the copy. Publication writes to the shared library immediately and survives project Undo or discard. [Library walkthrough](guides/use-asset-library.md#import-and-publish-tile-sets)
 
 Under **Preview colors**, switch between **Artwork**, **Game 0** and **Game 1** to see how many tiles would change if the whole sheet used that game slot. Both artwork palettes travel with the set regardless of the preview. Import preserves pixel indices and reuses identical local palettes. Your game slots stay unchanged. [Compare a group in Map](guides/use-asset-library.md#compare-a-group-in-map) to review the game colors, create an adapted copy or preview a game-wide palette change.
 
@@ -525,9 +529,9 @@ Hover over an icon in the toolbar below the workspace tabs to see its name. To t
 
 In **Indexed**, click the checkerboard beside **Grid** to **Show transparency and padding**. Checkerboard marks fully transparent source pixels, diagonal stripes mark tile padding, and dots mark partial coverage. Opaque artwork and painted corrections keep their indexed colors. Hover over a pixel to see its source and current index in the canvas footer, even with the overlay off. Toggle it off to see the final colors. The overlay leaves saved artwork and history unchanged.
 
-The preview starts at the largest size that fits 32 columns × 24 rows, rounded to whole tiles. Choose **Original size** to skip scaling and pad incomplete tiles with ink 0. **Set only** stores oversized sheets in the project. Select a smaller area for placement to stay within the 448 background slots. **Log** records opening the image and applying the import separately. Drag either slider to resize. Clear **Keep aspect ratio** to set the dimensions independently. Choose one of the two named game slots to index the image. The outlined swatch is the current ink. Transparent source pixels and padding use ink 0 automatically.
+The preview starts at the largest size that fits 32 columns × 24 rows, rounded to whole tiles. Choose **Original size** to skip scaling and pad incomplete tiles with ink 0. **Set only** stores oversized sheets in the project. Select a smaller area for placement to stay within the 448 background slots. **Log** records opening the image and applying the import separately. Drag either slider to resize. Clear **Keep aspect ratio** to set the dimensions independently. Choose one of the two named game slots to index the image. The outlined swatch is the current ink. The swatches and canvas footer use the same hexadecimal indices as Tiles, from **0** to **F**. Transparent source pixels and padding use ink 0 automatically.
 
-For sprites, enable **Sprite artwork · Palette 1** in **Palette**. This conversion uses indices 1–15 for all samples with visible coverage, even if an opaque color matches ink 0. Ink 0 stays transparent. Clear the option to return to your previous background palette. **Apply** opens a sprite import in Sprite view. You can reuse the same set for backgrounds.
+For sprites, enable **Sprite artwork · Palette 1** in **Palette**. This conversion uses indices 1–F for all samples with visible coverage, even if an opaque color matches ink 0. Ink 0 stays transparent. Clear the option to return to your previous background palette. **Apply** opens a sprite import in Sprite view. You can reuse the same set for backgrounds.
 
 Import automatically reuses flipped and rotated copies. Each tile keeps its orientation and remains independently editable. Preview the indexed pixels, correct individual colors and check the pattern budget. Choose **Set only**, **Base** or **Scenery**. For placement, click the top-left cell in **Scene 1×**. A no-drop cursor and floating label explain blocked destinations. Clicking one keeps the previous placement.
 

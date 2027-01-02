@@ -2110,6 +2110,10 @@ func TestSlotPreviewCounts(t *testing.T) {
 		if !v.confirmDialog.Open || v.confirmDialog.Title != title || v.confirmDialog.Message != "Palette "+v.slotLabel(slot) {
 			t.Fatalf("slot %d: got %q, %q, want %q and destination", slot, v.confirmDialog.Title, v.confirmDialog.Message, title)
 		}
+		pair := v.artworkPair(v.activeSet())
+		if c := v.sheet.palettePreview; c == nil || c.before != pair[1-slot] || c.after != pair[slot] {
+			t.Fatalf("comparison should show the changed tiles moving to slot %d", slot)
+		}
 		v.CancelGesture()
 	}
 	check(0, "1 tile will change")

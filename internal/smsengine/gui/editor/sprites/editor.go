@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
@@ -166,23 +165,11 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	cost := image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+22)
 	theme.DrawCaption(screen, w.Face.Source, cost, PatternSummary(*sprite, graphics.Tiles))
 	ui.Hint(screen, cost, "32 bytes per distinct sprite pattern · Other sprites share the screen limit")
-	label := image.Rect(r.Min.X, r.Min.Y+24, r.Min.X+68, r.Max.Y)
-	theme.DrawCaption(screen, w.Face.Source, label, "Preview")
-	ui.Hint(screen, label, "Preview colors · Choose a palette in the top toolbar")
-	step := min(12, (r.Max.X-label.Max.X)/len(palette))
-	for index, value := range palette {
-		swatch := image.Rect(0, 0, step-1, 14).Add(image.Pt(label.Max.X+index*step, r.Min.Y+28))
-		x, y := float32(swatch.Min.X), float32(swatch.Min.Y)
-		if index == 0 {
-			ui.Hint(screen, swatch, "Ink 0 · transparent")
-			vector.StrokeRect(screen, x, y, float32(swatch.Dx()), 14, 1, theme.SecondaryText, false)
-			vector.StrokeLine(screen, x, y+14, x+float32(swatch.Dx()), y, 1, theme.SecondaryText, false)
-			continue
-		}
-		ui.Hint(screen, swatch, fmt.Sprintf("Ink %X · SMS color %d · preview only", index, value))
-		vector.FillRect(screen, x, y, float32(swatch.Dx()), 14, tilepreview.Color(value), false)
-	}
-
+	label := image.Rect(r.Min.X, cost.Max.Y, r.Max.X, cost.Max.Y+22)
+	theme.DrawCaption(screen, w.Face.Source, label, "Preview colors")
+	ui.Hint(screen, label, "Choose a preview palette in the top toolbar")
+	grid := tilepreview.PaletteBounds(r, label.Max.Y+2, layout.Right.Dx())
+	tilepreview.DrawPaletteGrid(screen, w.Face.Source, grid, palette, true)
 }
 
 var theme = ui.DefaultTheme()

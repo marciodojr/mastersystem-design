@@ -4,6 +4,7 @@ import (
 	"image"
 	"slices"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
@@ -83,7 +84,7 @@ func (a *artImport) layout(size image.Point) importLayout {
 	l.options = ui.PanelOptions{Scrollable: true, ViewportExtent: l.body.Dy(), ContentExtent: extent}
 	l.bar = a.panel.Layout(l.body, l.options).Scrollbar
 	area := l.body.Sub(image.Pt(0, a.panel.Scroll))
-	area.Max.X -= 8
+	area.Max.X -= tilepreview.PaletteScrollGutter
 	row := func(y, i, n int) image.Rectangle { return ui.PanelButtonBounds(area, y, i, n, ui.PanelButtonHeight) }
 	option := func(y, i, n int) image.Rectangle { return ui.PanelButtonBounds(area, y, i, n, importOptionHeight) }
 	y := ui.PanelButtonGap
@@ -123,8 +124,9 @@ func (a *artImport) layout(size image.Point) importLayout {
 			const stride = ui.PanelButtonHeight + ui.PanelButtonGap
 			l.controls["palette0"] = row(y, 0, 2)
 			l.controls["palette1"] = row(y, 1, 2)
+			grid := tilepreview.PaletteBounds(area, area.Min.Y+y+stride, l.inspector.Dx())
 			for i, id := range swatchIDs {
-				l.swatches[i] = row(y+(1+i/8)*stride, i%8, 8)
+				l.swatches[i] = tilepreview.PaletteCell(grid, i)
 				l.controls[id] = l.swatches[i]
 			}
 			l.controls["sprite"] = row(y+3*stride, 0, 1)

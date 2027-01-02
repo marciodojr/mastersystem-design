@@ -143,24 +143,18 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		for i, box := range l.swatches {
 			ui.Pointer(target, box)
 			if ui.Hovered(target, box) {
-				hint := fmt.Sprintf("Select ink %02d for painting", i)
+				hint := fmt.Sprintf("Select ink %X for painting", i)
 				if a.sprite && i == 0 {
-					hint = "Select transparent ink 00"
+					hint = "Select transparent ink 0"
 				}
 				ui.Hint(target, box, hint)
 			}
 			ink := pair[a.paletteSlot()][i]
-			c := tilepreview.Color(ink)
 			if i == int(a.ink) {
 				ui.FillRect(target, box, theme.Text)
 				box = box.Inset(3)
 			}
-			tilepreview.DrawInk(target, box, ink, a.sprite && i == 0)
-			fg := color.White
-			if a.sprite && i == 0 || int(c.R)*3+int(c.G)*6+int(c.B) > 1300 {
-				fg = color.Black
-			}
-			w.importText(target, box.Min.Add(image.Pt((box.Dx()-16)/2, (box.Dy()-18)/2)), fmt.Sprintf("%02d", i), fg)
+			tilepreview.DrawIndexedInk(target, w.Face.Source, box, i, ink, a.sprite && i == 0)
 		}
 	}
 	if r, ok := l.controls[a.focus]; ok && a.enabled(a.focus) {
@@ -201,7 +195,7 @@ func (w *workspace) drawImportCanvas(screen *ebiten.Image, l importLayout) {
 	if !a.showOriginal && !a.selectionPreview.Empty() {
 		status = fmt.Sprintf("%d selected · Release to select", len(a.previewCells))
 	} else if !a.showOriginal && len(a.selection) > 0 {
-		status = fmt.Sprintf("%d selected · Enter fills %02d · Delete erases · Esc clears", len(a.selection), a.ink)
+		status = fmt.Sprintf("%d selected · Enter fills %X · Delete erases · Esc clears", len(a.selection), a.ink)
 	}
 	if a.message != "" {
 		status = a.message

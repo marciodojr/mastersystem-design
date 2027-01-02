@@ -8,15 +8,16 @@ A Go emulator and development kit for the North American NTSC Sega Master System
 
 ## Try SMS Engine
 
-[Install SMS Engine](https://omg.xyz.br/install.html) for Windows, macOS or Linux. The [v1.29.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.29.0) includes the editor, emulator, compiler and full asset library. [Verify the signed Linux download](docs/user-manual.md#verify-a-signed-download). Windows signing and macOS Developer ID signing and notarization are coming soon. The Windows executable is unsigned and both Mac apps have ad hoc signatures only.
+[Install SMS Engine](https://omg.xyz.br/install.html) for Windows, macOS or Linux. The [v1.30.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.30.0) includes the editor, emulator, compiler and full asset library. [Verify the signed Linux download](docs/user-manual.md#verify-a-signed-download). Windows signing and macOS Developer ID signing and notarization are coming soon. The Windows executable is unsigned and both Mac apps have ad hoc signatures only.
 
+- **Compare palettes.** Try Fern and Ember on the sample gem or hatchling. Then [preview a Tile Set or sprite](docs/guides/use-asset-library.md#edit-and-share-palettes) from your project.
 - **Learn as you edit.** Open **Help** or press **F1** in any workspace. Follow [32 offline tutorials](docs/guides/workspace-help/README.md) or [build The Last Hatchling with Pip](https://omg.xyz.br/videos.html) in nine YouTube episodes with editable projects.
 - **Build a map.** [Browse 36 Tile Sets](https://omg.xyz.br/tilesets.html) across 18 themes. Find a bridge or a fox, then [import a PNG or use the library](https://omg.xyz.br/import-tilesets.html).
 - **Build your own game.** Choose **Set up Red Suns**, pick a writable folder and follow the [seven lessons](https://omg.xyz.br/tutorials.html). Draw the astronaut, build three planets and edit the route home in VS Code or another plain-text editor.
-- **Defend a lighthouse.** Choose **Tidewatch → Set up Tidewatch** to follow the [tower defense course](https://omg.xyz.br/tidewatch.html). Try **… → Play a fresh copy** or download the [complete Tidewatch project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.29.0/tidewatch-complete-game.zip).
-- **Play Red Suns first.** Download the optional [complete Red Suns project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.29.0/red-suns-complete-game.zip) and extract it. On Welcome, choose **Open project**, select **complete-game** and confirm **Open project**. Choose **Emulator → Build & Play**. Tap **Z** to leave Earth.
+- **Defend a lighthouse.** Choose **Tidewatch → Set up Tidewatch** to follow the [tower defense course](https://omg.xyz.br/tidewatch.html). Try **… → Play a fresh copy** or download the [complete Tidewatch project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.30.0/tidewatch-complete-game.zip).
+- **Play Red Suns first.** Download the optional [complete Red Suns project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.30.0/red-suns-complete-game.zip) and extract it. On Welcome, choose **Open project**, select **complete-game** and confirm **Open project**. Choose **Emulator → Build & Play**. Tap **Z** to leave Earth.
 
-The [Welcome screen](docs/reviews/welcome/README.md) puts recent projects, illustrated walkthroughs and [release highlights](docs/releases/v1.29.0.md) in one place. Click the picture beside a project to choose from [256 icons](docs/reviews/welcome/project-icons.md).
+The [Welcome screen](docs/reviews/welcome/README.md) puts recent projects, illustrated walkthroughs and [release highlights](docs/releases/v1.30.0.md) in one place. Click the picture beside a project to choose from [256 icons](docs/reviews/welcome/project-icons.md).
 
 ## Use the tools
 
@@ -27,7 +28,7 @@ The [Welcome screen](docs/reviews/welcome/README.md) puts recent projects, illus
 - [Bernadete's Adventures](romkit/examples/bernadete/README.md) for a twelve-phase side-scroller with four playable rescue stories.
 - [ROM development kit reference](romkit/README.md) for command-line builds, assets, and the Go ROM API.
 
-[Code signing policy](SECURITY.md) · [v1.29.0 roadmap](docs/roadmaps/v1.29.0.md)
+[Code signing policy](SECURITY.md) · [v1.30.0 roadmap](docs/roadmaps/v1.30.0.md)
 
 ## Contribute
 

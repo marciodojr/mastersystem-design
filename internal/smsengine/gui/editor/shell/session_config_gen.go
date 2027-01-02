@@ -192,14 +192,14 @@ var ProjectIcons = [...]struct {
 	{"Emblems", [8]string{"Heart lock", "Infinity", "Yin yang", "Crosshair", "Badge", "Peace", "Sparkle", "Chevrons"}},
 }
 
-const ReleaseVersion = "v1.29.0"
-const ReleaseName = "Workspace Help"
+const ReleaseVersion = "v1.30.0"
+const ReleaseName = "Palette previews"
 const ReleaseDate = "January 2, 2027"
 
 var ReleaseHighlights = [...]ui.DialogPrompt{
-	{Title: "Learn in every workspace", Message: "Press F1 for short articles and animated guides. Skip a first visit and come back any time."},
-	{Title: "Start with two palettes", Message: "New projects open in Palettes with Fern and Ember already assigned to the two game slots."},
-	{Title: "Build The Last Hatchling", Message: "Choose Episodes in Help to follow Pip from the first palette to a complete game in Go."},
+	{Title: "Try a gem or a hatchling", Message: "Open Palettes and switch between Tile and Sprite. Pick Fern or Ember to see the colors change."},
+	{Title: "Preview your own artwork", Message: "Choose a Tile Set or sprite from your project. Click a tile to inspect it, then click again to return."},
+	{Title: "Find the same ink everywhere", Message: "Look for two rows of eight colors. In Tiles, try another palette and choose Cancel to keep yours."},
 }
 var LessonPages = [...]string{
 	"01-palettes.html",

@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
@@ -37,7 +38,7 @@ func (p *tileSetLibraryPanel) layoutInspector(r image.Rectangle) expansionLayout
 	if len(p.comparison.set.Cells) == 0 {
 		heights[1], heights[2] = 0, 0
 	} else if p.publish {
-		heights[1] = 2*h + gap
+		heights[1] = 2*(h+gap) + 2*tilepreview.PaletteGridHeight + gap
 	}
 	// On short screens Source and colors share the available space. Apply
 	// this only to the layout so resizing back restores both user choices.
@@ -83,7 +84,7 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 			}
 			if !closed {
 				next := p.layoutInspector(l.inspector)
-				p.inspector.scroll += max(0, next.panels[i].Body.Max.Y-next.clip.Max.Y)
+				p.inspector.scroll += max(0, next.panels[i].Content.Max.Y+ui.PanelButtonGap-next.clip.Max.Y)
 			}
 			p.review = false
 			return
@@ -110,7 +111,7 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 	}
 	if colors := a.panels[1].Content; !colors.Empty() {
 		if p.publish {
-			e.publicationPalettes(s, colors, click)
+			e.publicationPalettes(s, colors, l.inspector.Dx(), click)
 		} else {
 			e.libraryComparison(s, colors, click)
 		}
@@ -181,23 +182,42 @@ func (e *editor) libraryComparison(s *ebiten.Image, r image.Rectangle, click boo
 	return false
 }
 
-func (e *editor) publicationPalettes(s *ebiten.Image, body image.Rectangle, click bool) {
+func (e *editor) publicationPalettes(s *ebiten.Image, body image.Rectangle, inspectorWidth int, click bool) {
+	const gap = ui.PanelButtonGap
+	const step = ui.PanelButtonHeight + gap
+	const previewSize = 64
 	p := &e.setLibrary
-	pair := e.artworkPair(e.publicationSet())
+	set := e.publicationSet()
+	pair := e.artworkPair(set)
 	for i, colors := range pair {
-		b := box(body.Min.X, body.Min.Y+i*(ui.PanelButtonHeight+ui.PanelButtonGap), 62, ui.PanelButtonHeight)
+		b := box(body.Min.X, body.Min.Y+i*step, body.Dx()-previewSize-gap, ui.PanelButtonHeight)
 		if click && e.cursor.In(b) {
 			p.referenceSlot = i
 		}
-		if s != nil {
-			e.button(s, b, fmt.Sprintf("Slot %d", i), p.referenceSlot == i)
-			ui.Hint(s, b, "Preview the selected tile in this artwork palette")
-			tilepreview.DrawStrip(s, box(b.Max.X+6, b.Min.Y+5, body.Dx()-138, 20), colors)
+		if s == nil {
+			continue
 		}
+		label := fmt.Sprintf("Slot %d", i)
+		if e.palettes != nil {
+			if index := e.palettes.Index(set.PaletteIDs[i]); index >= 0 {
+				label += " · " + e.palettes.Assets[index].Name
+			}
+		}
+		face := &text.GoTextFace{Source: e.face, Size: ui.ButtonFontSize}
+		e.button(s, b, ui.ShortLabel(face, label, b.Dx()-10), p.referenceSlot == i)
+		ui.Hint(s, b, label+" · Preview the selected tile in this artwork palette")
+		y := body.Min.Y + 2*step + i*(tilepreview.PaletteGridHeight+gap)
+		grid := tilepreview.PaletteBounds(body, y, inspectorWidth)
+		if p.referenceSlot == i {
+			// The scrollbar leaves little room on either side.
+			rect(s, box(grid.Min.X, grid.Min.Y-4, grid.Dx(), 2), theme.Focus)
+			rect(s, box(grid.Min.X, grid.Max.Y+2, grid.Dx(), 2), theme.Focus)
+		}
+		tilepreview.DrawPaletteGrid(s, e.face, grid, colors, false)
 	}
 	if s != nil {
 		set := &p.comparison.set
 		cell := set.Cells[p.cell]
-		tilepreview.Draw(s, image.Pt(body.Max.X-64, body.Min.Y+1), 8, cell.Transform.Apply(set.Patterns[cell.Pattern]), pair[p.referenceSlot], false)
+		tilepreview.Draw(s, image.Pt(body.Max.X-previewSize, body.Min.Y+1), 8, cell.Transform.Apply(set.Patterns[cell.Pattern]), pair[p.referenceSlot], false)
 	}
 }
