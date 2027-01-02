@@ -14,7 +14,7 @@ const playlistURL = "https://www.youtube.com/playlist?list=" + playlistID
 
 // Keep playlist order in sync with shell.Navigation, followed by the Go finale.
 var episodeVideoIDs = [...]string{
-	"XTFceb100uc", // Palettes
+	"It--_iXR8ho", // Palettes
 	"ky1RFz28GGk", // Tiles
 	"XZjUvzp9SjQ", // Sprites
 	"SEW8PZ8Y2WY", // Entities

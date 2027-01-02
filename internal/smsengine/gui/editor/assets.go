@@ -6,7 +6,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
@@ -131,19 +130,13 @@ func (w *workspace) open(dir string) error {
 	}
 	w.palettes = palettes.Editor{
 		Face: w.Face, Modes: shell.PaletteModes, BrowserHeight: shell.PaletteBrowserHeight,
-		BrowserActions: shell.PaletteBrowserActions,
-		Install:        w.installPalettes, Graphics: w.tiles.Snapshot, RoomPreview: w.palettePreview,
+		BrowserActions: shell.PaletteBrowserActions, PreviewLabels: shell.PalettePreview,
+		Install: w.installPalettes, Graphics: w.tiles.Snapshot, RoomPreview: w.palettePreview,
 		Sprites: func() []actor.Sprite { return w.actors.Library.Sprites },
 		Notify:  w.Logs.Notifier("PALETTES"), Catalog: *cfg.Palettes,
 		Library: assetlibrary.Library{Dir: sharedDir},
 	}
 	w.tiles.SetPalettes(&w.palettes.Catalog)
-	for i, pattern := range tiles.Tiles {
-		if slices.ContainsFunc(pattern[:], func(c byte) bool { return c != pattern[0] }) {
-			w.palettes.Sample = i
-			break
-		}
-	}
 	w.tiles.OnTilesChanged(func(change projectassets.TileChange) {
 		if change.Palette {
 			g := w.tiles.Snapshot()

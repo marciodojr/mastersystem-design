@@ -113,6 +113,27 @@ func TestSheetPreviewRendering(t *testing.T) {
 		}
 	}
 
+	t.Run("slot preview preserves the proposed colors", func(t *testing.T) {
+		v.art.selection, v.art.step = image.Rect(0, 0, 8, 8), 8
+		v.colors.overlay = true
+		v.applySlot(1)
+		if v.sheet.palettePreview == nil || v.slotMarkers(4) != slotMarkerHidden {
+			t.Fatal("preview should hide the saved slot markers")
+		}
+		v.drawTileCanvas(screen, l)
+		screen.ReadPixels(pixels.Pix)
+		origin := l.content.Bounds.Min.Add(l.inset.Mul(l.pixelSize))
+		at := origin.Add(image.Pt(2, 2).Mul(l.pixelSize))
+		if got, want := pixels.RGBAAt(at.X, at.Y), tilepreview.Color(alt[0]); got != want {
+			t.Fatalf("preview ink 0 at %v: got %v, want %v without a selection tint", at, got, want)
+		}
+		v.CancelGesture()
+		if v.slotMarkers(4) != slotMarkerNumbered || v.sheetPalette(0) != v.project.Palette {
+			t.Fatal("cancel did not restore slot markers and artwork colors")
+		}
+		v.colors.overlay = false
+	})
+
 	t.Run("pending offset crop", func(t *testing.T) {
 		// Keeping cells 1 and 2 would shift palette 1 to position 0. Until
 		// confirmation both renderers must still use the three original cells.

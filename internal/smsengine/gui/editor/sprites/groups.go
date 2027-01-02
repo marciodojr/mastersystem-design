@@ -185,7 +185,13 @@ func (s *Source) Height(right image.Rectangle) int {
 	if right.Dy() < 400 {
 		return header + 2*cell
 	}
-	space := min(panel.Dy(), actorview.SpriteSourceSpace(right.Dy())-header)
+	// Keep the usual four rows at the default zoom on a tall inspector.
+	// Sprite details can fold when the full palette would displace them.
+	space := actorview.SpriteSourceSpace(right.Dy()) - header
+	if right.Dy() >= 500 {
+		space = max(space, 4*groupgrid.New(panel, groupgrid.DefaultZoom).Cell)
+	}
+	space = min(panel.Dy(), space)
 	return header + max(1, space/cell)*cell
 }
 

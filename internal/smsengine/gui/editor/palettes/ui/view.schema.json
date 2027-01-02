@@ -12,6 +12,7 @@
       "additionalProperties": false,
       "required": [
         "browser_height",
+        "preview",
         "browser_actions",
         "modes"
       ],
@@ -19,6 +20,15 @@
         "browser_height": {
           "type": "integer",
           "minimum": 100
+        },
+        "preview": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tile", "sprite"],
+          "properties": {
+            "tile": {"type": "string", "pattern": "\\S"},
+            "sprite": {"type": "string", "pattern": "\\S"}
+          }
         },
         "browser_actions": {
           "type": "array",

@@ -1469,6 +1469,9 @@ func TestImportTransparentAndPaddedPixels(t *testing.T) {
 	if a.pixelIndex(transparent) != 0 || a.pixelIndex(padding) != 0 {
 		t.Fatal("background did not map transparent and padded pixels to zero")
 	}
+	if got := a.pixelStatus(transparent, 0); !strings.HasSuffix(got, "Index 0 · Ink C") {
+		t.Fatal("status must match the hexadecimal swatch labels", got)
+	}
 	importClick(t, w, l.controls["sprite"].Min)
 	if a.pixelIndex(transparent) != 0 || a.pixelIndex(padding) != 0 || a.pixelIndex(image.Point{}) == 0 || a.pixelIndex(image.Pt(8, 0)) == 0 {
 		t.Fatal("sprite mapping lost coverage")
@@ -1484,6 +1487,9 @@ func TestImportTransparentAndPaddedPixels(t *testing.T) {
 		t.Fatal("missing padding overlay")
 	}
 	w.usePixelTool(transparent)
+	if got := a.pixelStatus(transparent, a.pixelIndex(transparent)); !strings.HasSuffix(got, "Edited C · Ink C") {
+		t.Fatal("painted index must match the selected ink", got)
+	}
 	id := a.review.Plan.SetID
 	if err := w.applyImport(); err != nil {
 		t.Fatal(err)

@@ -10,6 +10,15 @@ import (
 
 // DrawSelectedCell tints one cell and dashes only exposed edges.
 func DrawSelectedCell(v *ebiten.Image, origin image.Point, size int, p image.Point, selected func(image.Point) bool) {
+	drawSelectedCell(v, origin, size, p, selected, true)
+}
+
+// DrawSelectedCellOutline keeps the selection visible without tinting a color preview.
+func DrawSelectedCellOutline(v *ebiten.Image, origin image.Point, size int, p image.Point, selected func(image.Point) bool) {
+	drawSelectedCell(v, origin, size, p, selected, false)
+}
+
+func drawSelectedCell(v *ebiten.Image, origin image.Point, size int, p image.Point, selected func(image.Point) bool, tint bool) {
 	if !selected(p) {
 		return
 	}
@@ -18,7 +27,9 @@ func DrawSelectedCell(v *ebiten.Image, origin image.Point, size int, p image.Poi
 	if !box.Overlaps(v.Bounds()) {
 		return
 	}
-	FillRect(v, box, color.NRGBA{82, 199, 247, 75})
+	if tint {
+		FillRect(v, box, color.NRGBA{82, 199, 247, 75})
+	}
 	for _, dir := range [...]image.Point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
 		if selected(p.Add(dir)) {
 			continue

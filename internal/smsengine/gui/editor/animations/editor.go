@@ -166,7 +166,7 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	if a == nil {
 		return
 	}
-	w.hardware(inspector, layout.Panels[2].Content)
+	w.hardware(inspector, layout.Panels[2].Content, layout.Right.Dx())
 	r := layout.Panels[0].Content
 	if !r.Empty() {
 		w.Label(inspector, w.Short(a.Name+" · "+setName(a.Set), r.Dx()), r.Min.X, r.Min.Y, theme.Text)

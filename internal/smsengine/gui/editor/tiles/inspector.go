@@ -67,7 +67,7 @@ func (e *editor) inkLabelHeight() int {
 	if e.palettes == nil && e.inkRows() == 1 {
 		return 0
 	}
-	return 22
+	return 18
 }
 
 func (e *editor) inkRows() int {
@@ -77,7 +77,7 @@ func (e *editor) inkRows() int {
 	return 2
 }
 
-const activeColorsHeight = ui.IconOnlyButtonSize + ui.PanelButtonGap
+const activeColorsHeight = ui.IconOnlyButtonSize + 2
 
 type inspectorLayout struct {
 	panels        [len(tileSections)]ui.Expansion
@@ -93,14 +93,6 @@ func (l inspectorLayout) section(id string) ui.Expansion {
 	return ui.Expansion{}
 }
 
-// Keep the Preview header visible in short inspectors without shrinking the stepper.
-func inkRowHeight(r image.Rectangle) int {
-	if r.Dy() < 300 {
-		return 28
-	}
-	return 32
-}
-
 // Use one layout for drawing, hit testing and the group browser's text input.
 func (e *editor) inspectorLayout(r image.Rectangle) inspectorLayout {
 	var layout inspectorLayout
@@ -111,18 +103,12 @@ func (e *editor) inspectorLayout(r image.Rectangle) inspectorLayout {
 		height := 0
 		switch sec.id {
 		case "colors":
-			height = activeColorsHeight + e.inkRows()*(e.inkLabelHeight()+2*inkRowHeight(r)) + ui.PanelButtonGap + brushStepSize
+			height = activeColorsHeight + e.inkRows()*(e.inkLabelHeight()+tilepreview.PaletteGridHeight) + ui.PanelButtonGap + brushStepSize
 		case "tile_colors":
 			if e.sheet == nil {
 				continue
 			}
-			height = ui.CheckboxRowHeight + 24
-			if e.palettes != nil {
-				height += 2 * (ui.DropdownTriggerHeight + ui.PanelButtonGap)
-			}
-			if e.showSlotControls() {
-				height += slotCaptionHeight + 36
-			}
+			height = e.layoutTileColors(r).height
 		case "selection":
 			height = 112
 			if generatedTileTransforms.Visible {
@@ -350,7 +336,6 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				}
 			}
 			y += activeColorsHeight
-			stride := inkRowHeight(r)
 			for row := range e.inkRows() {
 				bank := row
 				if e.inkRows() == 1 {
@@ -359,15 +344,16 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				if s != nil && e.inkLabelHeight() > 0 {
 					e.caption(s, box(x, y, w-48, e.inkLabelHeight()), e.slotLabel(bank))
 					if e.inkRows() > 1 {
-						b := box(x+w-42, y+2, 17, 17)
+						b := box(x+w-42, y+1, 16, 16)
 						tilepreview.DrawInk(s, b, e.setPalette(e.activeSet(), bank)[e.selectedColor], false)
-						e.caption(s, box(x+w-20, y, 20, 22), fmt.Sprintf("%X", e.selectedColor))
+						e.caption(s, box(x+w-20, y, 20, e.inkLabelHeight()), fmt.Sprintf("%X", e.selectedColor))
 						ui.Hint(s, b, "Same index in "+e.slotLabel(bank))
 					}
 				}
 				y += e.inkLabelHeight()
+				grid := tilepreview.PaletteBounds(panel.Content, y, l.inspector.Dx())
 				for j, v := range e.setPalette(e.activeSet(), bank) {
-					b := box(x+j%8*(w/8), y+j/8*stride, w/8-3, stride-3)
+					b := tilepreview.PaletteCell(grid, j)
 					if hit(b) {
 						if left {
 							e.selectedColor = byte(j)
@@ -385,7 +371,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					if s == nil {
 						continue
 					}
-					tilepreview.DrawInk(s, b, v, e.spritePreview() && j == 0)
+					tilepreview.DrawIndexedInk(s, e.face, b, j, v, e.spritePreview() && j == 0)
 					ui.Pointer(s, b)
 					primary := byte(j) == e.selectedColor && bank == slot
 					secondary := byte(j) == e.secondary && (e.inkRows() == 1 || p.secondaryBank == (bank == 1))
@@ -410,9 +396,6 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					if hit(b) {
 						border(s, b, 2, theme.Text)
 					}
-					tag := box(b.Min.X, b.Min.Y, 15, 18)
-					rect(s, tag, theme.Canvas)
-					e.caption(s, tag, fmt.Sprintf(" %X", j))
 					if byte(j) == e.selectedColor && bank != slot {
 						border(s, b, 2, theme.Focus)
 					}
@@ -425,11 +408,11 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 						rect(s, box(b.Max.X-4, b.Min.Y+1, 3, b.Dy()-2), theme.Caution)
 					}
 				}
-				y += 2 * stride
+				y = grid.Max.Y
 			}
 			e.brushStepper(s, box(x, y+ui.PanelButtonGap, w, brushStepSize), button)
 		case "tile_colors":
-			e.tileColors(s, r, panel, left)
+			e.tileColors(s, l.inspector, r, panel, left)
 			if e.showSlotControls() {
 				count, mask := e.selectedSlots(nil)
 				e.slotControls(s, box(x, panel.Content.Max.Y-34-slotCaptionHeight, w, 34+slotCaptionHeight), count, mask, button)

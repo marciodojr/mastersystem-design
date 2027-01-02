@@ -11,7 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 )
 
-func (w Editor) hardware(screen *ebiten.Image, r image.Rectangle) {
+func (w Editor) hardware(screen *ebiten.Image, r image.Rectangle, inspectorWidth int) {
 	if r.Empty() || !r.Overlaps(screen.Bounds()) {
 		return
 	}
@@ -20,7 +20,8 @@ func (w Editor) hardware(screen *ebiten.Image, r image.Rectangle) {
 	t := &e.Track
 	g := w.Graphics()
 	tiles := g.Tiles
-	tilepreview.DrawStrip(screen, image.Rect(r.Min.X, r.Min.Y+150, r.Max.X, r.Min.Y+166), w.Palette(g))
+	grid := tilepreview.PaletteBounds(r, r.Min.Y+150, inspectorWidth)
+	tilepreview.DrawPaletteGrid(screen, w.Face.Source, grid, w.Palette(g), true)
 	if t.UsageID != a.ID || t.UsageRevision != e.EditRevision || !slices.Equal(t.UsageTiles, tiles) {
 		t.Usage = e.Library.Usage(*a, tiles)
 		t.UsageRevision = e.EditRevision

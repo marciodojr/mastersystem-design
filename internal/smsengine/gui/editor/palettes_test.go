@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -361,6 +362,32 @@ func TestOpenTilePalette(t *testing.T) {
 	}
 }
 
+func TestPaletteEditorUsesImportSwatches(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectTab(shell.PalettesTab)
+	for _, size := range []image.Point{{848, 620}, {1000, 720}, {1160, 820}} {
+		w.Layout(size.X, size.Y)
+		canvas := w.palettes.Layout(w.ContentBounds()).Canvas.Inset(10)
+		var importer artImport
+		cells := importer.layout(size).swatches
+		// Project the actual Import buttons onto the bottom of the canvas.
+		// The master color rows above may leave a few pixels of padding.
+		grid := cells[0].Union(cells[len(cells)-1])
+		offset := image.Pt(canvas.Min.X+(canvas.Dx()-grid.Dx())/2-grid.Min.X, canvas.Max.Y-grid.Max.Y)
+		for i, cell := range cells {
+			importClick(t, w, cell.Min.Add(cell.Size().Div(2)).Add(offset))
+			if w.palettes.Index != i {
+				t.Fatalf("%v: clicked Import ink %X, selected %X", size, i, w.palettes.Index)
+			}
+		}
+		gap := image.Pt((cells[0].Max.X+cells[1].Min.X)/2, cells[0].Min.Y+15)
+		importClick(t, w, gap.Add(offset))
+		if w.palettes.Index != 15 || w.hasUnsavedChanges() {
+			t.Fatal("a gap selected an ink or browsing changed the project", size)
+		}
+	}
+}
+
 func TestPaletteAssignmentConfirmation(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	w.selectTab(shell.PalettesTab)
@@ -370,7 +397,14 @@ func TestPaletteAssignmentConfirmation(t *testing.T) {
 		w.Layout(size.X, size.Y)
 		l := p.Layout(w.ContentBounds())
 		area := l.Canvas.Union(l.Inspector).Inset(16)
-		assign := image.Pt(l.Inspector.Max.X-55, l.Inspector.Min.Y+10+28+51+14)
+		top := l.Inspector.Inset(10).Min.Y
+		if size.Y == minHeight {
+			// On short windows Preview comes first. Collapse it to reveal both slots.
+			importClick(t, w, image.Pt(l.Inspector.Min.X+20, top+10))
+			top += ui.PanelHeaderHeight + ui.PanelButtonGap
+		}
+		const slotStep = 30 + tilepreview.PaletteGridHeight + ui.PanelButtonGap
+		assign := image.Pt(l.Inspector.Max.X-55, top+ui.PanelHeaderHeight+ui.PanelPadding+slotStep+14)
 		p.Selected = 0
 		importClick(t, w, assign)
 		if p.Action != "Assign" || !reflect.DeepEqual(old, p.Catalog) || w.hasUnsavedChanges() {
@@ -599,5 +633,71 @@ func TestArtworkPaletteHistoryAndOfflineReopen(t *testing.T) {
 	w.restore(false)
 	if !reflect.DeepEqual(after, p.Catalog) {
 		t.Fatal("undo did not restore game slots")
+	}
+}
+
+func TestPalettePreviewLeavesProjectAndHistoryIntact(t *testing.T) {
+	w := openGraphicsFixture(t, "redsuns/complete-game")
+	w.selectTab(shell.PalettesTab)
+	p := &w.palettes
+	if p.PreviewLabels.Tile == "" || p.PreviewLabels.Sprite == "" {
+		t.Fatal("default preview labels missing from workspace")
+	}
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		w.Layout(size.X, size.Y)
+		l := p.Layout(w.ContentBounds())
+		mid := (l.Inspector.Min.X + l.Inspector.Max.X) / 2
+		top := l.Inspector.Min.Y + 10
+		if size.Y == 820 {
+			const slotsHeight = 2*(30+tilepreview.PaletteGridHeight+ui.PanelButtonGap) + 18
+			top += ui.ExpansionHeight(slotsHeight, false) + ui.PanelButtonGap
+		}
+		y := top + ui.PanelHeaderHeight + ui.PanelPadding
+		trigger := image.Pt(mid, min(y+174, l.Inspector.Max.Y-10-ui.PanelPadding)-ui.DropdownTriggerHeight/2)
+		if !trigger.In(l.Inspector) {
+			t.Fatal("preview selector clipped", size)
+		}
+		browse := func() {
+			t.Helper()
+			before := projectState{w}.Capture(history.Tiles)
+			beforePaletteRevision := p.Revision
+			// An open selector owns the first outside click, even over an ink.
+			importClick(t, w, trigger)
+			importClick(t, w, l.Canvas.Min.Add(l.Canvas.Size().Div(2)))
+			if p.Revision != beforePaletteRevision {
+				t.Fatal("preview click reached the master colors")
+			}
+			for _, x := range []int{mid - 60, mid + 60} {
+				importClick(t, w, image.Pt(x, y+10))
+				importClick(t, w, trigger)
+				importClick(t, w, trigger.Sub(image.Pt(0, 33+2*ui.DropdownRowHeight)))
+				importClick(t, w, image.Pt(l.Inspector.Max.X-30, trigger.Y))
+				importClick(t, w, trigger)
+				importClick(t, w, trigger.Sub(image.Pt(0, 33)))
+			}
+			if !reflect.DeepEqual(before, projectState{w}.Capture(history.Tiles)) {
+				t.Fatal("browsing affected project graphics, assignments or actor state", size)
+			}
+		}
+		browse()
+		if w.hasUnsavedChanges() || w.canRestore(false) {
+			t.Fatal("view-only change enabled Save or Undo")
+		}
+		original := p.Catalog.Clone()
+		w.History.Begin(history.Palettes)
+		p.Apply("color", int(original.Assets[p.Selected].Colors[p.Index]^1))
+		w.History.Finish(history.Palettes)
+		browse()
+		if !w.hasUnsavedChanges() || !w.canRestore(false) {
+			t.Fatal("lost the pending color edit")
+		}
+		w.restore(false)
+		if w.hasUnsavedChanges() || !reflect.DeepEqual(original, p.Catalog) {
+			t.Fatal("one Undo should restore the saved palette")
+		}
+		browse()
+		if !w.canRestore(true) {
+			t.Fatal("preview cleared Redo")
+		}
 	}
 }

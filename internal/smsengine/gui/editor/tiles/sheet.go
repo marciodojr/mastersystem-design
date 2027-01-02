@@ -25,7 +25,7 @@ type sheetView struct {
 	pendingStatus  string
 	pendingPrefix  *setNameEdit
 	boundsPreview  bool
-	palettePreview bool
+	palettePreview *paletteComparison
 }
 
 // The view belongs to the open tab. Painting still addresses the original
@@ -38,7 +38,7 @@ func (e *editor) sheetPalette(i int) [tile.Colors]byte {
 	}
 	// A pending crop has different cell indices. The canvas still draws the
 	// original sheet until confirmation, including its palette assignments.
-	if e.sheet.palettePreview && e.sheet.pending != nil {
+	if e.sheet.palettePreview != nil && e.sheet.pending != nil {
 		if s, ok := e.sheet.pending.SheetFor(e.sheet.layout.Set); ok {
 			slot := int(s.Cells[i].Palette)
 			if e.spritePreview() {
@@ -163,7 +163,7 @@ func (e *editor) reloadSheet() {
 	d.pendingStatus = ""
 	d.pendingPrefix = nil
 	d.boundsPreview = false
-	d.palettePreview = false
+	d.palettePreview = nil
 	e.locateCell(d.active)
 }
 

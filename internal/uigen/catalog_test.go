@@ -151,6 +151,7 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 const shellFixture = `version: 1
 palette_editor:
   browser_height: 108
+  preview: {tile: Default tile, sprite: Default sprite}
   browser_actions:
     - {action: New, icon: New, label: New palette}
     - {action: Rename, icon: Pencil, label: Rename palette}
@@ -193,6 +194,8 @@ func TestShellRejectsConflictingControls(t *testing.T) {
 	for _, tc := range []struct{ from, to string }{
 		{"id: library, label: Library", "id: editor, label: Library"},
 		{"browser_height: 108", "browser_height: 0"},
+		{"tile: Default tile", "tile: ''"},
+		{"sprite: Default sprite", "sprite: ''"},
 		{"action: Rename, icon: Pencil", "action: New, icon: New"},
 		{"icon: Pencil", "icon: Delete"},
 		{"label: New palette", "label: ''"},

@@ -99,6 +99,14 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 		v.artwork = w.artworkCounts()
 	}
 	l := w.Layout(body)
+	if p.preview.open {
+		clip := l.Inspector.Inset(10)
+		if s == nil {
+			v.previewMenu(clip)
+			return
+		}
+		defer v.previewMenu(clip)
+	}
 	b := l.Browser
 	grip := paletteBox(b.Min.X, b.Min.Y, b.Dx(), browserGripHeight)
 	for _, r := range []image.Rectangle{l.Rail, l.Canvas, l.Inspector, b} {
@@ -163,10 +171,10 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 			entry := p.Entries[p.LibraryIndex]
 			art = projectassets.Palette{Name: entry.Name, Colors: p.Previews[entry.ID]}
 		}
-	} else if v.grid(l.Canvas.Inset(10), art) {
+	} else if v.grid(l.Canvas.Inset(10), l.Inspector.Dx(), art) {
 		return
 	}
-	v.inspector(l.Inspector.Inset(10), art)
+	v.inspector(l.Inspector, art)
 }
 
 func (v palettePass) badge(id projectassets.PaletteID) string {
@@ -364,11 +372,12 @@ func (v palettePass) gallery(r image.Rectangle) bool {
 	return false
 }
 
-func (v palettePass) grid(r image.Rectangle, a projectassets.Palette) bool {
+func (v palettePass) grid(r image.Rectangle, inspectorWidth int, a projectassets.Palette) bool {
 	p := v.Editor
-	step := min(r.Dx()/8, (r.Dy()-52)/10)
+	const reserved = 24 + 28 + tilepreview.PaletteGridHeight
+	step := min(r.Dx()/8, (r.Dy()-reserved)/8)
 	x := r.Min.X + (r.Dx()-8*step)/2
-	y := r.Min.Y + (r.Dy()-10*step-52)/2
+	y := r.Min.Y + (r.Dy()-8*step-reserved)/2
 	v.label(paletteBox(x, y, step*8, 24), "SMS master colors")
 	swatch := func(b image.Rectangle, c byte, active bool) {
 		if active {
@@ -393,19 +402,25 @@ func (v palettePass) grid(r image.Rectangle, a projectassets.Palette) bool {
 		}
 	}
 	y += 24 + 8*step
-	width := min(r.Dx()/8, max(step, 48))
-	x = r.Min.X + (r.Dx()-8*width)/2
-	v.label(paletteBox(x, y, width*8, 28), a.Name+"  ·  "+p.usage(a.ID, v.artwork[a.ID]))
+	grid := tilepreview.PaletteBounds(r, y+28, inspectorWidth)
+	v.label(paletteBox(grid.Min.X, y, grid.Dx(), 28), a.Name+"  ·  "+p.usage(a.ID, v.artwork[a.ID]))
 	for i, c := range a.Colors {
-		b := paletteBox(x+i%8*width, y+28+i/8*step, width, step)
-		swatch(b, c, i == p.Index)
+		b := tilepreview.PaletteCell(grid, i)
+		if v.s != nil {
+			ink := b
+			if i == p.Index {
+				v.fill(b, theme.Text)
+				ink = b.Inset(3)
+			} else if v.cursor.In(b) {
+				v.fill(b, theme.SecondaryText)
+				ink = b.Inset(2)
+			}
+			tilepreview.DrawIndexedInk(v.s, v.Face.Source, ink, i, c, false)
+		}
 		ui.Pointer(v.s, b)
 		if ui.Hovered(v.s, b) {
 			ui.Hint(v.s, b, fmt.Sprintf("Select ink %X to edit", i))
 		}
-		tag := paletteBox(b.Min.X+3, b.Min.Y+3, 14, 16)
-		v.fill(tag, theme.Canvas)
-		v.label(tag, fmt.Sprintf("%X", i))
 		if p.Action == "" && v.hit(b) {
 			p.Index = i
 			return true

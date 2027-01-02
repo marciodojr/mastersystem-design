@@ -51,7 +51,7 @@ panels:
 |---|---|
 | [Shell](../internal/smsengine/gui/editor/shell/ui/workspace.yaml) | Navigation, application actions, dialogs and shared shortcuts |
 | [Tiles](../internal/smsengine/gui/editor/tiles/ui/workspace.yaml) | Modes, toolbars, controls, inspector, browser, dialogs and shortcuts |
-| [Palettes](../internal/smsengine/gui/editor/palettes/ui/workspace.yaml) | Palette browser height, actions and modes |
+| [Palettes](../internal/smsengine/gui/editor/palettes/ui/workspace.yaml) | Palette browser height, actions, modes and default preview labels |
 | [Sprites](../internal/smsengine/gui/editor/sprites/ui/workspace.yaml), [Animations](../internal/smsengine/gui/editor/animations/ui/workspace.yaml), [Entities](../internal/smsengine/gui/editor/entities/ui/workspace.yaml) | Individual canvases and inspectors, shared library actions and applicable shortcuts |
 | [Map](../internal/smsengine/gui/editor/maps/ui/workspace.yaml) | Canvas, view, layout, toolbar, inspector and shortcuts |
 | [Sound](../internal/smsengine/gui/editor/sound/ui/workspace.yaml) | Layout, toolbars, timeline, inspector, browser, dialogs and shortcuts |
@@ -195,7 +195,7 @@ For an embedded editor with a fixed logical canvas, use `ui.FitSurface` to calcu
 
 ## Controls and input
 
-Use `ui.Dropdown` for shared selection menus. The editor owns its option values and selection state; use `Trigger`, `Row`, and `RowAt` for geometry and `Theme.DrawDropdown`, `DrawDropdownOption`, or `DrawDropdownCheckbox` for rendering. Use `ui.NewDropdown` to center the trigger in its slot. Reserve `ui.DropdownTriggerHeight` for the trigger, which matches the square toolbar buttons. Options use `ui.DropdownRowHeight`.
+Use `ui.Dropdown` for shared selection menus. The editor owns its option values and selection state; use `Trigger`, `Row`, and `RowAt` for geometry and `Theme.DrawDropdown`, `DrawDropdownOption`, or `DrawDropdownCheckbox` for rendering. Use `ui.NewDropdown` to center the trigger in its slot. Reserve `ui.DropdownTriggerHeight` for the trigger, which matches the square toolbar buttons. Options use `ui.DropdownRowHeight`. For long lists, use `WithRowLimit` and `ScrollIndicator(count, first)` to place the scroll thumb consistently above or below the trigger.
 
 Use `Theme.DrawCheckbox` and `Theme.DrawStepSlider` for standard controls. Sliders map pointer positions with `StepSlider.StepAt`. `interaction.Input.CanvasWheel` separates vertical and horizontal scrolling from Ctrl/Command zoom, while `CanvasPanel.Content` and `CanvasScroll` provide scrollbar geometry and drag capture. Use the shared `Scrollbar` for panels and text views.
 
@@ -285,6 +285,10 @@ Keep the same format when entering a temporary tool such as [Import](images/fron
 Use `icon_name` for the default icon above a visible name (76 × 50 logical pixels). Use `icon_only` for a centered icon in a square (36 × 36). Both formats use the same 18-pixel icon area, button states and tooltip descriptions. The [theme](../internal/frontend/ui/theme.yaml) sets `button_width`, `button_height` and `icon_only_button_size`. Use `ButtonFormat.Size` for layout and `Theme.DrawToolbarButton` for drawing. The existing `Theme.DrawIconButton` uses `icon_name`.
 
 ## Independent drawing in Tiles
+
+Use the [shared palette grid](../internal/frontend/tilepreview/palette.go) for full 16-ink palettes in Palettes, Tiles, Library publication, Sprites, Animations and comparisons. Match **Tiles → Import → Palette** at the same window width. Pass the inspector width to `PaletteBounds` even on the canvas. Use `PaletteCell` for both drawing and input. Each row contains eight swatches. They are 30 px high with 6 px gaps. Use `DrawPaletteGrid` for previews and `DrawIndexedInk` for individual controls. Keep inks 0–7 above 8–F, with a checkerboard for transparent sprite ink 0. Browser thumbnails keep their compact two-row layout. The 64 SMS master colors use a separate eight-row picker.
+
+In Tiles, use the same hexadecimal ink labels for pixel feedback. While comparing a change, draw the selection outline without the fill or slot markers so the canvas shows the proposed colors.
 
 Keep one shared Brush size for Pencil, Line and Eraser in the editor session. Use the same square bounds for hover and every interpolated point. Apply the selection mask to each covered pixel and commit the complete stroke on release. A size change must leave project history and saved assets untouched.
 

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -42,7 +43,6 @@ func testSwatches(t *testing.T, right bool) {
 				layout := v.layout()
 				clip := layout.inspector.Inset(8)
 				body := v.inspectorLayout(clip).section("colors").Content
-				stride := inkRowHeight(clip)
 				rows := 2
 				if sprite {
 					rows = 1
@@ -55,11 +55,12 @@ func testSwatches(t *testing.T, right bool) {
 					cell := image.Pt(tile.Side*bank, 0)
 					target := layout.content.Bounds.Min.Add(layout.inset.Add(cell).Mul(layout.pixelSize))
 					target = target.Add(image.Pt(layout.pixelSize/2, layout.pixelSize/2))
-					top := activeColorsHeight + row*(2*stride+v.inkLabelHeight()) + v.inkLabelHeight()
+					top := activeColorsHeight + row*(tilepreview.PaletteGridHeight+v.inkLabelHeight()) + v.inkLabelHeight()
+					grid := tilepreview.PaletteBounds(body, body.Min.Y+top, layout.inspector.Dx())
 					// Start at 1 and finish at 0 so even zero must replace a painted pixel.
 					for i := 1; i <= tile.Colors; i++ {
 						ink := i % tile.Colors
-						pos := body.Min.Add(image.Pt((ink%8)*(body.Dx()/8)+8, top+(ink/8)*stride+8))
+						pos := tilepreview.PaletteCell(grid, ink).Min.Add(image.Pt(8, 8))
 						before, rev := v.CaptureHistory(), v.EditRevision()
 						for range 2 {
 							send(pos, interaction.Button{Clicked: true, Down: true})

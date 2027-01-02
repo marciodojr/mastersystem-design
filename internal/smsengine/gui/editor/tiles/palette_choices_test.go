@@ -160,7 +160,8 @@ func paletteDropdownInput(t *testing.T, v *View, slot int) (image.Point, func(im
 	panel := func(name string) ui.Expansion { return v.inspectorLayout(v.layout().inspector.Inset(8)).section(name) }
 	click(panel("colors").Header.Min.Add(image.Pt(12, 12)))
 	click(panel("tile_colors").Header.Min.Add(image.Pt(12, 12)))
-	return panel("tile_colors").Content.Min.Add(image.Pt(10, 10+slot*(ui.DropdownTriggerHeight+ui.PanelButtonGap))), click
+	step := v.layoutTileColors(v.layout().inspector.Inset(8)).step
+	return panel("tile_colors").Content.Min.Add(image.Pt(10, 10+slot*step)), click
 }
 
 func TestArtworkPaletteIsolation(t *testing.T) {
@@ -207,8 +208,11 @@ func TestArtworkPaletteIsolation(t *testing.T) {
 				if !v.confirmDialog.Open || v.sheetPalette(slot) != sun || v.sheetPalette(1-slot) != p.Palette || !reflect.DeepEqual(v.project, before) || !reflect.DeepEqual(*catalog, assets) {
 					t.Fatal("preview leaked outside the selected slot")
 				}
+				if c := v.sheet.palettePreview; c == nil || c.before != p.Palette || c.after != sun || c.from != v.slotLabel(slot) {
+					t.Fatal("confirmation did not compare the current and proposed artwork colors")
+				}
 				click(v.paletteDialog(v.layout()).Cancel.Min.Add(image.Pt(8, 8)))
-				if v.sheet.pending != nil || v.EditRevision() != rev || !reflect.DeepEqual(v.project, before) || !reflect.DeepEqual(*catalog, assets) {
+				if v.sheet.pending != nil || v.sheet.palettePreview != nil || v.EditRevision() != rev || !reflect.DeepEqual(v.project, before) || !reflect.DeepEqual(*catalog, assets) {
 					t.Fatal("cancel changed project or palettes")
 				}
 				choose()
@@ -299,13 +303,13 @@ func TestPaletteScrollIndicator(t *testing.T) {
 			p.menu = menu.Above()
 		}
 		for _, count := range []int{0, 3, 4} {
-			if !p.scrollIndicator(count).Thumb.Empty() {
+			if !p.menu.ScrollIndicator(count, p.first).Thumb.Empty() {
 				t.Fatalf("indicator for %d options that fit", count)
 			}
 		}
 		for _, offset := range []int{0, 4, 8} {
 			p.first = offset
-			bar := p.scrollIndicator(12)
+			bar := p.menu.ScrollIndicator(12, p.first)
 			if bar.Thumb.Empty() || !bar.Thumb.In(bar.Track) {
 				t.Fatal("indicator outside track", bar)
 			}
@@ -327,7 +331,7 @@ func TestShowPaletteSlots(t *testing.T) {
 			defer v.Dispose()
 			_, click := paletteDropdownInput(t, v, 0)
 			body := v.inspectorLayout(v.layout().inspector.Inset(8)).section("tile_colors").Content
-			checkbox := body.Min.Add(image.Pt(10, 2*(ui.DropdownTriggerHeight+ui.PanelButtonGap)+24+ui.CheckboxRowHeight/2))
+			checkbox := body.Min.Add(image.Pt(10, body.Dy()-ui.CheckboxRowHeight/2))
 			label := checkbox.Add(image.Pt(80, 0))
 			before, rev := v.CaptureHistory(), v.EditRevision()
 			toggle := func(p image.Point, want bool) {

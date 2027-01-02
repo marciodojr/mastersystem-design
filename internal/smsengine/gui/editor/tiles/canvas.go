@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
@@ -165,7 +166,7 @@ const (
 )
 
 func (e *editor) slotMarkers(zoom int) slotMarkerMode {
-	if e.sheet == nil || !e.colors.overlay || e.spritePreview() {
+	if e.sheet == nil || !e.colors.overlay || e.spritePreview() || e.sheet.palettePreview != nil {
 		return slotMarkerHidden
 	}
 	if zoom < 3 {
@@ -231,7 +232,11 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	var inkColor byte
 	cell, hover := l.cell(e.cursor)
 	hover = hover && (a.occupied(cell) || e.canGrow()) && !e.pixelScroll.Dragging()
-	if e.pixelScroll.Dragging() {
+	comparing := e.sheet != nil && e.sheet.palettePreview != nil
+	if comparing {
+		status = interaction.ConfirmationHelp("Palette preview · {confirm} to apply · {cancel} to cancel")
+		hover = false
+	} else if e.pixelScroll.Dragging() {
 		status = l.scrollStatus(a.bounds().Size(), e.pixelScroll.DraggingHorizontal())
 	} else if e.canvasPan.Active() {
 		status = tileLabels["panning"]
@@ -328,6 +333,10 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	}
 	e.sheetGuides.draw(v, l, origin, a.bounds().Size())
 	if r := a.selection; !r.Empty() {
+		drawCell := ui.DrawSelectedCell
+		if comparing {
+			drawCell = ui.DrawSelectedCellOutline
+		}
 		step := max(1, a.step)
 		selected := func(p image.Point) bool { q := p.Mul(step); return q.In(r) && a.occupied(q) && e.selectedPixel(q) }
 		visible := v.Bounds().Sub(origin)
@@ -336,7 +345,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		region := r.Intersect(visible)
 		for y := region.Min.Y / step; y < (region.Max.Y+step-1)/step; y++ {
 			for x := region.Min.X / step; x < (region.Max.X+step-1)/step; x++ {
-				ui.DrawSelectedCell(v, origin, z*step, image.Pt(x, y), selected)
+				drawCell(v, origin, z*step, image.Pt(x, y), selected)
 			}
 		}
 	}

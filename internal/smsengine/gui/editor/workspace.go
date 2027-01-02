@@ -187,6 +187,7 @@ func (w *workspace) Update() error {
 	}
 	// The final frame on focus loss must not dispatch editor input.
 	if !ebiten.IsFocused() {
+		w.palettes.ClosePreviewMenu()
 		if w.help.open {
 			return nil
 		}

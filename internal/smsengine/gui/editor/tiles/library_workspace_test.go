@@ -387,6 +387,30 @@ func TestLibraryCompactSourceRestoresWideColors(t *testing.T) {
 	check(true, false)
 	toggle(1)
 	check(false, true)
+	before := v.Snapshot()
+	for _, slot := range []int{1, 0} {
+		a := panels()
+		grid := a.panels[1].Content
+		if !grid.In(a.clip) {
+			t.Fatal("artwork palettes clipped", a)
+		}
+		libraryClick(t, v, grid.Min.Add(image.Pt(30, slot*(ui.PanelButtonHeight+ui.PanelButtonGap)+ui.PanelButtonHeight/2)))
+		if p.referenceSlot != slot || !reflect.DeepEqual(before, v.Snapshot()) {
+			t.Fatal("slot preview failed or modified the tile set", slot)
+		}
+	}
+	scroll := func(wheel float64) {
+		at := panels().clip.Min.Add(image.Pt(30, 80))
+		v.Events = interaction.Input{WheelY: wheel}
+		if err := v.UpdateAt(at.X, at.Y); err != nil {
+			t.Fatal(err)
+		}
+	}
+	scroll(-5)
+	if a := panels(); !a.panels[2].Content.In(a.clip) {
+		t.Fatal("cannot reach publication controls", a)
+	}
+	scroll(5)
 	toggle(0)
 	check(true, false)
 	v.Layout(1160, 720)

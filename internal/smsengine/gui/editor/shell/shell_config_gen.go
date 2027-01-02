@@ -59,6 +59,7 @@ var PaletteModes = []struct{ ID, Label string }{
 	{"editor", "Editor"},
 	{"library", "Library"},
 }
+var PalettePreview = struct{ Tile, Sprite string }{"Sample · Gem", "Sample · Hatchling"}
 var PaletteBrowserActions = []struct{ Action, Icon, Label string }{
 	{"New", "New", "New palette"},
 	{"Rename", "Pencil", "Rename palette"},

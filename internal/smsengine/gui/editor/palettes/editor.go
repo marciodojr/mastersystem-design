@@ -22,6 +22,7 @@ type Editor struct {
 	Face           *text.GoTextFace
 	Modes          []struct{ ID, Label string }
 	BrowserHeight  int
+	PreviewLabels  struct{ Tile, Sprite string }
 	BrowserActions []struct{ Action, Icon, Label string }
 	Sprites        func() []actor.Sprite
 	Graphics       func() tile.Project
@@ -46,8 +47,7 @@ type Editor struct {
 	Search                      interaction.TextInput
 	Height, Grab                int
 	Resizing                    bool
-	Sprite                      bool
-	Sample                      int
+	preview                     previewState
 	Folded                      [3]bool
 	Scroll                      int
 	Menu, MenuFirst             int
@@ -58,6 +58,7 @@ type Editor struct {
 }
 
 func (p *Editor) Cancel() {
+	p.ClosePreviewMenu()
 	for i, img := range p.comparison {
 		if img != nil {
 			img.Dispose()
@@ -242,6 +243,7 @@ func (p *Editor) FocusInk(selected, ink int) {
 
 func (p *Editor) Activate() { p.Refresh() }
 func (p *Editor) Deactivate() {
+	p.preview.clearImage()
 	p.Cancel()
 	p.Search.Blur()
 	p.Menu = 0

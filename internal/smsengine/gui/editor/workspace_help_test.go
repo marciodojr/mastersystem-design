@@ -482,7 +482,7 @@ func TestWorkspaceHelpYouTube(t *testing.T) {
 	const wantPlaylist = "PLKouJZgrvwW4"
 	// Pair each published video with its workspace, independently of navigation order.
 	want := map[string]string{
-		"palettes": "XTFceb100uc", "tiles": "ky1RFz28GGk", "sprites": "XZjUvzp9SjQ",
+		"palettes": "It--_iXR8ho", "tiles": "ky1RFz28GGk", "sprites": "XZjUvzp9SjQ",
 		"entities": "SEW8PZ8Y2WY", "map": "powGpkDXQr8", "sound": "niZtqjaB-Q8",
 		"emulator": "8jnp7jk_g9w", "log": "pDuDeFr5dq4", "go": "oE9ptBkcMMs",
 	}

@@ -262,6 +262,17 @@ func checkInspectorHeader(t *testing.T, section string) {
 						t.Fatal("Groups lost the selected tile", size)
 					}
 				}
+				if section == "tile_colors" && !visible.In(clip) {
+					// Both palettes must fit when opened. The extra selection
+					// controls below them are reachable by scrolling.
+					visible.Max.Y -= slotCaptionHeight + 36
+					at := clip.Min.Add(image.Pt(30, 80))
+					send(at, interaction.Input{WheelY: -2})
+					if panel().section(section).Content.Max.Y > clip.Max.Y {
+						t.Fatal("cannot reach slot controls", size)
+					}
+					send(at, interaction.Input{WheelY: 2})
+				}
 				if !visible.In(clip) {
 					t.Fatal("scroll needed", size, next, clip)
 				}

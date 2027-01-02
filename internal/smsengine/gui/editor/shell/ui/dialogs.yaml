@@ -157,16 +157,16 @@ dialogs:
     notes: {title: Full release notes}
     downloads: {title: Downloads}
   welcome:
-    version: v1.29.0
-    name: Workspace Help
+    version: v1.30.0
+    name: Palette previews
     released: "January 2, 2027"
     highlights:
-      - title: Learn in every workspace
-        message: Press F1 for short articles and animated guides. Skip a first visit and come back any time.
-      - title: Start with two palettes
-        message: New projects open in Palettes with Fern and Ember already assigned to the two game slots.
-      - title: Build The Last Hatchling
-        message: Choose Episodes in Help to follow Pip from the first palette to a complete game in Go.
+      - title: Try a gem or a hatchling
+        message: Open Palettes and switch between Tile and Sprite. Pick Fern or Ember to see the colors change.
+      - title: Preview your own artwork
+        message: Choose a Tile Set or sprite from your project. Click a tile to inspect it, then click again to return.
+      - title: Find the same ink everywhere
+        message: Look for two rows of eight colors. In Tiles, try another palette and choose Cancel to keep yours.
     tide_pages: [tidewatch-01-pier, tidewatch-02-towers, tidewatch-03-enemies, tidewatch-04-upgrades, tidewatch-05-items, tidewatch-06-fleet, tidewatch-07-opening]
     pages: [01-palettes, 02-tiles, 03-maps, 04-sprites-and-animations, 05-entities, 06-sounds, from-editor-to-go]
     # Rows and names match shell/welcome/project-icons.png from left to right.
