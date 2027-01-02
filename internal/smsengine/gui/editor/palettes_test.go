@@ -219,6 +219,42 @@ func TestPaletteWorkspaceLayout(t *testing.T) {
 	}
 }
 
+func TestPaletteBrowserActions(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectTab(shell.PalettesTab)
+	p := &w.palettes
+	before := p.Catalog.Clone()
+	buttons := []struct{ action, icon string }{
+		{"New", "New"}, {"Rename", "Pencil"}, {"Delete", "Delete"},
+	}
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w.Layout(size.X, size.Y)
+		l := p.Layout(w.ContentBounds())
+		bar := l.BrowserToolbar()
+		if bar.Format != ui.IconOnly || !bar.Bounds.In(l.Browser) || len(p.BrowserActions) != len(buttons) {
+			t.Fatalf("%v: unexpected palette toolbar %+v", size, bar)
+		}
+		for i, want := range buttons {
+			button := p.BrowserActions[i]
+			r := bar.Right(len(buttons) - 1 - i)
+			if r.Size() != ui.IconOnly.Size() || !r.In(bar.Bounds) || button.Icon != want.icon || button.Label == "" {
+				t.Fatalf("%v: unexpected %s button %+v at %v", size, want.action, button, r)
+			}
+			// The full icon must be clickable between the resize grip and the cards.
+			for _, point := range []image.Point{r.Min, r.Max.Sub(image.Pt(1, 1))} {
+				importClick(t, w, point)
+				if p.Action != want.action || p.Resizing {
+					t.Fatalf("%v: click at %v opened %q, want %q", size, point, p.Action, want.action)
+				}
+				welcomeKeys(t, w, "Escape")
+				if p.Action != "" || w.hasUnsavedChanges() || w.canRestore(false) || !reflect.DeepEqual(before, p.Catalog) {
+					t.Fatalf("%v: canceling %s changed the project", size, want.action)
+				}
+			}
+		}
+	}
+}
+
 func TestSpritePalettePreviewIsIsolated(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	w.selectTab(shell.SpritesTab)

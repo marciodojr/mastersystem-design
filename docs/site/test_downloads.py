@@ -7,6 +7,7 @@ from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 import build
+import check
 import downloads
 
 
@@ -88,6 +89,30 @@ class TestDownloads(TestCase):
         self.bundle.unlink()
         with self.assertRaisesRegex(ValueError, "Missing signature bundle"):
             self.render()
+
+    def test_course_pack_requires_reviewed_digest_even_when_sums_match(self):
+        course = self.root / downloads.HATCHLING
+        course.write_bytes(b"unreviewed")
+        digest = sha256(course.read_bytes()).hexdigest()
+        with self.sums.open("a") as sums:
+            sums.write(f"{digest}  {course.name}\n")
+        with self.assertRaisesRegex(ValueError, "reviewed projects"):
+            self.render()
+        with patch.object(downloads, "HATCHLING_SHA256", digest):
+            doc = self.render()
+            self.assertEqual(doc.select_one("#hatchling a[download]")["href"], downloads.BASE + course.name)
+
+    def test_series_and_downloads(self):
+        layout = (build.SITE / "layout.html").read_text(encoding="utf-8")
+        for verified in ({}, {downloads.HATCHLING: downloads.HATCHLING_SHA256}):
+            doc = build.template(layout, "videos")
+            build.render_videos(doc, verified)
+            check.check_videos(doc, verified)
+            self.assertFalse(doc.select("iframe, video, source"))
+            episodes = doc.select(".episodes a")
+            episodes[1]["href"] = episodes[0]["href"]
+            with self.assertRaisesRegex(ValueError, "episode 2"):
+                check.check_videos(doc, verified)
 
     def test_reject_changed_download(self):
         self.package.write_bytes(b"different build")

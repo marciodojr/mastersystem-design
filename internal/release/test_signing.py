@@ -102,11 +102,14 @@ class TestPublication(unittest.TestCase):
         self.folder = Path(temp.name)
         self.revision = "a" * 64
         hashes = []
-        for name in sorted(verify.PACKAGES | verify.PROJECTS):
+        for name in sorted(verify.DOWNLOADS):
             f = self.folder / name
             f.write_bytes(name.encode())
             hashes.append(f"{signing.digest(f)}  {name}\n")
         (self.folder / "SHA256SUMS").write_bytes("".join(hashes).encode())
+        import downloads
+        self.enterContext(patch.object(downloads, "HATCHLING_SHA256",
+                                       signing.digest(self.folder / downloads.HATCHLING)))
         name = signing.archive_name("linux-amd64")
         for suffix in (".sha256", ".cdx.json", ".sigstore.json", ".sha256.sigstore.json"):
             (self.folder / (name + suffix)).write_bytes(b"fixture")
@@ -121,8 +124,13 @@ class TestPublication(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "signing files"):
             verify.verify_release(self.folder, self.revision)
 
+    def test_reject_missing_course(self):
+        (self.folder / "the-last-hatchling-course.zip").unlink()
+        with self.assertRaisesRegex(ValueError, "Missing .*hatchling"):
+            verify.verify_release(self.folder, self.revision)
+
     def test_reject_tampered_archive(self):
-        for name in verify.PACKAGES | verify.PROJECTS:
+        for name in verify.DOWNLOADS:
             file = self.folder / name
             file.write_bytes(b"changed")
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "Checksum mismatch"):

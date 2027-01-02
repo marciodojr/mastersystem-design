@@ -12,12 +12,28 @@
       "additionalProperties": false,
       "required": [
         "browser_height",
+        "browser_actions",
         "modes"
       ],
       "properties": {
         "browser_height": {
           "type": "integer",
           "minimum": 100
+        },
+        "browser_actions": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["action", "icon", "label"],
+            "properties": {
+              "action": {"enum": ["New", "Rename", "Delete"]},
+              "icon": {"enum": ["New", "Pencil", "Delete"]},
+              "label": {"type": "string", "pattern": "\\S"}
+            }
+          }
         },
         "modes": {
           "type": "array",

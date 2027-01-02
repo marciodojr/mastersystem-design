@@ -4,6 +4,8 @@ Use the workspace to edit graphics and sound, build the cartridge, and play it i
 
 For a guided start, choose **Set up Red Suns** and follow the [seven lessons](https://omg.xyz.br/tutorials.html). The app includes the practice projects and recovery checkpoints.
 
+In v1.29.0, click **Help** or press **F1** in any workspace. Pick a tutorial and open a numbered step to read its [illustrated article](workspace-help/README.md) offline. [Skip the first visit or reopen a guide](../user-manual.md#workspace-help) without leaving your project.
+
 ## Open a working copy of an example
 
 From the kit checkout, copy any folder from `romkit/examples/` and open the copy. The pickup demo is a complete project with graphics, sound, and Go code.
@@ -19,6 +21,8 @@ romkit/build/bin/smsengine project open "$demo"
 Run the full example in the same shell so `$demo` contains the folder created by `mktemp`. Relative paths resolve from the directory where you launch the built executable. If the documented Wayland startup crash occurs, prefix the launch command with `EGL_PLATFORM=x11`. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
 
 To start fresh, run `smsengine project open path/to/new-folder`. Pass `.` explicitly to use the current directory. SMS Engine reads the project manifest (`smsengine.json`) or creates a starter manifest and Go source file. Each example stores its editable assets and ROM asset bindings in that file. The editors load the saved assets when you open it.
+
+New empty projects assign **Fern** to game slot **0** and **Ember** to **1**. The blank tile sheet uses the same pair. The starter manifest exports slot 0 as `Palette` and slot 1 as `SpriteColors`. See [Palette basics](workspace-help/README.md#palettes) for the effect of changing a slot.
 
 If you have an older project with separate editor files, use a migrated example as the configuration template and move your sources under `cmd/` or `internal/`. Copy the editable tile and sound data into the matching fields of `smsengine.json`. The engine leaves legacy files in place. [Configuration format](smsengine-workspace.md#project-configuration)
 
@@ -65,11 +69,11 @@ Resize or maximize the workspace using your desktop's window controls. Tiles, Ma
 
 Across editor canvases, use the wheel to scroll vertically, **Shift+wheel** to scroll horizontally and **Ctrl+wheel** (**Command+wheel** on macOS) to zoom at the pointer. Scrolling stops at the content edges. An axis that already fits stays still. The Sound timeline keeps all tracks visible, so use **Shift+wheel** to move through time.
 
-1. The workspace opens on **Tiles**. Choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **Set → New tile set** in the bottom browser to create a named collection with a blank tile. Select a tile and choose **Set → Rename tile set** to rename its collection or **Set → Duplicate tile set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sound** to select, edit, and preview a named effect.
+1. The workspace opens on **Palettes** in v1.29.0. To draw, open **Tiles** and choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **Set → New tile set** in the bottom browser to create a named collection with a blank tile. Select a tile and choose **Set → Rename tile set** to rename its collection or **Set → Duplicate tile set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sounds** to select, edit, and preview a named effect.
 2. Select **Save** or press **Ctrl+S** to write project edits to `smsengine.json`. Finish editing an active field before using the shortcut. Save any Go changes separately in your code editor.
 3. Open **Emulator**, choose **Build & Play**, and press **Z** in the pickup demo to recolor the gem and trigger the chime.
 
-The secondary toolbar follows the active workspace panel. Use **Undo** and **Redo** for edits in Tiles, Palettes, Map, Sprites, Entities, and Sound. Log and Emulator show disabled history buttons. If restoring an edit would overwrite changes in another panel or remove a dependency it now uses, the workspace reports the conflict.
+The secondary toolbar follows the active workspace panel. Use **Undo** and **Redo** for edits in Palettes, Tiles, Sprites, Entities, Maps and Sounds. Emulator and Logs show disabled history buttons. If restoring an edit would overwrite changes in another panel or remove a dependency it now uses, the workspace reports the conflict.
 
 One paint drag in Tiles or Map counts as one edit. In Sound, the same applies to changing a step duration or dragging a slider. Saving keeps your history. **Unsaved** clears when you return to the saved state and no other edits are pending. Making a new edit after **Undo** replaces the redo branch in that editor.
 
@@ -77,7 +81,7 @@ Swapping or removing tile slots clears Map, Sprites and Entities history and the
 
 The status bar shows the project name, build progress, and the latest result or diagnostic. **Unsaved** stays visible until you save or discard changes. **ROM loaded** indicates that an emulator session is available, including when a later build fails.
 
-Open **Log** for timestamped messages and structured fields. **TRACE** identifies detailed execution events. **DEBUG** shows measurements and internal details without replacing the status. **INFO** records operations and lifecycle events, **WARN** identifies recoverable problems, and **ERROR** reports failed operations.
+Open **Logs** for timestamped messages and structured fields. **TRACE** identifies detailed execution events. **DEBUG** shows measurements and internal details without replacing the status. **INFO** records operations and lifecycle events, **WARN** identifies recoverable problems, and **ERROR** reports failed operations.
 
 Use the dropdown on the right of the secondary toolbar to toggle individual levels. For example, clear **All levels**, then check **Debug** and **Error** to see just those two levels. The list updates after each click. Press **Esc** or click outside the menu to close it. Checking **All levels** restores every entry. The filter changes which lines you see and copy. It leaves the status bar and stored messages unchanged.
 

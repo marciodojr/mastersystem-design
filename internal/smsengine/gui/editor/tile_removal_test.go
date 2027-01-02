@@ -14,6 +14,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
@@ -70,6 +71,8 @@ func openGraphicsFixture(t *testing.T, example string) *workspace {
 	if err := w.open(root); err != nil {
 		t.Fatal(err)
 	}
+	// Graphics tests start on the tile canvas regardless of the first project tab.
+	w.selectTab(shell.TilesTab)
 	t.Cleanup(func() { w.tiles.Dispose() })
 	return w
 }

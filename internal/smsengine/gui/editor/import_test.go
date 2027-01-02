@@ -59,6 +59,7 @@ func openGrimoiresImportFixture(t *testing.T) *workspace {
 	if err := w.open(w.project.Root); err != nil {
 		t.Fatal(err)
 	}
+	w.selectTab(shell.TilesTab)
 	return w
 }
 
@@ -904,7 +905,7 @@ func TestImportReplaceDraft(t *testing.T) {
 	}
 	prompt()
 	importClick(t, w, l.controls["apply"].Min)
-	importClick(t, w, shell.NavRect(w.Size.X, 1).Min)
+	importClick(t, w, shell.NavRect(w.Size.X, 0).Min)
 	if !a.replace.Open || !w.importVisible() {
 		t.Fatal("modal allowed background input")
 	}
@@ -943,7 +944,7 @@ func TestNativePickerKeepsCurrentTilesView(t *testing.T) {
 	if w.importVisible() {
 		t.Fatal("empty import covered Tiles behind the picker")
 	}
-	importClick(t, w, shell.NavRect(w.Size.X, 1).Min)
+	importClick(t, w, shell.NavRect(w.Size.X, 0).Min)
 	if w.Tab != shell.TilesTab {
 		t.Fatal("picker passed input to workspace")
 	}
@@ -983,6 +984,7 @@ func TestImportDungeonReplacement(t *testing.T) {
 	}
 	defer w.tiles.Dispose()
 	defer w.closeImport()
+	w.selectTab(shell.TilesTab)
 	w.selectArtwork(importFixture(t, w))
 	before := len(w.Logs.Lines)
 	path := "../../../../docs/games/grimoires/art/environments/dungeon/concept.webp"
@@ -1033,6 +1035,7 @@ func TestImportBasePreservesMissingAssets(t *testing.T) {
 	if err = w.open(w.project.Root); err != nil {
 		t.Fatal(err)
 	}
+	w.selectTab(shell.TilesTab)
 	w.selectArtwork(importFixture(t, w))
 	w.importer.setSize(image.Pt(2, 2))
 	w.importer.layer = "base"

@@ -35,8 +35,28 @@ dialogs:
     message: The import will be cancelled. Project edits will be kept.
     confirm: Discard import
   projects:
+    workspaceHelp: {title: Help, message: "Choose a tutorial, then click a step to read its article.", confirm: "Reopen from the status bar."}
+    helpClose: {title: Close}
+    helpSkip: {title: "Skip to %s", message: "Back to %s", confirm: "%s help"}
+    helpGIF: {title: Start reading, message: "The illustration is unavailable.", confirm: Back to steps}
+    helpArticle: {title: In this tutorial, message: "The article is unavailable. You can still follow the steps.", confirm: Back to article}
+    helpFigure: {title: Enlarge}
+    helpPlayback: {title: Pause, message: Resume, confirm: Replay}
+    videoSeries: {title: The Last Hatchling, message: "Video series  ·  Episode %02d", confirm: Episodes}
+    seriesIntro: {title: "Build a dinosaur game with Pip in nine lessons.", message: "Use the arrow keys to select an episode."}
+    seriesPlaylist: {title: Playlist, confirm: "Open the full playlist on YouTube"}
+    seriesYouTube: {title: Watch on YouTube, message: "Couldn’t open YouTube. Check your browser and try again.", confirm: "Watch this episode in the playlist"}
+    episodePalettes: {title: Colors for the nest, message: "Copy Ember and give the last hatchling turquoise plates."}
+    episodeTiles: {title: The first meal, message: "Draw the broken egg, jungle leaves and a piece of fruit."}
+    episodeSprites: {title: Out of the shell, message: "Animate the hatchling as he runs and jumps over rocks."}
+    episodeEntities: {title: A hungry pursuer, message: "Give food, predators and the diving mask their hitboxes."}
+    episodeMaps: {title: From caves to the coast, message: "Link the desert, beach and reef. Hide the mask on dry land."}
+    episodeSounds: {title: Into the volcano, message: "Make a warning sound for fire dinosaurs and a rocket roar."}
+    episodeEmulator: {title: Escape from Earth, message: "Test the rocket controls as you dodge the asteroids."}
+    episodeLogs: {title: The comet test, message: "Trace a failed build and check the rocket’s guns in space."}
+    episodeGo: {title: A family reunion, message: "Go programming"}
     home: {title: Welcome, message: Create a game or return to a saved folder.}
-    new: {title: New project, message: Start in Tiles with the full library and a sample program., confirm: Create project}
+    new: {title: New project, message: Start in Palettes with the full library and a sample program., confirm: Create project}
     open: {title: Open project, message: Open an existing project such as complete-game., confirm: Open}
     importProject: {title: Open project, message: Choose an icon for Recent projects. It travels with this folder., confirm: Open project}
     changeIcon: {title: Change icon}
@@ -117,7 +137,7 @@ dialogs:
       message: Build a warning beep on the timeline.
       confirm: |-
         Open the Lesson 5 result in Practice.
-        Select Sound → Editor. Try the starter tone with Space.
+        Select Sounds → Editor. Try the starter tone with Space.
         Create two pulses with a silent step in between.
     read: {title: Read lesson}
     playFirst: {title: Play first}
@@ -137,16 +157,16 @@ dialogs:
     notes: {title: Full release notes}
     downloads: {title: Downloads}
   welcome:
-    version: v1.28.0
-    name: Themed Tile Sets
-    released: "December 31, 2026"
+    version: v1.29.0
+    name: Workspace Help
+    released: "January 2, 2027"
     highlights:
-      - title: Find a Tile Set
-        message: Search the website for a bridge or a fox. Choose from 36 sheets across 18 themes.
-      - title: Bring it into Map
-        message: Follow the illustrated guide to import a PNG or copy a grouped Tile Set from the library.
-      - title: Step inside
-        message: Explore both sides of the doors in Mansion, Asylum and Skyscraper. Each pair shares one palette.
+      - title: Learn in every workspace
+        message: Press F1 for short articles and animated guides. Skip a first visit and come back any time.
+      - title: Start with two palettes
+        message: New projects open in Palettes with Fern and Ember already assigned to the two game slots.
+      - title: Build The Last Hatchling
+        message: Choose Episodes in Help to follow Pip from the first palette to a complete game in Go.
     tide_pages: [tidewatch-01-pier, tidewatch-02-towers, tidewatch-03-enemies, tidewatch-04-upgrades, tidewatch-05-items, tidewatch-06-fleet, tidewatch-07-opening]
     pages: [01-palettes, 02-tiles, 03-maps, 04-sprites-and-animations, 05-entities, 06-sounds, from-editor-to-go]
     # Rows and names match shell/welcome/project-icons.png from left to right.

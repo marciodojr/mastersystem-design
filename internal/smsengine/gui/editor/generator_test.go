@@ -19,7 +19,7 @@ func TestGeneratorWorkspaceHandoff(t *testing.T) {
 			w := openGraphicsFixture(t, "gotiles")
 			w.Layout(size.X, size.Y)
 			click := func(x, y int) { t.Helper(); importClick(t, w, image.Pt(x, y)) }
-			click(50, 30)
+			importClick(t, w, shell.NavRect(size.X, 1).Min)
 			click(50, 230)
 			before := w.tiles.Snapshot().Clone()
 			initial := w.tiles.ActiveSheet()

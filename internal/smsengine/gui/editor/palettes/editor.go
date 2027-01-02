@@ -18,18 +18,19 @@ import (
 
 // Editor owns palette interaction and delegates cross-asset changes to the project.
 type Editor struct {
-	Events        interaction.Input
-	Face          *text.GoTextFace
-	Modes         []struct{ ID, Label string }
-	BrowserHeight int
-	Sprites       func() []actor.Sprite
-	Graphics      func() tile.Project
-	Install       func(projectassets.Palettes, int)
-	Notify        func(string, bool)
-	RoomPreview   func(tile.PalettePair) *image.RGBA
-	assignSlot    int
-	assignPair    [2]tile.PaletteID
-	comparison    [2]*ebiten.Image
+	Events         interaction.Input
+	Face           *text.GoTextFace
+	Modes          []struct{ ID, Label string }
+	BrowserHeight  int
+	BrowserActions []struct{ Action, Icon, Label string }
+	Sprites        func() []actor.Sprite
+	Graphics       func() tile.Project
+	Install        func(projectassets.Palettes, int)
+	Notify         func(string, bool)
+	RoomPreview    func(tile.PalettePair) *image.RGBA
+	assignSlot     int
+	assignPair     [2]tile.PaletteID
+	comparison     [2]*ebiten.Image
 
 	Catalog                 projectassets.Palettes
 	Revision                uint64

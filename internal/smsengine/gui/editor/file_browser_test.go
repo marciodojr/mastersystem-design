@@ -89,15 +89,16 @@ func TestBuiltInFolderPicker(t *testing.T) {
 	}
 }
 
-func TestBrowserOpenFolderDoubleClickKeepsInitialSheet(t *testing.T) {
+func TestBrowserOpenFolderDoubleClickKeepsInitialPalette(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
 		w := openGraphicsFixture(t, "gopickuproom")
 		w.Layout(size.X, size.Y)
-		first := w.tiles.ActiveSheet()
+		w.selectTab(shell.PalettesTab)
 		// Fill the card row under the top edge of the browser's Open folder button.
-		for range 5 {
-			importClick(t, w, image.Pt(size.X-200, size.Y-126))
+		for i := range 5 {
+			w.palettes.Name = fmt.Sprintf("Palette %d", i)
+			w.palettes.Apply("New", 0)
 		}
 		if err := w.save(); err != nil {
 			t.Fatal(err)
@@ -108,15 +109,15 @@ func TestBrowserOpenFolderDoubleClickKeepsInitialSheet(t *testing.T) {
 		w.folderBrowser.fileFocus = 2 // cmd
 		point := layoutBrowser(size).open.Min.Add(image.Pt(50, 1))
 		importClick(t, w, point)
-		if w.Tab != shell.TilesTab || w.project.Root != root || w.tiles.ActiveSheet() != first {
-			t.Fatal("Open folder should open the displayed project on its first sheet", size)
+		if w.Tab != shell.PalettesTab || w.project.Root != root || w.palettes.Selected != 0 {
+			t.Fatal("Open folder should open the displayed project on its first palette", size)
 		}
 		importClick(t, w, point)
-		if w.tiles.ActiveSheet() != first {
-			t.Errorf("%v: second click opened sheet %d", size, w.tiles.ActiveSheet())
+		if w.palettes.Selected != 0 {
+			t.Errorf("%v: second click selected palette %d", size, w.palettes.Selected)
 		}
 		importClick(t, w, point)
-		if w.tiles.ActiveSheet() == first || w.hasUnsavedChanges() || w.canRestore(false) {
+		if w.palettes.Selected == 0 || w.hasUnsavedChanges() || w.canRestore(false) {
 			t.Fatal("expected an independent card click without a project edit", size)
 		}
 	}
@@ -170,7 +171,7 @@ func TestBrowserOpenFolderMovedDuringConfirmation(t *testing.T) {
 		t.Fatal("retry skipped discard prompt")
 	}
 	enter()
-	if w.project.Root != target || w.Tab != shell.TilesTab || w.hasUnsavedChanges() || w.canRestore(false) {
+	if w.project.Root != target || w.Tab != shell.PalettesTab || w.hasUnsavedChanges() || w.canRestore(false) {
 		t.Fatal("expected fresh project at the restored path")
 	}
 }
@@ -663,19 +664,25 @@ func TestProjectConfirmationDoubleClickKeepsNewProjectClean(t *testing.T) {
 					w.Map.Room.MarkDirty()
 					w.ConfirmFolder(w.Folder)
 				}
-				// The left edge of Confirm overlaps the incoming Tiles canvas.
+				// Confirm can overlap a palette swatch at the wider size.
 				target := w.DialogLayout().Confirm.Min.Add(image.Pt(1, 1))
 				importClick(t, w, target)
-				if w.Dialog != shell.NoDialog || w.Tab != shell.TilesTab || w.hasUnsavedChanges() {
-					t.Fatal("expected a clean project in Tiles")
+				if w.Dialog != shell.NoDialog || w.Tab != shell.PalettesTab || w.hasUnsavedChanges() {
+					t.Fatal("expected a clean project in Palettes")
 				}
-				importClick(t, w, target)
-				if w.hasUnsavedChanges() || w.canRestore(false) {
-					t.Error("second click painted the newly opened project")
+				click := interaction.Input{Cursor: target, Left: interaction.Button{Clicked: true, Down: true}}
+				mapInput(t, w, click)
+				if w.palettes.Events.Left.Clicked || w.hasUnsavedChanges() || w.canRestore(false) {
+					t.Error("second click reached the newly opened project")
 				}
-				importClick(t, w, target)
-				if !w.hasUnsavedChanges() || !w.canRestore(false) {
-					t.Fatal("independent click should paint")
+				mapInput(t, w, interaction.Input{Cursor: target})
+				mapInput(t, w, click)
+				if !w.palettes.Events.Left.Clicked || w.palettes.Events.Cursor != target {
+					t.Fatal("independent click should reach Palettes")
+				}
+				mapInput(t, w, interaction.Input{Cursor: target})
+				if size.X == 1160 && (!w.hasUnsavedChanges() || !w.canRestore(false)) {
+					t.Fatal("click on a swatch should allow undo")
 				}
 			})
 		}

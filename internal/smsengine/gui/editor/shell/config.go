@@ -22,8 +22,28 @@ type ToolbarItem struct {
 }
 
 type navigationItem struct {
-	Label, Hint string
-	Tab         Tab
+	ID, Label, Hint string
+	Tab             Tab
+	Tasks           []HelpTask
+}
+
+type HelpTask struct {
+	Title, GIF, Icon, Topic string
+	Steps                   [3]HelpStep
+}
+
+type HelpStep struct {
+	Text  string
+	Frame int
+}
+
+func (tab Tab) NavigationItem() *navigationItem {
+	for i := range Navigation {
+		if Navigation[i].Tab == tab {
+			return &Navigation[i]
+		}
+	}
+	panic("unregistered workspace tab")
 }
 
 type Action struct {

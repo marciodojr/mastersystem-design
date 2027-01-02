@@ -18,6 +18,7 @@ func TestWorkspaceTileSessionLifetime(t *testing.T) {
 	if err := w.open(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
+	w.selectTab(shell.TilesTab)
 	first := w.tiles
 	if !first.Active() {
 		t.Fatal("initial project is inactive")
@@ -64,6 +65,7 @@ func TestWorkspaceTileSessionLifetime(t *testing.T) {
 	w.showDialog(shell.FolderDialog)
 	click(dialog.Confirm)
 	click(w.DialogLayout().Confirm)
+	w.selectTab(shell.TilesTab)
 	second := w.tiles
 	first.Activate()
 	if first.Active() || first == second || !second.Active() || second.HasUnsavedChanges() {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -56,6 +57,24 @@ func open(dir string, create bool) (Project, error) {
 	return p, nil
 }
 
+// StarterPalettes returns a fresh pair for an empty project. Corresponding
+// inks have similar roles, so the same tiles work with either color scheme.
+func StarterPalettes() *projectassets.Palettes {
+	return &projectassets.Palettes{
+		Assets: []projectassets.Palette{
+			{ID: 1, Name: "Fern", Colors: [tile.Colors]byte{
+				0x00, 0x3f, 0x10, 0x14, 0x18, 0x1d, 0x2e, 0x02,
+				0x07, 0x0b, 0x1f, 0x2f, 0x06, 0x15, 0x3e, 0x39,
+			}},
+			{ID: 2, Name: "Ember", Colors: [tile.Colors]byte{
+				0x00, 0x3f, 0x10, 0x12, 0x07, 0x0b, 0x1f, 0x21,
+				0x35, 0x39, 0x3d, 0x2f, 0x06, 0x11, 0x2b, 0x17,
+			}},
+		},
+		Slots: []projectassets.PaletteID{1, 2},
+	}
+}
+
 func Create(dir string) (Project, error) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return Project{}, err
@@ -92,16 +111,20 @@ func main() {
 		return Project{}, err
 	}
 	graphics, sounds := tile.NewProject(), sound.NewLibrary()
+	palettes := StarterPalettes()
+	graphics.Palette = palettes.Assets[0].Colors
 	if err := graphics.EnsureSheets(); err != nil {
 		return Project{}, err
 	}
 	actors := actor.Defaults(len(graphics.Tiles))
 	cfg := Config{
+		Palettes:     palettes,
 		ActorLibrary: &actors,
 		Version:      rombuild.ProjectVersion, Name: filepath.Base(dir), Sources: []string{"cmd/main.go"},
 		Assets: []rombuild.Asset{
 			{Name: "Tiles", Type: "tiles", Path: "build/assets/tiles.bin"},
 			{Name: "Palette", Type: "palette", Path: "build/assets/palette.bin"},
+			{Name: "SpriteColors", Type: "palette1", Path: "build/assets/sprite-palette.bin"},
 			{Name: "Effect", Type: "psg", Path: "build/assets/effect.psg"},
 		},
 		Sound:   &sounds,

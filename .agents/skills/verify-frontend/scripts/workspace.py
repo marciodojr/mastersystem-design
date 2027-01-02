@@ -1,4 +1,4 @@
-"""Check the real Tiles and Import views on a private Linux Xvfb display."""
+"""Check the real Palettes, Tiles and Import views on a private Linux Xvfb display."""
 
 import argparse
 import os
@@ -77,6 +77,14 @@ def exercise(window, folder):
         command("xdotool", "windowsize", window, str(width), str(height))
         # Allow the desktop to finish the resize before sending the first rail click.
         time.sleep(1.5)
+        if width == 1160:
+            command("xdotool", "keydown", "Escape", "sleep", ".25", "keyup", "Escape")  # Palettes help
+        else:
+            click(window, 48, 35)  # Return to Palettes after the first Import check.
+        compare(window, folder, "palettes", width, height)
+        click(window, 128, 35)  # Tiles
+        if width == 1160:
+            command("xdotool", "keydown", "Escape", "sleep", ".25", "keyup", "Escape")  # Tiles help
         compare(window, folder, "tiles", width, height)
         sprite_x = 712 if width == 1160 else 498
         click(window, sprite_x, 171)

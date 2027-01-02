@@ -31,6 +31,7 @@ const (
 	logScope
 	paletteScope
 	iconScope
+	helpScope
 )
 const (
 	tileModes = tileEdit | tileGenerate | tileLibrary
@@ -47,9 +48,12 @@ func shortcutScopes() map[string]shortcutScope {
 		}
 	}
 	add(desktop, "project.save project.open_folder emulator.restart")
+	add(desktop|textScope|tileImport|helpScope, "workspace.help")
+	add(helpScope, "help.next help.previous help.play help.series help.youtube help.playlist help.step1 help.step2 help.step3")
+	add(helpScope, "help.down help.up help.page_down help.page_up help.home help.end help.expand")
 	add(iconScope, "project.icons_previous project.icons_next")
 	add(documents, "undo redo")
-	add(desktop|textScope|tileImport|iconScope, "cancel confirm")
+	add(desktop|textScope|tileImport|iconScope|helpScope, "cancel confirm")
 	add(textScope, "text.select_all text.copy text.paste text.backspace text.delete text.left text.right text.home text.end")
 	add(tileImport, "tile.import.erase tile.import.clear tile.import.select_all tile.import.next tile.import.previous tile.import.activate tile.import.line tile.import.wand tile.import.fill tile.import.select tile.import.select_tiles")
 	add(tileModes, "tile.zoom_in tile.zoom_out")
