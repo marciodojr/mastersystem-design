@@ -20,11 +20,12 @@
 <header>
 <div class="wrap row">
 <a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
-<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a><a href="tilesets.html">Tile Sets</a></nav>
-<span class="badge">v1.28.0</span>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a><a href="videos.html">Videos</a><a href="tilesets.html">Tile Sets</a></nav>
+<span class="badge">v1.29.0</span>
 </div>
 </header>
 <main>
+
 
 
 
@@ -44,7 +45,7 @@
 <article>
 <p class="kicker" id="step">Lesson 4 of 7</p>
 <div id="lesson"><h1 id="4-keep-the-astronauts-boots-planted">4. Keep the astronaut’s boots planted</h1>
-<p><a href="tutorials.html">Course</a> · <a href="03-maps.html">3. Maps</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/guides/smsengine-workspace.md#create-sprites-and-entities">Sprite controls</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/guides/animation-workspace.md">Animation controls</a> · <a href="#recover-the-finished-poses">Finished checkpoint</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="03-maps.html">3. Maps</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/4e7743b47b03e3138d8fd15283434a4a44927ab66c36c5af607d586b8e1d50c2/docs/guides/smsengine-workspace.md#create-sprites-and-entities">Sprite controls</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/4e7743b47b03e3138d8fd15283434a4a44927ab66c36c5af607d586b8e1d50c2/docs/guides/animation-workspace.md">Animation controls</a> · <a href="#recover-the-finished-poses">Finished checkpoint</a></p>
 <p>Picture the white square you steered across Shoal in <a href="03-maps.html#fly-your-maps">Lesson 3</a>. The astronaut is twice as wide. If you put his left boot where the square starts, his whole body will lean to one side. How can he turn around without jumping sideways?</p>
 <p><img alt="Four astronaut strides face right and left above two aliens, a ration pack and a cylinder. Each gold box marks the same size contact cell." loading="lazy" src="images/04-sprites-and-animations/crew.svg"/></p>
 <p><em>The gold dot marks the origin. The square stays put as the boots spread apart. The alien and both supplies fit in one square each.</em></p>
@@ -295,7 +296,7 @@
 <p><em>Watch the orange pack during the downward step. It stays on the right until the astronaut turns right. The replay is slowed so you can follow the turn.</em></p>
 <p>The game remembers which way you last walked horizontally. Each eight-pixel step switches the stride. Stopping selects pose A again. The game draws the four parts around the boots, switching pairs when you turn. Your preview advances by ticks while the walking code advances by distance.</p>
 <h2 id="share-a-copy-and-try-a-change">Share a copy and try a change</h2>
-<p>Poses share tile art, and animation frames share poses. Editing a source tile can change every pose that uses it. To adjust just one appearance, edit the frame’s duration or offset. The <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/guides/use-asset-library.md">shared library</a> publishes palettes, Tile Sets and sounds. Sprites and animations travel with the project.</p>
+<p>Poses share tile art, and animation frames share poses. Editing a source tile can change every pose that uses it. To adjust just one appearance, edit the frame’s duration or offset. The <a href="https://github.com/marciodojr/mastersystem-design/blob/4e7743b47b03e3138d8fd15283434a4a44927ab66c36c5af607d586b8e1d50c2/docs/guides/use-asset-library.md">shared library</a> publishes palettes, Tile Sets and sounds. Sprites and animations travel with the project.</p>
 <ol>
 <li>Save <strong>Practice</strong>, choose <strong>Open folder → Save a project copy</strong> and name it <strong>Walk timing</strong>. Keep the icon or choose <strong>Change icon → Use icon</strong>, then choose <strong>Save a copy</strong>. The original stays open. Choose <strong>Open folder → Recent projects → Walk timing</strong> to open the copy with its tile art, maps, poses and timelines.</li>
 <li>In the copy, open <strong>Walk left</strong>. Select only its second block. Change <strong>Frame → Duration</strong> from 8 to <strong>12</strong>. Confirm with Enter and save. Can you predict the length before looking at the header?</li>
@@ -305,14 +306,14 @@
 <h2 id="recover-the-finished-poses">Recover the finished poses</h2>
 <p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → … → Recover a checkpoint → 4 · Sprites and animations → Open as new practice</strong>. Look for eight poses and <a href="#reopen-and-inspect-the-loops">inspect all three loops</a>.</p>
 <p>In <a href="05-entities.html">Lesson 5</a> you’ll use <strong>Walk</strong> for the astronaut, <strong>Ration</strong> for food and <strong>Cylinder</strong> for oxygen. Keep all three maps free of placements until then.</p>
-<p><a href="tutorials.html">Course</a> · <a href="03-maps.html">3. Maps</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/guides/animation-workspace.md">Composing animations</a> · <a href="05-entities.html">5. Entities</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="03-maps.html">3. Maps</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/4e7743b47b03e3138d8fd15283434a4a44927ab66c36c5af607d586b8e1d50c2/docs/guides/animation-workspace.md">Composing animations</a> · <a href="05-entities.html">5. Entities</a></p>
 </div>
 <div class="links" id="paging"><a href="03-maps.html">← 3 · Maps</a><a class="button" href="05-entities.html">5 · Entities →</a></div>
 </article>
 </section>
 </main>
 <footer class="wrap row">
-<span>SMS Engine   /   v1.28.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+<span>SMS Engine   /   v1.29.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')

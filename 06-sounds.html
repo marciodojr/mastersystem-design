@@ -20,11 +20,12 @@
 <header>
 <div class="wrap row">
 <a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
-<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a><a href="tilesets.html">Tile Sets</a></nav>
-<span class="badge">v1.28.0</span>
+<nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a><a href="videos.html">Videos</a><a href="tilesets.html">Tile Sets</a></nav>
+<span class="badge">v1.29.0</span>
 </div>
 </header>
 <main>
+
 
 
 
@@ -44,7 +45,7 @@
 <article>
 <p class="kicker" id="step">Lesson 6 of 7</p>
 <div id="lesson"><h1 id="6-hear-the-last-light">6. Hear the last light</h1>
-<p><a href="tutorials.html">Course</a> · <a href="05-entities.html">5. Entities</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/guides/smssound.md">Sound controls</a> · <a href="#recover-the-finished-sounds">Play from the checkpoint</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="05-entities.html">5. Entities</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/4e7743b47b03e3138d8fd15283434a4a44927ab66c36c5af607d586b8e1d50c2/docs/guides/smssound.md">Sound controls</a> · <a href="#recover-the-finished-sounds">Play from the checkpoint</a></p>
 <p>You’re back at the hatch. Both cargo slots are full. Can you tell when you have five seconds left without looking at the lights?</p>
 <p><a href="audio/06-sounds/effects.wav">Listen to all five effects in order (WAV, 5 seconds)</a>. You’ll hear a ration crunch, an oxygen hiss, two warning pulses, a low thud on contact and a rising rocket roar. Listen for the little pause between the warning pulses. That pause is the first thing we’ll make.</p><audio aria-label="Listen to all five effects in order (WAV, 5 seconds)" controls="" preload="metadata" src="audio/06-sounds/effects.wav"></audio>
 <details class="recording"><summary>recording</summary><img alt="At the hatch the countdown drops to one light. Two pulses are labeled, then the light blinks silently. Button 1 stays down through liftoff and is released on Shoal." height="660" loading="lazy" src="images/06-sounds/escape.gif" width="768"/></details>
@@ -143,7 +144,7 @@
 <h3 id="check-the-two-pulses">Check the two pulses</h3>
 <p>Choose <strong>Piano Roll</strong> beside the step arrows and press <strong>Space</strong>. You should hear two separate beeps. Look for a lower bar, a gap, then a higher bar. Click either bar to see the actual PSG values. Switch back with <strong>PSG Timeline</strong> to edit.</p>
 <details class="recording"><summary>recording</summary><img alt="Clicking Piano Roll reveals two blue bars separated by six frames. Space previews the effect. PSG Timeline restores the editable steps." height="892" loading="lazy" src="images/06-sounds/roll.gif" width="1160"/></details>
-<p><em>The second beep climbs because its period is shorter. <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/guides/smssound.md#see-the-melody-in-piano-roll">Piano Roll</a> shows approximate pitches and leaves the saved periods intact.</em></p>
+<p><em>The second beep climbs because its period is shorter. <a href="https://github.com/marciodojr/mastersystem-design/blob/4e7743b47b03e3138d8fd15283434a4a44927ab66c36c5af607d586b8e1d50c2/docs/guides/smssound.md#see-the-melody-in-piano-roll">Piano Roll</a> shows approximate pitches and leaves the saved periods intact.</em></p>
 <h2 id="give-each-supply-a-different-sound">Give each supply a different sound</h2>
 <p>For each remaining effect, click <strong>Add effect</strong> above the cards, type the exact name and press <strong>Enter</strong>. Each new effect starts with its own 30-frame tone. Edit that first step, then use <strong>Add step</strong> for each following row. Keep <strong>Loop preview</strong> off. Save after each table.</p>
 <h3 id="ration">Ration</h3>
@@ -307,7 +308,7 @@
 <li>Change the imported first step to <strong>12</strong> frames and save. Its total should now be <strong>28</strong>. Revisit the publication in <strong>Browse</strong> and check for <strong>26</strong>. Return to <strong>Open folder → Open Practice</strong>. The first pulse of Warning still lasts ten frames.</li>
 </ol>
 <details class="recording"><summary>recording</summary><img alt="Typing warn finds Warning in the second project. Preview auditions the shared effect and Import and edit opens a separate card beside Effect 1." height="892" loading="lazy" src="images/06-sounds/import.gif" width="1160"/></details>
-<p><em>The imported sound starts with the original timing. Lengthening the first pulse affects only the local copy. <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/guides/use-asset-library.md#reuse-a-sound">Publishing and importing sounds</a> also works between unrelated games.</em></p>
+<p><em>The imported sound starts with the original timing. Lengthening the first pulse affects only the local copy. <a href="https://github.com/marciodojr/mastersystem-design/blob/4e7743b47b03e3138d8fd15283434a4a44927ab66c36c5af607d586b8e1d50c2/docs/guides/use-asset-library.md#reuse-a-sound">Publishing and importing sounds</a> also works between unrelated games.</em></p>
 <h2 id="connect-the-sounds-to-the-game">Connect the sounds to the game</h2>
 <p>In <strong>Practice</strong>, save all five effects. Choose <strong>Emulator → Red Suns → Test sounds</strong>. Check the five names against the table below and choose <strong>Create and open</strong>. The new <strong>Sound test</strong> includes your three maps, actors, game rules and sound bindings.</p>
 <details class="recording"><summary>recording</summary><img alt="Read the five saved cue names in Test sounds, create a Sound test and choose Build and Play." height="892" loading="lazy" src="images/06-sounds/test-sounds.gif" width="1160"/></details>
@@ -370,14 +371,14 @@
 <h2 id="recover-the-finished-sounds">Recover the finished sounds</h2>
 <p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → … → Recover a checkpoint → 6 · Sounds → Open as new practice</strong>. This copy includes the maps, crew and five effects. Your library publications stay separate.</p>
 <p>Check the five cards in <strong>Sound → Editor</strong>. <a href="#connect-the-sounds-to-the-game">Connect the sounds to the game</a> to hear them or go straight to <a href="from-editor-to-go.html">Lesson 7</a>.</p>
-<p><a href="tutorials.html">Course</a> · <a href="05-entities.html">5. Entities</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/games/red-suns/game-design.md">Game design</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d5a74d8a28f5c2727719b5004f31172d2f4107da05bb5a09af055b3aff31b3e8/docs/roadmaps/v1.24.0.md#161-follow-the-course-and-fly-home">Full course replay</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="05-entities.html">5. Entities</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/4e7743b47b03e3138d8fd15283434a4a44927ab66c36c5af607d586b8e1d50c2/docs/games/red-suns/game-design.md">Game design</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/4e7743b47b03e3138d8fd15283434a4a44927ab66c36c5af607d586b8e1d50c2/docs/roadmaps/v1.24.0.md#161-follow-the-course-and-fly-home">Full course replay</a></p>
 </div>
 <div class="links" id="paging"><a href="05-entities.html">← 5 · Entities</a><a class="button" href="from-editor-to-go.html">7 · Go code →</a></div>
 </article>
 </section>
 </main>
 <footer class="wrap row">
-<span>SMS Engine   /   v1.28.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+<span>SMS Engine   /   v1.29.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')
