@@ -21,7 +21,7 @@
 <div class="wrap row">
 <a class="brand" href="index.html"><img alt="" class="mark" height="32" src="icons/icon-32.png" width="32"/>SMS Engine</a>
 <nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a><a href="videos.html">Videos</a><a href="tilesets.html">Tile Sets</a></nav>
-<span class="badge">v1.29.0</span>
+<span class="badge">v1.30.0</span>
 </div>
 </header>
 <main>
@@ -45,7 +45,7 @@
 <article>
 <p class="kicker" id="step">Lesson 1 of 7</p>
 <div id="lesson"><h1 id="1-give-the-two-suns-their-red">1. Give the two suns their red</h1>
-<p><a href="tutorials.html">Course and setup</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/4e7743b47b03e3138d8fd15283434a4a44927ab66c36c5af607d586b8e1d50c2/docs/guides/use-asset-library.md#edit-and-share-palettes">Palette editor reference</a> · <a href="#recover-the-finished-project">Recovery checkpoint</a></p>
+<p><a href="tutorials.html">Course and setup</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/09b1d54a05d5cc98cc22bc367fcbd0b39f67c4e1e50d6b41a45e09654b496cfb/docs/guides/use-asset-library.md#edit-and-share-palettes">Palette editor reference</a> · <a href="#recover-the-finished-project">Recovery checkpoint</a></p>
 <p>Look at the bright red bands on Cinder’s two suns. Every pixel in those bands points to the same ink, <strong>A</strong>. Change what A means and both suns change together. By the end of this lesson you’ll have two palettes you can use in the game, publish to a private library and try in another project.</p>
 <p><img alt="Sixteen inks in each game slot. Dusk runs from dark blues through sun reds to cyan. Suit starts with transparency and black, followed by visor blues, white and bright accents." loading="lazy" src="images/01-palettes/strips.svg"/></p>
 <p><em>Read left to right from 0 to F. The checkerboard shows what a sprite does with ink 0. The editor stores black there.</em></p>
@@ -55,12 +55,12 @@
 <ol>
 <li><a href="tutorials.html#set-up-your-own-copies">Set up Practice and Imports</a>. Start with <strong>Practice</strong>. If you painted the sample tiles there, choose <strong>Open folder → … → Set up Red Suns</strong> in a fresh location.</li>
 <li>Look at the recording below. It shows the finished astronaut. In <strong>Palettes → Editor</strong>, the <strong>Suit</strong> card puts black at inks <strong>0</strong> and <strong>1</strong>. Under <strong>Preview</strong>, <strong>Tile</strong> shows black space around the helmet.</li>
-<li>Watch what changes when <strong>Sprite</strong> is selected. The dark panel shows through ink 0 between the boots. The visor outline stays black because it uses ink 1. The right arrow switches from <strong>Stride A</strong> to <strong>Stride B</strong>. You’ll draw both in Lesson 2.</li>
+<li>Watch what changes when <strong>Sprite</strong> is selected. In the recording, the dark panel shows through ink 0 between the boots. The visor outline stays black because it uses ink 1. The right arrow switches from <strong>Stride A</strong> to <strong>Stride B</strong>. You’ll draw both in Lesson 2.</li>
 </ol>
 <details class="recording"><summary>recording</summary><img alt="In Cinder the reader selects Suit, switches the Tile preview to Sprite, then clicks the next arrow to see Stride B." height="904" loading="lazy" src="images/01-palettes/preview.gif" width="1160"/></details>
 <p><em>The helmet stays level as the boots move. Both poses use the same Suit palette.</em></p>
 <h2 id="make-dusk-in-the-practice-project">Make Dusk in the practice project</h2>
-<p>Choose <strong>Open folder → Open Practice</strong> if you switched projects. It has sample colors and no saved characters. <strong>No sprites</strong> in this project’s preview is expected. Its little test program draws the samples when you run it.</p>
+<p>Choose <strong>Open folder → Open Practice</strong> if you switched projects. The Practice program draws sample tiles and has no saved characters. In v1.30.0, <strong>Preview → Sprite</strong> shows a sample hatchling from the editor. The project’s sprite list is still empty. Earlier versions show <strong>No sprites</strong>.</p>
 <ol>
 <li>Open <strong>Palettes → Editor</strong>. Find <strong>Sample ground</strong> in game slot 0 and <strong>Sample suit</strong> in slot 1.</li>
 <li>Click <strong>New palette</strong> above the bottom cards. Leave <strong>Blank</strong> selected. Type <code>Dusk</code> in the name field and press <strong>Enter</strong>. The 16 new inks are black. <strong>Unassigned</strong> means the game still uses the sample colors.</li>
@@ -310,7 +310,7 @@
 </section>
 </main>
 <footer class="wrap row">
-<span>SMS Engine   /   v1.29.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
+<span>SMS Engine   /   v1.30.0</span><a href="install.html#code-signing-policy">Code signing policy</a><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')
